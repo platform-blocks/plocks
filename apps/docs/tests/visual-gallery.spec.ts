@@ -48,6 +48,7 @@ test.describe('Visual gallery: every public component demo', () => {
           await expect(page.locator('main h1').first()).toBeVisible();
           for (const demo of entries) {
             const preview = page.getByTestId(`demo-preview-${demo.id}`).first();
+            await preview.scrollIntoViewIfNeeded();
             await expect(preview, `${component}.${demo.demo} should render`).toBeVisible();
             await expect(preview.getByText('Loading demo…')).toHaveCount(0);
             await expect(preview).not.toContainText(/Demo ".+" (failed|threw)/);
@@ -212,7 +213,10 @@ test.describe('Visual gallery: examples and composition checks', () => {
           await expect(page.locator('head link[rel="canonical"]')).toHaveAttribute(
             'href', `https://plocks.dev/demos/${app.slug}/`
           );
-          await expect(page.locator('#root')).not.toBeEmpty();
+          const root = page.locator('#root');
+          await expect(root.getByRole('heading', { name: `${app.title} Expo demo`, exact: true })).toHaveCount(0);
+          await expect(root).toContainText(/\S/, { useInnerText: true });
+          expect((await page.pageErrors()).map(error => error.message)).toEqual([]);
           const file = path.join(outputRoot(testInfo), 'checks', 'apps', app.slug, `${scheme}-phone.png`);
           fs.mkdirSync(path.dirname(file), { recursive: true });
           await page.screenshot({ path: file, animations: 'disabled' });

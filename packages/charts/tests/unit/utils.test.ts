@@ -1,5 +1,7 @@
 import {
   calculateChartDimensions,
+  getDataDomain,
+  getMultiSeriesDomain,
   generateTicks,
   generateLogTicks,
   scaleLinear,
@@ -14,6 +16,17 @@ import {
   resolveNumberFormatter,
   createTickFormatter,
 } from '../../src/utils';
+
+describe('large series domains', () => {
+  it('handles 200,000 points and ignores hidden or nonfinite values', () => {
+    const data = Array.from({ length: 200_000 }, (_, x) => ({ x, y: x - 3 }));
+    const series = [{ id: 'visible', data }, { id: 'hidden', visible: false, data: [{ x: 0, y: -50 }] }];
+    data[10].y = NaN;
+    expect(getDataDomain(data, p => p.y)).toEqual([-3, 199_996]);
+    expect(getMultiSeriesDomain(series, p => p.y)).toEqual([-3, 199_996]);
+    expect(getDataDomain([{ x: NaN, y: Infinity }], p => p.y)).toEqual([0, 1]);
+  });
+});
 
 describe('calculateChartDimensions', () => {
   it('computes plot area based on padding', () => {

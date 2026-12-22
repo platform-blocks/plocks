@@ -1,3 +1,4 @@
+import { useI18n } from '@plocks/ui';
 import React, { useCallback, useMemo } from 'react';
 import type { View } from 'react-native';
 
@@ -19,6 +20,7 @@ import type { MonthPickerProps } from './types';
 const DEFAULT_GRID: ResponsiveProp<number> = { base: 3 };
 
 export const MonthPicker = factory<{ props: MonthPickerProps; ref: View }>((props, ref) => {
+  const { t: translateBuiltin } = useI18n();
   const {
     value,
     onChange,
@@ -96,7 +98,7 @@ export const MonthPicker = factory<{ props: MonthPickerProps; ref: View }>((prop
   const YearSelect = withNativeLevelSelect ? NativeSelect : null;
   const yearSelect = YearSelect ? (
     <YearSelect
-      label="Year"
+      label={translateBuiltin('plocks.year')}
       value={currentYear}
       options={getYearOptions(currentYear, yearsSelectRange, minDate, maxDate)}
       onChange={setCurrentYear}
@@ -117,8 +119,8 @@ export const MonthPicker = factory<{ props: MonthPickerProps; ref: View }>((prop
       hideHeader={hideHeader}
       title={String(currentYear)}
       titleNode={yearSelect}
-      previousLabel="Previous year"
-      nextLabel="Next year"
+      previousLabel={translateBuiltin('plocks.previous_year')}
+      nextLabel={translateBuiltin('plocks.next_year')}
       onPrevious={() => setCurrentYear(currentYear - 1)}
       onNext={() => setCurrentYear(currentYear + 1)}
       style={[spacingStyles, style]}

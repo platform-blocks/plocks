@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { loadChartPreview } from './chart-preview';
 
 // Run `npm run docs:visual:update` to review and update snapshots.
 
@@ -172,10 +173,7 @@ test.describe('Chart baselines', () => {
 
       // Examples are the first tab on every component detail page.
       await page.waitForLoadState('networkidle');
-      const demoLocator = page.getByTestId(`demo-preview-${baseline.fullId}`).first();
-      await demoLocator.waitFor({ state: 'visible' });
-      await expect(demoLocator).toBeVisible();
-      await demoLocator.scrollIntoViewIfNeeded();
+      const demoLocator = await loadChartPreview(page, baseline.fullId);
       const settleDuration = baseline.settleMs ?? 600;
       await page.waitForTimeout(settleDuration);
 

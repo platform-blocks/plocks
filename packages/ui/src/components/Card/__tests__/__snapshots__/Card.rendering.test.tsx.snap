@@ -70,7 +70,7 @@ exports[`Card - rendering matches snapshot for gradient showcase within containe
         },
         undefined,
         {
-          "backgroundColor": "#6366F1",
+          "backgroundColor": "#6264ed",
           "borderRadius": 8,
         },
         {
@@ -98,7 +98,7 @@ exports[`Card - rendering matches snapshot for gradient showcase within containe
     <View
       colors={
         [
-          "#6366F1",
+          "#6264ed",
           "#4338CA",
         ]
       }

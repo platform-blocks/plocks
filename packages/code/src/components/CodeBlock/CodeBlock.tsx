@@ -4,6 +4,7 @@ import {
   FlatList,
   ScrollView,
   StyleSheet,
+  Text as NativeText,
   View,
   type ListRenderItemInfo,
   type StyleProp,
@@ -46,6 +47,9 @@ import {
   toOpaqueHex,
 } from './utils';
 
+// The enclosing line owns native typography. Token spans only supply their
+// resolved font and emphasis, so they can use the native text primitive.
+const TokenText = isWeb ? Text : NativeText;
 const NO_HIGHLIGHTS = new Set<number>();
 /** Above this many lines, native switches from one <Text> to a virtualized list. */
 const LONG_LIST_THRESHOLD = 80;
@@ -84,9 +88,6 @@ const normalizeTokenText = (text: string, tokenIndex: number): string => {
 
 export const CodeBlock = factory<{ props: CodeBlockProps; ref: View }>(
   (props, ref) => {
-    // Loads the optional web highlighter once (idempotent, free after the first call).
-    initSyntaxHighlighter();
-
     const {
       children,
       title,
@@ -193,15 +194,8 @@ export const CodeBlock = factory<{ props: CodeBlockProps; ref: View }>(
     // Declared here rather than beside its other use below: the fallback tokenizer
     // picks its grammar from it, and Prism takes the same value.
     const normalizedLang = normalizeLanguage(activeLanguage);
-    const nativeHighlighter = React.useMemo(
-      () =>
-        createNativeHighlighter(theme, isDark, variant, resolvedColors.tokenOverrides, {
-          surface: codeSurface,
-          baseColor: baseTextColor,
-          language: normalizedLang,
-        }),
-      [theme, isDark, variant, resolvedColors.tokenOverrides, codeSurface, baseTextColor, normalizedLang]
-    );
+    if (isWeb && highlight) initSyntaxHighlighter();
+    const PrismSyntaxHighlighter = isWeb && highlight ? getPrismHighlighter() : null;
 
     const [hovered, hoverHandlers] = useHover();
     const [codeHeight, setCodeHeight] = React.useState<number | null>(null);
@@ -268,10 +262,15 @@ export const CodeBlock = factory<{ props: CodeBlockProps; ref: View }>(
       [codeData.lineCount]
     );
 
-    const tokenLines = React.useMemo(
-      () => (highlight ? nativeHighlighter(codeData.transformed) : null),
-      [highlight, nativeHighlighter, codeData.transformed]
-    );
+    const tokenLines = React.useMemo(() => {
+      if (!highlight || PrismSyntaxHighlighter) return null;
+      return createNativeHighlighter(theme, isDark, variant, resolvedColors.tokenOverrides, {
+        surface: codeSurface,
+        baseColor: baseTextColor,
+        language: normalizedLang,
+      })(codeData.transformed);
+    }, [highlight, PrismSyntaxHighlighter, theme, isDark, variant, resolvedColors.tokenOverrides,
+      codeSurface, baseTextColor, normalizedLang, codeData.transformed]);
 
     const shouldVirtualizeNative = !isWeb && codeData.lineCount >= LONG_LIST_THRESHOLD;
     const lineHeight = styles.codeText.lineHeight ?? CODE_LINE_HEIGHT;
@@ -318,10 +317,11 @@ export const CodeBlock = factory<{ props: CodeBlockProps; ref: View }>(
         return (
           <Text key={includeKey ? `line-${lineNumber}` : undefined} selectable style={lineStyles}>
             {showLineNumbers ? (
-              <Text style={lineNumberStyle}>{`${String(lineNumber).padStart(lineNumberWidth, ' ')} | `}</Text>
+              <TokenText selectable style={lineNumberStyle}>{`${String(lineNumber).padStart(lineNumberWidth, ' ')} | `}</TokenText>
             ) : null}
             {tokens.map((token, tokenIdx) => (
-              <Text
+              <TokenText
+                selectable
                 key={`${lineNumber}-${tokenIdx}`}
                 style={[
                   codeTypography,
@@ -333,7 +333,7 @@ export const CodeBlock = factory<{ props: CodeBlockProps; ref: View }>(
                 ]}
               >
                 {normalizeTokenText(token.text || ' ', tokenIdx)}
-              </Text>
+              </TokenText>
             ))}
             {appendNewline ? '\n' : null}
           </Text>
@@ -356,8 +356,7 @@ export const CodeBlock = factory<{ props: CodeBlockProps; ref: View }>(
     );
 
     const renderWebCode = React.useMemo(() => {
-      const PrismSyntaxHighlighter = getPrismHighlighter();
-      if (!(isWeb && highlight && PrismSyntaxHighlighter)) {
+      if (!PrismSyntaxHighlighter) {
         return null;
       }
       const prismTheme = buildPrismTheme(syntaxColors, baseTextColor, codeFontFamily);
@@ -414,7 +413,7 @@ export const CodeBlock = factory<{ props: CodeBlockProps; ref: View }>(
       baseTextColor,
       codeData.transformed,
       codeFontFamily,
-      highlight,
+      PrismSyntaxHighlighter,
       highlightBackgroundColor,
       highlightSet,
       hideLineNumbersVisually,
@@ -425,6 +424,15 @@ export const CodeBlock = factory<{ props: CodeBlockProps; ref: View }>(
     ]);
 
     const renderNativeCode = React.useMemo(() => {
+      if (renderWebCode) return null;
+      if (isWeb && !highlight && !showLineNumbers) {
+        // A single text node preserves indentation via the web white-space style.
+        return (
+          <Text selectable style={[styles.codeText, textStyle, webWhitespaceStyle]}>
+            {codeData.transformed || ' '}
+          </Text>
+        );
+      }
       if (!codeData.lineCount) {
         return (
           <Text selectable style={[styles.codeText, textStyle, webWhitespaceStyle]}>
@@ -454,6 +462,10 @@ export const CodeBlock = factory<{ props: CodeBlockProps; ref: View }>(
         </Text>
       );
     }, [
+      renderWebCode,
+      highlight,
+      showLineNumbers,
+      codeData.transformed,
       buildNativeLine,
       codeData.lineCount,
       codeData.lines,

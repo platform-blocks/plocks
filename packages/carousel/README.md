@@ -31,7 +31,7 @@ import { Carousel } from '@plocks/carousel';
 <Carousel>{slides}</Carousel>
 ```
 
-See [plocks.dev](https://plocks.dev/) for every component, prop and example.
+See the [@plocks/carousel documentation](https://plocks.dev/extensions/carousel) for installation, examples, and API reference.
 
 ## License
 

@@ -4,6 +4,7 @@ import { Stack, useGlobalSearchParams, usePathname, router } from 'expo-router';
 import { AppLayoutProvider, AppLayoutRenderer, useOverlayApi } from '@plocks/ui';
 import { AppProviders } from '../components/layout/Providers';
 import { ToastShellOffsetBridge } from '../components/layout/ToastShellOffsetBridge';
+import { useRouteMetadata } from '../hooks/useRouteMetadata';
 import { docsLayout } from '../config/docsLayout';
 
 const PureStackNavigator = React.memo(() => (
@@ -18,6 +19,7 @@ const PureStackNavigator = React.memo(() => (
 function RootLayoutInner() {
   const params = useGlobalSearchParams();
   const pathname = usePathname();
+  useRouteMetadata(pathname);
   const { closeAllOverlays } = useOverlayApi();
   const previousPathname = React.useRef(pathname);
 

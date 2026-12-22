@@ -23,7 +23,7 @@
 | --- | --- | --- |
 | [`@plocks/ui`](./packages/ui) | 100+ components — inputs, navigation, overlays, layout, theming, and more | [![npm](https://img.shields.io/npm/v/@plocks/ui)](https://www.npmjs.com/package/@plocks/ui) |
 | [`@plocks/dates`](./packages/dates) | Calendars and date, month, year and time pickers | [![npm](https://img.shields.io/npm/v/@plocks/dates)](https://www.npmjs.com/package/@plocks/dates) |
-| [`@plocks/charts`](./packages/charts) | 24 data visualization chart types with animations and interactions | [![npm](https://img.shields.io/npm/v/@plocks/charts)](https://www.npmjs.com/package/@plocks/charts) |
+| [`@plocks/charts`](./packages/charts) | 29 data visualization chart types with animations and interactions | [![npm](https://img.shields.io/npm/v/@plocks/charts)](https://www.npmjs.com/package/@plocks/charts) |
 | [`@plocks/code`](./packages/code) | `CodeBlock` with syntax highlighting, and `Markdown` | [![npm](https://img.shields.io/npm/v/@plocks/code)](https://www.npmjs.com/package/@plocks/code) |
 | [`@plocks/media`](./packages/media) | `AudioPlayer`, `Video`, and sound feedback | [![npm](https://img.shields.io/npm/v/@plocks/media)](https://www.npmjs.com/package/@plocks/media) |
 | [`@plocks/carousel`](./packages/carousel) | A swipeable `Carousel` | [![npm](https://img.shields.io/npm/v/@plocks/carousel)](https://www.npmjs.com/package/@plocks/carousel) |
@@ -62,7 +62,7 @@ The built-in `Icon` glyphs ship with `@plocks/ui`. See the [package README](./pa
 
 - **Cross-platform** — iOS, Android, and Web from a single codebase
 - **100+ UI components** — Inputs, navigation, overlays, layout, and more in `@plocks/ui`
-- **24 chart types** — Bar, Line, Area, Pie, Scatter, Radar, Heatmap, and more
+- **29 chart types** — Bar, Line, Area, Pie, Scatter, Radar, Heatmap, and more
 - **Themeable** — Built-in light/dark themes with full customization support
 - **Accessible** — Screen reader, keyboard navigation, and RTL support
 - **Animated** — Smooth transitions powered by `react-native-reanimated`
@@ -72,17 +72,17 @@ The built-in `Icon` glyphs ship with `@plocks/ui`. See the [package README](./pa
 
 Full documentation and examples are available at [plocks.dev](https://plocks.dev).
 
-Full example apps are maintained in the separate `examples` checkout. The [examples gallery](https://plocks.dev/examples) links to live web demos and source pages, such as the [Weather demo](https://plocks.dev/demos/weather/) and its [source](https://plocks.dev/demos/weather/source.html). Build both repositories as siblings with `npm run site:build-with-demos`; the docs deployment workflow publishes the apps at `/demos/<app>/` and their source at `/demos/<app>/source.html`.
+Full example apps are maintained in the separate `examples` checkout. The [examples gallery](https://plocks.dev/examples/) links to live web demos and source pages, such as the [Weather demo](https://plocks.dev/demos/weather/) and its [source](https://plocks.dev/demos/weather/source.html). Build both repositories as siblings with `npm run site:build-with-demos`; the docs deployment workflow publishes the apps at `/demos/<app>/` and their source at `/demos/<app>/source.html`.
 
-- [Getting started](https://plocks.dev/getting-started)
-- [Component gallery](https://plocks.dev/components)
-- [Theming](https://plocks.dev/theming)
-- [Accessibility](https://plocks.dev/accessibility)
+- [Getting started](https://plocks.dev/getting-started/)
+- [Component gallery](https://plocks.dev/components/)
+- [Theming](https://plocks.dev/theming/)
+- [Accessibility](https://plocks.dev/accessibility/)
 - [llms.txt](https://plocks.dev/llms.txt) — Documentation index for LLMs and AI assistants,
   linking a standalone Markdown page per component, chart, hook, guide, and FAQ entry.
   [llms-small.txt](https://plocks.dev/llms-small.txt) is every API in one compact file
   (imports, own props, one example each), [llms-full.txt](https://plocks.dev/llms-full.txt)
-  is everything in full; [plocks.dev/llms](https://plocks.dev/llms) explains the layout.
+  is everything in full; [plocks.dev/llms](https://plocks.dev/llms/) explains the layout.
 
 ## Contributing
 

@@ -1,3 +1,4 @@
+import { useI18n } from '../../core/i18n/I18nContext';
 import React from 'react';
 import { View, StyleSheet, ScrollView } from 'react-native';
 
@@ -16,6 +17,7 @@ export const LightboxMetadata: React.FC<LightboxMetadataProps> = ({
   image,
   visible,
 }) => {
+  const { t: translateBuiltin } = useI18n();
   if (!visible || !image.metadata) return null;
 
   const metadata = image.metadata;
@@ -26,49 +28,49 @@ export const LightboxMetadata: React.FC<LightboxMetadataProps> = ({
         <View style={styles.content}>
           {image.title && (
             <View style={styles.section}>
-              <Text style={styles.label}>Title</Text>
+              <Text style={styles.label}>{translateBuiltin('plocks.title')}</Text>
               <Text style={styles.value}>{image.title}</Text>
             </View>
           )}
 
           {image.description && (
             <View style={styles.section}>
-              <Text style={styles.label}>Description</Text>
+              <Text style={styles.label}>{translateBuiltin('plocks.description')}</Text>
               <Text style={styles.value}>{image.description}</Text>
             </View>
           )}
 
           {metadata.dimensions && (
             <View style={styles.section}>
-              <Text style={styles.label}>Dimensions</Text>
+              <Text style={styles.label}>{translateBuiltin('plocks.dimensions')}</Text>
               <Text style={styles.value}>{formatDimensions(metadata.dimensions)}</Text>
             </View>
           )}
 
           {metadata.size && (
             <View style={styles.section}>
-              <Text style={styles.label}>File Size</Text>
+              <Text style={styles.label}>{translateBuiltin('plocks.file_size')}</Text>
               <Text style={styles.value}>{metadata.size}</Text>
             </View>
           )}
 
           {metadata.dateCreated && (
             <View style={styles.section}>
-              <Text style={styles.label}>Date Created</Text>
+              <Text style={styles.label}>{translateBuiltin('plocks.date_created')}</Text>
               <Text style={styles.value}>{metadata.dateCreated}</Text>
             </View>
           )}
 
           {metadata.camera && (
             <View style={styles.section}>
-              <Text style={styles.label}>Camera</Text>
+              <Text style={styles.label}>{translateBuiltin('plocks.camera')}</Text>
               <Text style={styles.value}>{metadata.camera}</Text>
             </View>
           )}
 
           {metadata.location && (
             <View style={styles.section}>
-              <Text style={styles.label}>Location</Text>
+              <Text style={styles.label}>{translateBuiltin('plocks.location')}</Text>
               <Text style={styles.value}>{metadata.location}</Text>
             </View>
           )}

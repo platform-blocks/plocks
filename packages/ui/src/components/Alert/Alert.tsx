@@ -1,3 +1,4 @@
+import { useI18n } from '../../core/i18n/I18nContext';
 import React, { useEffect, useMemo } from 'react';
 import { View, Pressable, StyleSheet } from 'react-native';
 import type { ViewStyle } from 'react-native';
@@ -22,7 +23,6 @@ import type { ThemeColor } from '../../core/theme/resolveColors';
 
 /** Minimum close-button target: WCAG 2.2 target size on web, the platform guideline on native. */
 const CLOSE_TARGET = isWeb ? 24 : 44;
-const DEFAULT_CLOSE_LABEL = 'Close';
 
 const styles = StyleSheet.create({
   root: { flexDirection: 'row', alignItems: 'flex-start', borderWidth: 1 },
@@ -67,6 +67,7 @@ const getSeverityIcon = (severity: AlertSeverity): React.ReactNode => {
 type IconElementProps = { color?: string; size?: SizeValue };
 
 function AlertBase(props: AlertProps, ref: React.Ref<View>) {
+  const { t } = useI18n();
   const {
     variant = 'light',
     color = 'primary',
@@ -215,7 +216,7 @@ function AlertBase(props: AlertProps, ref: React.Ref<View>) {
         <Pressable
           onPress={onClose}
           style={({ pressed }) => [styles.close, themed.close, pressed ? styles.closePressed : null]}
-          {...a11yProps({ role: 'button', label: closeButtonLabel || DEFAULT_CLOSE_LABEL })}
+          {...a11yProps({ role: 'button', label: closeButtonLabel || t('plocks.close') })}
         >
           <Icon name="x" size={themed.iconSize} color={iconColor} />
         </Pressable>

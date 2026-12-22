@@ -13,7 +13,7 @@ import { describe, it, expect } from '@jest/globals';
 import { DEFAULT_THEME } from '../defaultTheme';
 import { DARK_THEME } from '../darkTheme';
 import { contrastRatio, composite, relativeLuminance } from '../colorUtils';
-import { resolveVariantRoles, type VariantRole } from '../variantRoles';
+import { resolveGradientStops, resolveVariantRoles, type VariantRole } from '../variantRoles';
 import type { PlocksTheme } from '../types';
 
 const THEMES: Array<[string, PlocksTheme]> = [
@@ -26,7 +26,7 @@ const CORE_COLORS: string[] = [
 ];
 
 // A few adversarial custom colors, including the classic "pale color, white text?" trap.
-const CUSTOM_COLORS = ['#7C3AED', '#FFE066', '#0A0A0A', '#00E5FF'];
+const CUSTOM_COLORS = ['#7C3AED', '#FFE066', '#0A0A0A', '#00E5FF', '#007AFF', '#3B82F6', '#777777'];
 
 const TINTED_VARIANTS: VariantRole[] = ['light'];
 const ALL_VARIANTS: VariantRole[] = ['filled', 'outline', 'light', 'subtle', 'surface'];
@@ -43,13 +43,6 @@ const strongOf = (theme: PlocksTheme, color: string): string => {
   const palette = (theme.colors as any)[color] ?? theme.colors.primary;
   return palette[5];
 };
-
-// Tinted / outline variants choose their own text shade, so hold them to AA-normal
-// (4.5). Filled/gradient sit on a fixed brand fill we can't recolor — a saturated
-// mid-tone like iOS blue tops out near 4.3 with any text — so require the WCAG
-// UI-component floor (3.0); readableTextOn still guarantees the optimal choice there.
-const FLOOR_SOLID = 3.0;
-const FLOOR_TINT = 4.5;
 
 describe('Chip variant contrast is theme-independent', () => {
   for (const [schemeName, theme] of THEMES) {
@@ -68,7 +61,7 @@ describe('Chip variant contrast is theme-independent', () => {
               : roles.fill; // filled
 
           const ratio = contrastRatio(roles.text, bg);
-          const floor = variant === 'filled' ? FLOOR_SOLID : FLOOR_TINT;
+          const floor = 4.5;
 
           expect(ratio).toBeGreaterThanOrEqual(floor);
         });
@@ -146,8 +139,27 @@ describe('Button neutral variants stay legible', () => {
     });
 
     it(`${schemeName} · link default text on surface`, () => {
-      // Underlined brand-colored link; a mid-tone brand hue tops out near 4:1.
-      expect(contrastRatio(theme.colors.primary[5], surface)).toBeGreaterThanOrEqual(3.0);
+      // Normal-size links must also meet AA text contrast.
+      expect(contrastRatio(theme.text.link, surface)).toBeGreaterThanOrEqual(4.5);
     });
   }
 });
+
+it('keeps gradient text readable at every sampled position, including custom colors', () => {
+  for (const [, theme] of THEMES) {
+    for (const color of [...CORE_COLORS, ...CUSTOM_COLORS]) {
+      const stops = resolveGradientStops(theme, color);
+      const { text } = resolveVariantRoles(theme, { variant: 'gradient', color, gradientStops: stops });
+      for (let step = 0; step <= 32; step++) {
+        expect(contrastRatio(text, composite(stops[0], stops[1], step / 32))).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  }
+});
+
+it.each(['red', 'rgb(255, 0, 0)', 'var(--brand)'])(
+  'preserves gradient colors the contrast utility cannot parse: %s',
+  (color) => {
+    expect(resolveGradientStops(DEFAULT_THEME, color)).toEqual([color, color]);
+  },
+);

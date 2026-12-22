@@ -13,7 +13,9 @@
 
 Calendars and date, month, year and time pickers for plocks. Part of [plocks](https://plocks.dev/): it builds on `@plocks/ui` and reads the same theme.
 
-Contains `Calendar`, `MiniCalendar`, `DatePicker`, `DatePickerInput`, `MonthPicker`, `MonthPickerInput`, `YearPicker`, `YearPickerInput`, `TimePicker` and `TimePickerInput`.
+Contains `Calendar`, `MiniCalendar`, `DatePicker`, `DatePickerInput`, `MonthPicker`, `MonthPickerInput`, `YearPicker`, `YearPickerInput`, `TimePicker`, `TimePickerInput`, `MaskedDateInput`, `WeekPicker`, `WeekPickerInput`, `QuarterPicker` and `QuarterPickerInput`.
+
+Week and quarter pickers support single, multiple and range selection. Their values are local `Date` objects at the start of the selected period. `MaskedDateInput` supports direct entry and whole-date paste with optional time fields and calendar selection.
 
 ## Installation
 
@@ -31,7 +33,7 @@ import { DatePickerInput } from '@plocks/dates';
 <DatePickerInput label="Start date" value={date} onChange={setDate} />
 ```
 
-See [plocks.dev](https://plocks.dev/) for every component, prop and example.
+See the [@plocks/dates documentation](https://plocks.dev/extensions/dates) for installation, examples, and API reference.
 
 ## License
 

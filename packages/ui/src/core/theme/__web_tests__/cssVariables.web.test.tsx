@@ -6,6 +6,7 @@ import { getColorSchemeScript } from '../colorSchemeMarker';
 import { createCSSVariablesStylesheet } from '../CSSVariables';
 import {
   createThemeColorVariablesCss,
+  themeColorForFirstPaint,
   themeColorVariables,
   themeCssVariables,
   withCssVariableColors,
@@ -31,6 +32,15 @@ function resetDocument() {
 beforeEach(resetDocument);
 
 describe('CSS variable generator', () => {
+  it('uses the first matching shade and tracks replacement palettes', () => {
+    const colors = { ...DEFAULT_THEME.colors, primary: ['#AbCdEf', '#abcdef'], success: ['#ABCDEF'] };
+    const theme = withCssVariableColors({ ...DEFAULT_THEME, colors });
+    expect(themeColorForFirstPaint(theme, '#ABCDEF')).toBe('var(--plocks-palette-primary-0, #AbCdEf)');
+    const updated = { ...theme, colors: { ...colors, primary: [] } };
+    expect(themeColorForFirstPaint(updated, '#abcdef')).toBe('var(--plocks-palette-success-0, #ABCDEF)');
+    expect(themeColorForFirstPaint(updated, '#123456')).toBe('#123456');
+  });
+
   it('runs as web', () => {
     expect(Platform.OS).toBe('web');
   });

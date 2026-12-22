@@ -25,6 +25,16 @@ const renderChart = (onContext?: (ctx: ReturnType<typeof useChartInteractionCont
   );
 
 describe('HistogramChart (band hit-test engine)', () => {
+  it('bins a large sample into a small number of bars', () => {
+    const data = Array.from({ length: 200_000 }, (_, i) => i % 100);
+    const chart = render(
+      <ChartThemeProvider>
+        <HistogramChart data={data} bins={10} showDensity={false} w={400} h={240} />
+      </ChartThemeProvider>
+    );
+    expect(chart.toJSON()).toBeTruthy();
+  });
+
   it('registers a band hit-tester whose bins resolve by rect / nearest-category', async () => {
     let ctxRef: ReturnType<typeof useChartInteractionContext> | null = null;
     renderChart((ctx) => { ctxRef = ctx; });

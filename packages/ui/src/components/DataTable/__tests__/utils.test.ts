@@ -111,6 +111,13 @@ describe('DataTable utils', () => {
       expect(computeAggregate('max', sparse, ageColumn)).toBe('');
     });
 
+    it('finds extrema on datasets larger than the engine argument limit', () => {
+      const rows = Array.from({ length: 200_000 }, (_, age) => ({ age }));
+      const column = { key: 'age', header: 'Age', accessor: 'age' } as const;
+      expect(computeAggregate('min', rows, column)).toBe(0);
+      expect(computeAggregate('max', rows, column)).toBe(rows.length - 1);
+    });
+
     it('delegates to a function aggregate', () => {
       expect(computeAggregate((rows) => rows.length * 2, people, ageColumn)).toBe(6);
     });

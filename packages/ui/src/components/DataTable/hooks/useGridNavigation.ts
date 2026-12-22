@@ -61,9 +61,7 @@ export function useGridNavigation({
 
   const getCellRef = useCallback((index: number) => rovingRef.current.getItemProps(index).ref, []);
 
-  const activate = useLatestCallback(onActivate);
-
-  const onCellKeyDown = useCallback(
+  const onCellKeyDown = useLatestCallback(
     (event: WebKeyboardEvent, index: number) => {
       // Keys typed into an editor inside the cell stay with the editor.
       if (event.target !== event.currentTarget) return;
@@ -81,12 +79,11 @@ export function useGridNavigation({
       }
       if (event.key === ' ') {
         event.preventDefault();
-        activate(row, col);
+        onActivate(row, col);
         return;
       }
       handleKeyDown(event, index);
-    },
-    [columnCount, rowCount, activate]
+    }
   );
 
   const onCellFocus = useCallback((index: number) => setRequestedIndex(index), []);

@@ -1,3 +1,4 @@
+import { useI18n } from '../../core/i18n/I18nContext';
 import React, { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { TextStyle, ViewProps, ViewStyle } from 'react-native';
@@ -35,6 +36,7 @@ import { Loader } from '../Loader';
 import { FieldClearButton } from '../Select/FieldClearButton';
 import { getDropdownSurfaceStyle, useFieldControlStyles } from '../Select/fieldControlStyles';
 import { OptionRow } from '../Select/OptionRow';
+import { filterSuggestions } from './filterSuggestions';
 import { Text as PBText } from '../Text';
 import type { AutoCompleteHandle, AutoCompleteOption, AutoCompleteProps } from './types';
 
@@ -50,11 +52,6 @@ const EMPTY_OPTIONS: AutoCompleteOption[] = [];
 const PLOCKS_INPUT_DATASET = { plocksInput: 'true' } as const;
 
 const preventDefault = (event: { preventDefault(): void }) => event.preventDefault();
-
-const defaultFilter = (item: AutoCompleteOption, query: string): boolean => {
-  const needle = query.toLowerCase();
-  return item.label.toLowerCase().includes(needle) || item.value.toLowerCase().includes(needle);
-};
 
 interface SuggestionGroup {
   key: string;
@@ -96,6 +93,7 @@ function groupSuggestions(list: AutoCompleteOption[]): { groups: SuggestionGroup
 }
 
 const AutoCompleteInner = (props: AutoCompleteProps, ref: React.ForwardedRef<AutoCompleteHandle>) => {
+  const { t: translateBuiltin } = useI18n();
   const {
     label,
     description,
@@ -121,7 +119,7 @@ const AutoCompleteInner = (props: AutoCompleteProps, ref: React.ForwardedRef<Aut
     placeholder,
     placeholderTextColor,
     clearable = false,
-    clearButtonLabel = 'Clear input',
+    clearButtonLabel = translateBuiltin('plocks.clear_input'),
     onClear,
     onEnter,
     startSection,
@@ -141,7 +139,7 @@ const AutoCompleteInner = (props: AutoCompleteProps, ref: React.ForwardedRef<Aut
     showSuggestionsOnFocus = true,
     renderEmptyState,
     renderLoadingState,
-    filter = defaultFilter,
+    filter,
     highlightMatches = true,
     highlightColor,
     highlightBackgroundColor = 'transparent',
@@ -244,13 +242,11 @@ const AutoCompleteInner = (props: AutoCompleteProps, ref: React.ForwardedRef<Aut
   // Local data filters during render (always current, no debounce); `onSearch`
   // results arrive asynchronously.
   const suggestions = useMemo(() => {
-    if (meetsMinLength && query.length > 0) {
-      return onSearch ? asyncResults : limit(data.filter((item) => filter(item, query)));
-    }
-    if (showSuggestionsOnFocus && data.length > 0) return limit(data);
-    if (meetsMinLength && !onSearch) return limit(data.filter((item) => filter(item, query)));
-    return EMPTY_OPTIONS;
-  }, [meetsMinLength, query, onSearch, asyncResults, limit, data, filter, showSuggestionsOnFocus]);
+    if ((!meetsMinLength || !query) && showSuggestionsOnFocus && data.length > 0) return limit(data);
+    if (!meetsMinLength) return EMPTY_OPTIONS;
+    if (onSearch) return query ? asyncResults : EMPTY_OPTIONS;
+    return filter ? limit(data.filter(item => filter(item, query))) : filterSuggestions(data, query, maxSuggestions);
+  }, [meetsMinLength, query, onSearch, asyncResults, limit, data, filter, maxSuggestions, showSuggestionsOnFocus]);
 
   const { groups, ordered } = useMemo(() => groupSuggestions(suggestions), [suggestions]);
 
@@ -609,7 +605,6 @@ const AutoCompleteInner = (props: AutoCompleteProps, ref: React.ForwardedRef<Aut
       ? selectedValues.some((selected) => selected.value === option.value)
       : query.length > 0 && (query === option.value || query === option.label);
     const isActive = index === activeIndex;
-    const optionProps = nav.getOptionProps(index);
 
     if (renderItem) {
       // The custom node owns its press handling (helpers.onSelect); the wrapper
@@ -617,7 +612,7 @@ const AutoCompleteInner = (props: AutoCompleteProps, ref: React.ForwardedRef<Aut
       return (
         <View
           key={`${option.value}-${index}`}
-          {...optionProps}
+          {...nav.getOptionProps(index)}
           aria-selected={isSelected}
           aria-label={option.label}
           {...webProps({ onMouseDown: preventDefault })}
@@ -636,7 +631,7 @@ const AutoCompleteInner = (props: AutoCompleteProps, ref: React.ForwardedRef<Aut
     return (
       <OptionRow
         key={`${option.value}-${index}`}
-        optionProps={optionProps}
+        id={optionId(index)}
         index={index}
         label={
           <Highlight
@@ -714,7 +709,7 @@ const AutoCompleteInner = (props: AutoCompleteProps, ref: React.ForwardedRef<Aut
           ) : (
             <>
               <Loader size="sm" />
-              <Text style={styles.stateText}>Searching...</Text>
+              <Text style={styles.stateText}>{translateBuiltin('plocks.searching')}</Text>
             </>
           )}
         </View>
@@ -723,14 +718,14 @@ const AutoCompleteInner = (props: AutoCompleteProps, ref: React.ForwardedRef<Aut
     if (showEmptyState) {
       return (
         <View style={styles.state} {...a11yProps({ live: 'polite' })}>
-          {renderEmptyState ? renderEmptyState() : <Text style={styles.stateText}>No suggestions found</Text>}
+          {renderEmptyState ? renderEmptyState() : <Text style={styles.stateText}>{translateBuiltin('plocks.no_suggestions_found')}</Text>}
         </View>
       );
     }
     if (withHint && minSearchLength > 0) {
       return (
         <View style={styles.state}>
-          <Text style={styles.stateText}>Type {minSearchLength} or more characters to search</Text>
+          <Text style={styles.stateText}>{translateBuiltin('plocks.search_hint', { count: minSearchLength })}</Text>
         </View>
       );
     }

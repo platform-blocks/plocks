@@ -1,6 +1,6 @@
 {
   "name": "@plocks/ui-snack",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "Curated single-file plocks UI entry for Expo Snack",
   "type": "module",
   "main": "./lib/index.js",
@@ -28,12 +28,12 @@
     "README.md"
   ],
   "scripts": {
-    "build": "rm -rf lib && rollup -c && node scripts/emit-types.mjs",
+    "build": "rm -rf lib && rollup -c --forceExit && node scripts/emit-types.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "prepare": "sh -c 'if [ \"$BUILD_ON_PREPARE\" = \"1\" ]; then npm run build; fi'"
   },
   "peerDependencies": {
-    "@plocks/ui": "^0.3.1",
+    "@plocks/ui": "^0.4.0",
     "@react-native-async-storage/async-storage": ">=1.17.0",
     "@react-native-masked-view/masked-view": ">=0.3.0",
     "@shopify/flash-list": ">=1.6.0",

@@ -1,3 +1,4 @@
+import { publicPath } from './publicPaths';
 import type { NavTreeItem } from '@plocks/ui';
 import { CATEGORY_ICONS, CORE_COMPONENTS, getCoreCategories } from './coreComponents';
 import { getAllHooks } from '../utils/hooksLoader';
@@ -195,6 +196,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { label: 'Getting Started', route: '/getting-started', icon: 'home', order: 0, bottom: true, searchable: true, description: 'Install, set up the provider, and render your first component' },
       { label: 'Examples', route: '/examples', icon: 'layers', order: 1, searchable: true, description: 'Complete screens built from plocks components — open fullscreen, then copy the source' },
       { label: 'Add-ons & extensions', route: '/extensions', icon: 'package', order: 1, searchable: true, description: 'Official add-on packages and community extensions' },
+      { label: 'Theme designer', route: '/theming', icon: 'palette', order: 1, searchable: true, description: 'Build and export your light and dark theme' },
       { label: 'Localization', route: '/localization', icon: 'globe', order: 1, searchable: true },
       { label: 'FAQ', route: '/faq', icon: 'question', order: 1, bottom: true, searchable: true },
       { label: 'LLM docs', route: '/llms', icon: 'markdown', order: 1, searchable: true, description: 'Documentation as Markdown for language models — llms.txt, llms-full.txt, and per-page files' },
@@ -253,7 +255,7 @@ export const NAV_TREE_ITEMS: NavTreeItem<NavItem>[] = NAV_SECTIONS.flatMap(secti
     .filter(item => !Object.values(SECTION_ROUTES).includes(item.route))
     .map(item => ({
       label: item.label,
-      href: item.route,
+      href: publicPath(item.route),
       group: item.group ? [section.section, item.group] : [section.section],
       order: item.order,
       data: item,

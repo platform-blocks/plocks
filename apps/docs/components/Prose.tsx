@@ -1,3 +1,4 @@
+import { publicPath } from '../config/publicPaths';
 import React, { useMemo } from 'react';
 import { useRouter } from 'expo-router';
 import { Markdown } from '@plocks/code';
@@ -27,7 +28,7 @@ export const Prose: React.FC<ProseProps> = ({ children, variant = 'p', color = '
         const external = isExternalHref(href);
         return (
           <Link
-            href={href}
+            href={publicPath(href)}
             target={external ? '_blank' : undefined}
             c={theme.text.link}
             onNavigate={external ? undefined : () => router.push(href as never)}

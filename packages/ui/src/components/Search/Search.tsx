@@ -1,3 +1,4 @@
+import { useI18n } from '../../core/i18n/I18nContext';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, View, type TextInput } from 'react-native';
 import { a11yProps } from '../../core/accessibility/a11yProps';
@@ -29,13 +30,14 @@ const SEARCHBOX_PROPS: ExtendedTextInputProps = a11yProps({ role: 'searchbox' })
  */
 export const Search = factory<{ props: SearchProps; ref: TextInput }>(
   (props, ref) => {
+    const { t } = useI18n();
     const { styleProps, otherProps } = extractStyleProps(props);
     const {
       value,
       defaultValue,
       onChangeText,
       onSubmit,
-      placeholder = 'Search...',
+      placeholder = t('plocks.search_placeholder'),
       size = 'sm',
       // Undefined by design — the `input` radius token supplies the default, both
       // for the Input below and for the button-mode trigger.
@@ -47,7 +49,7 @@ export const Search = factory<{ props: SearchProps; ref: TextInput }>(
       loading = false,
       endSection,
       rightComponent,
-      accessibilityLabel = 'Search',
+      accessibilityLabel = t('plocks.search'),
       disabled,
       style,
       testID,

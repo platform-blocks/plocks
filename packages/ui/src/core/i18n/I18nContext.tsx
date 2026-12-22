@@ -1,3 +1,4 @@
+import { DEFAULT_COMPONENT_MESSAGES } from './messages';
 import React, { createContext, useContext, useState, useCallback, useMemo } from 'react';
 import { useLatestCallback } from '../hooks/useLatestCallback';
 import { warnOnce } from '../utils/logger';
@@ -95,8 +96,8 @@ export const I18nProvider: React.FC<I18nProviderProps> = ({ initial, children })
   const t = useCallback((key: string, params?: TranslationParams) => {
     const current = resources[locale]?.translation;
     const fallback = resources[fallbackLocale]?.translation;
-    let entry = resolveKey(current, key) ?? resolveKey(fallback, key);
-    if (!entry) {
+    let entry = resolveKey(current, key) ?? resolveKey(fallback, key) ?? resolveKey(DEFAULT_COMPONENT_MESSAGES, key);
+    if (entry === undefined) {
       onMissingKey(key, locale);
       return key; // return key as last resort
     }
@@ -107,7 +108,7 @@ export const I18nProvider: React.FC<I18nProviderProps> = ({ initial, children })
   const formatNumber = useCallback((value: number, opts?: Intl.NumberFormatOptions) => new Intl.NumberFormat(locale, opts).format(value), [locale]);
   const formatDate = useCallback((value: Date, opts?: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, opts).format(value), [locale]);
   const relativeTime = useCallback((value: number, unit: Intl.RelativeTimeFormatUnit, opts?: Intl.RelativeTimeFormatOptions) => formatRelativeTime(locale, value, unit, opts), [locale]);
-  const hasKey = useCallback((key: string) => !!resolveKey(resources[locale]?.translation, key) || !!resolveKey(resources[fallbackLocale]?.translation, key), [locale, resources, fallbackLocale]);
+  const hasKey = useCallback((key: string) => !!resolveKey(resources[locale]?.translation, key) || !!resolveKey(resources[fallbackLocale]?.translation, key) || key in DEFAULT_COMPONENT_MESSAGES, [locale, resources, fallbackLocale]);
 
   const value = useMemo<I18nContextValue>(() => ({ locale, setLocale, t, formatNumber, formatDate, formatRelativeTime: relativeTime, hasKey }), [locale, t, formatNumber, formatDate, relativeTime, hasKey]);
 
@@ -129,11 +130,11 @@ const FALLBACK_I18N: I18nContextValue = {
   setLocale: () => {
     warnOnce('i18n.setLocale', 'setLocale() has no effect without an I18nProvider (mounted by PlocksProvider).');
   },
-  t: (key, params) => interpolate(key, params),
+  t: (key, params) => interpolate(resolveKey(DEFAULT_COMPONENT_MESSAGES, key) as string ?? key, params),
   formatNumber: (value, opts) => new Intl.NumberFormat(defaultConfig.locale, opts).format(value),
   formatDate: (value, opts) => new Intl.DateTimeFormat(defaultConfig.locale, opts).format(value),
   formatRelativeTime: (value, unit, opts) => formatRelativeTime(defaultConfig.locale, value, unit, opts),
-  hasKey: () => false,
+  hasKey: (key) => key in DEFAULT_COMPONENT_MESSAGES,
 };
 
 /** The active i18n context, or an English pass-through when no provider is mounted. */

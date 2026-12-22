@@ -1,3 +1,4 @@
+import { useI18n } from '../../core/i18n/I18nContext';
 import React, { useCallback } from 'react';
 import {
   Pressable,
@@ -136,6 +137,7 @@ export const TreeRow = React.memo(function TreeRow({
   onToggle,
   onCheck,
 }: TreeRowProps) {
+  const { t: translateBuiltin } = useI18n();
   const { node, depth, isBranch, expanded } = row;
   const disabled = !!node.disabled;
   const checked = checkState === 'checked';
@@ -268,7 +270,7 @@ export const TreeRow = React.memo(function TreeRow({
   const nativeActions: AccessibilityActionInfo[] | undefined =
     !isWeb && (canToggle || canCheck)
       ? [
-          ...(canToggle ? [{ name: 'toggle', label: expanded ? 'Collapse' : 'Expand' }] : []),
+          ...(canToggle ? [{ name: 'toggle', label: expanded ? translateBuiltin('plocks.collapse') : translateBuiltin('plocks.expand') }] : []),
           ...(canCheck ? [{ name: 'check', label: checked ? 'Uncheck' : 'Check' }] : []),
         ]
       : undefined;
@@ -292,7 +294,7 @@ export const TreeRow = React.memo(function TreeRow({
       hitSlop={NATIVE_HIT_SLOP}
       disabled={disabled}
       role="button"
-      aria-label={expanded ? 'Collapse' : 'Expand'}
+      aria-label={expanded ? translateBuiltin('plocks.collapse') : translateBuiltin('plocks.expand')}
       style={[
         CENTERED,
         isWeb ? { minWidth: MIN_WEB_TARGET, minHeight: MIN_WEB_TARGET, margin: targetInset } : null,

@@ -10,6 +10,8 @@ export {
   type HotkeyItem,
   type KeyboardModifiers,
 } from './useHotkeys';
+export { useDeviceLocale } from './useDeviceLocale';
+export { useActiveElement } from './useActiveElement';
 export { getModifierKeys, useModifierKeys, type ModifierKeysState } from './useModifierKeys';
 
 export { useClipboard, type UseClipboardOptions, type UseClipboardReturnValue } from './useClipboard';

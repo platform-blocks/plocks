@@ -1,3 +1,4 @@
+import { publicPath } from '../../config/publicPaths';
 import React, { useCallback } from 'react';
 import { usePathname, useRouter } from 'expo-router';
 import { NavTree, type NavTreeItem } from '@plocks/ui';
@@ -36,14 +37,14 @@ export const MobileNavigation: React.FC<MobileNavigationProps> = React.memo(({ o
 
   const getGroupNode = useCallback(
     ({ label, depth }: { label: string; depth: number }) =>
-      depth === 0 && SECTION_ROUTES[label] ? { href: SECTION_ROUTES[label] } : {},
+      depth === 0 && SECTION_ROUTES[label] ? { href: publicPath(SECTION_ROUTES[label]) } : {},
     []
   );
 
   return (
     <NavTree
       items={NAV_TREE_ITEMS}
-      activeHref={pathname}
+      activeHref={publicPath(pathname)}
       onNavigate={handleNavigate}
       groupOrder={NAV_GROUP_ORDER}
       getGroupNode={getGroupNode}

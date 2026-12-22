@@ -71,10 +71,10 @@ describe('Alert - rendering', () => {
       <Alert severity="error" variant="filled" title="Failed" />
     );
 
-    // Filled uses measured contrast against the strong fill → readable white.
-    expect(getStyle(getByText('Failed'))).toMatchObject({ color: '#FFFFFF' });
+    // Filled uses measured contrast against the strong fill; this red needs dark text at 4.5:1.
+    expect(getStyle(getByText('Failed'))).toMatchObject({ color: '#1A1A1A' });
     expect(mockIconSpy).toHaveBeenCalledWith(
-      expect.objectContaining({ name: 'error', color: '#FFFFFF' })
+      expect.objectContaining({ name: 'error', color: '#1A1A1A' })
     );
   });
 

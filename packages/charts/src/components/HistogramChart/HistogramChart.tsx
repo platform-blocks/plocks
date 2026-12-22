@@ -55,13 +55,17 @@ function useHistogramBins(
   data: number[], 
   binMethod: HistogramChartProps['binMethod'], 
   binsOverride?: number
-): { bins: HistogramBin[]; min: number; max: number } {
+) {
   return useMemo(() => {
     const n = data.length;
-    if (!n) return { bins: [], min: 0, max: 0 };
+    if (!n) return { bins: [] as HistogramBin[], min: 0, max: 0, maxCount: 1, maxDensity: 0 };
     
-    const min = Math.min(...data);
-    const max = Math.max(...data);
+    let min = Infinity;
+    let max = -Infinity;
+    for (const value of data) {
+      min = Math.min(min, value);
+      max = Math.max(max, value);
+    }
     
     let k: number;
     if (binsOverride) {
@@ -103,11 +107,15 @@ function useHistogramBins(
     
     // Calculate density
     const total = data.length;
+    let maxCount = 1;
+    let maxDensity = 0;
     bins.forEach(bin => {
       bin.density = total > 0 ? (bin.count / total) / (bin.end - bin.start) : 0;
+      maxCount = Math.max(maxCount, bin.count);
+      maxDensity = Math.max(maxDensity, bin.density);
     });
     
-    return { bins, min, max };
+    return { bins, min, max, maxCount, maxDensity };
   }, [data, binMethod, binsOverride]);
 }
 
@@ -236,10 +244,10 @@ export const HistogramChart: React.FC<HistogramChartProps> = (props) => {
   const register = interaction?.register;
 
   // Use custom hook for bins computation
-  const { bins, min, max } = useHistogramBins(data, binMethod, binsOverride);
+  const { bins, min, max, maxCount, maxDensity } = useHistogramBins(data, binMethod, binsOverride);
   const sampleCount = data.length;
   const total = sampleCount || 1;
-  const maxCount = Math.max(...bins.map((b: HistogramBin) => b.count), 1);
+  const maxY = density ? maxDensity : maxCount;
 
   // Layout constants — margins measured from the labels the axes will draw.
   const basePadding = useMemo(
@@ -295,9 +303,8 @@ export const HistogramChart: React.FC<HistogramChartProps> = (props) => {
   }, [min, max, plotWidth]);
 
   const yScale = useMemo(() => {
-    const maxY = density ? Math.max(...bins.map((b: HistogramBin) => b.density)) : maxCount;
     return linearScale([0, maxY], [plotHeight, 0]);
-  }, [bins, maxCount, plotHeight, density]);
+  }, [maxY, plotHeight]);
 
   // Axis scales
   const xAxisScale = useMemo<Scale<number>>(() => {
@@ -314,7 +321,6 @@ export const HistogramChart: React.FC<HistogramChartProps> = (props) => {
   }, [xScale, min, max, plotWidth, xAxis?.ticks]);
 
   const yAxisScale = useMemo<Scale<number>>(() => {
-    const maxY = density ? Math.max(...bins.map((b: HistogramBin) => b.density)) : maxCount;
     const scale = ((value: number) => yScale(value)) as Scale<number>;
     scale.domain = () => [0, maxY];
     scale.range = () => [plotHeight, 0];
@@ -325,7 +331,7 @@ export const HistogramChart: React.FC<HistogramChartProps> = (props) => {
       return generateNiceTicks(0, maxY, 5);
     };
     return scale;
-  }, [yScale, bins, maxCount, plotHeight, density, yAxis?.ticks]);
+  }, [yScale, maxY, plotHeight, yAxis?.ticks]);
 
   // Compute density curve using KDE
   const densityCurve = useMemo(() => {

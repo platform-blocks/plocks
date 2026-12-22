@@ -10,13 +10,11 @@ import type { InputProps, ValidationRule } from '../Input/types';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the bag holds whatever each field produces; `unknown` would force a cast in every onSubmit/validate handler
 export type FormValues = Record<string, any>;
 
-export interface ValidationSchema {
-  [fieldName: string]: ValidationRule[];
-}
+export type ValidationSchema<T extends FormValues = FormValues> = Partial<Record<Extract<keyof T, string>, ValidationRule[]>>;
 
 /** What `getFieldProps(name)` returns: spread onto a text field to bind it to the form. */
-export interface FormFieldBinding {
-  value: FormValues[string];
+export interface FormFieldBinding<V = FormValues[string]> {
+  value: V;
   onChangeText: (value: unknown) => void;
   onBlur: () => void;
   error?: string;
@@ -29,9 +27,9 @@ export interface FormFieldValidation {
   when?: FormFieldProps['validateWhen'];
 }
 
-export interface FormContextValue {
+export interface FormContextValue<T extends FormValues = FormValues> {
   /** Form values */
-  values: FormValues;
+  values: T;
 
   /** Form errors */
   errors: Record<string, string>;
@@ -49,10 +47,10 @@ export interface FormContextValue {
   isValid: boolean;
 
   /** Validate a single field */
-  validateField: (name: string, value: unknown) => Promise<string | null>;
+  validateField: <K extends Extract<keyof T, string>>(name: K, value: T[K]) => Promise<string | null>;
 
   /** Set field value */
-  setFieldValue: (name: string, value: unknown) => void;
+  setFieldValue: <K extends Extract<keyof T, string>>(name: K, value: T[K]) => void;
 
   /** Set field error */
   setFieldError: (name: string, error: string | null) => void;
@@ -61,7 +59,7 @@ export interface FormContextValue {
   setFieldTouched: (name: string, touched: boolean) => void;
 
   /** Get field props for binding */
-  getFieldProps: (name: string) => FormFieldBinding;
+  getFieldProps: <K extends Extract<keyof T, string>>(name: K) => FormFieldBinding<T[K]>;
 
   /**
    * Registers field-level validation (used by `Form.Field`'s `validation` /
@@ -76,18 +74,18 @@ export interface FormContextValue {
   resetForm: () => void;
 }
 
-export interface FormProps extends BaseProps<ViewStyle> {
+export interface FormProps<T extends FormValues = FormValues> extends BaseProps<ViewStyle> {
   /** Initial form values */
-  initialValues?: FormValues;
+  initialValues?: T;
 
   /** Form validation schema */
-  validationSchema?: ValidationSchema;
+  validationSchema?: ValidationSchema<T>;
 
   /** Submit handler */
-  onSubmit?: (values: FormValues) => void | Promise<void>;
+  onSubmit?: (values: T) => void | Promise<void>;
 
   /** Validation handler */
-  validate?: (values: FormValues) => Record<string, string> | Promise<Record<string, string>>;
+  validate?: (values: T) => Record<string, string> | Promise<Record<string, string>>;
 
   /** Whether form is disabled */
   disabled?: boolean;

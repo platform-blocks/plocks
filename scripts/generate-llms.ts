@@ -24,6 +24,7 @@ import { promises as fs, type Dirent } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { CATALOG_COUNTS } from '../apps/docs/config/catalogCounts';
 import { CORE_COMPONENTS, type CoreComponentConfig } from '../apps/docs/config/coreComponents';
 import { FAQ_ITEMS } from '../apps/docs/config/faq';
 import { GITHUB_REPO, NPM_PACKAGE, SITE_URL } from '../apps/docs/config/urls';
@@ -585,6 +586,7 @@ async function buildThemingPage(): Promise<LlmsPage> {
 
   return {
     slug: 'guides/theming.md',
+    routes: ['/theming'],
     title: THEMING_TITLE,
     summary: THEMING_SUBTITLE,
     body,
@@ -1268,7 +1270,7 @@ async function main(): Promise<void> {
 
   const index = buildIndex(sections, {
     components: components.length,
-    charts: charts.length,
+    charts: CATALOG_COUNTS.charts,
     hooks: hooks.length,
   }, packages, { small: approxTokens(small), full: approxTokens(full) });
   await fs.writeFile(path.join(publicDir, 'llms.txt'), index, 'utf8');

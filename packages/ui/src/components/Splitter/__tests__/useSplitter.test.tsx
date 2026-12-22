@@ -11,6 +11,18 @@ it('resizes adjacent panes and preserves declared fixed units', () => {
   expect(result.current.sizes[1]).toBe(70);
 });
 
+it('ignores resizing a locked divider through the hook', () => {
+  const { result } = renderHook(() => useSplitter({
+    panels: [{ defaultSize: 30 }, { defaultSize: 40 }, { defaultSize: 30 }],
+    handles: [{ disabled: true }],
+  }));
+  act(() => result.current.onLayout({ nativeEvent: { layout: { width: 400, height: 200 } } }));
+  act(() => result.current.resize(0, 40));
+  expect(result.current.sizes).toEqual([30, 40, 30]);
+  act(() => result.current.resize(1, 40));
+  expect(result.current.sizes).toEqual([30, 50, 20]);
+});
+
 it('collapses and expands a flexible pane', () => {
   const { result } = renderHook(() =>
     useSplitter({ panels: [{ defaultSize: 30, collapsible: true }, { defaultSize: 70 }] }),

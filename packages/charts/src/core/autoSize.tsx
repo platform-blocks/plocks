@@ -1,3 +1,5 @@
+import { ChartAccessibility } from './ChartAccessibility';
+import { chartDataRows, type ChartAccessibilityOptions } from './accessibilityData';
 import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { LayoutChangeEvent, View, ViewStyle } from 'react-native';
 import { isWeb } from '../utils/platform';
@@ -12,6 +14,8 @@ import { isWeb } from '../utils/platform';
  * phone.
  */
 export interface ChartAutoSizeProps {
+  /** Accessible summary and keyboard/touch data explorer. Pass false to supply your own alternative. */
+  accessibility?: ChartAccessibilityOptions | false;
   /** Explicit width in px. Omit to fill the available width. */
   w?: number;
   /** Explicit height in px. Defaults to the chart's own resting height. */
@@ -157,12 +161,16 @@ export function withChartAutoSize<P extends ChartAutoSizeProps>(
   defaults: ChartAutoSizeDefaults,
 ): React.FC<P> {
   const Wrapped: React.FC<P> = (props) => {
-    const { aspectRatio, maw: maxWidth, miw: minWidth, mah: maxHeight, mih: minHeight, ...rest } = props;
+    const { accessibility, aspectRatio, maw: maxWidth, miw: minWidth, mah: maxHeight, mih: minHeight, ...rest } = props;
     const { width, height, containerProps } = useChartAutoSize(props, defaults);
 
+    const { data, series, nodes, links, value, target, ranges } = props as Record<string, unknown>;
+    const getRows = useCallback(() => chartDataRows({ data, series, nodes, links, value, target, ranges }), [data, series, nodes, links, value, target, ranges]);
+    const title = String((props as Record<string, unknown>).accessibilityLabel ?? (props as Record<string, unknown>).title ?? name);
     return (
       <View {...containerProps}>
         <Chart {...(rest as P)} w={width} h={height} />
+        {accessibility !== false && <ChartAccessibility {...accessibility} title={title} getRows={getRows} />}
       </View>
     );
   };

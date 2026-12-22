@@ -122,17 +122,17 @@ describe('QRCodeSVG', () => {
     expect(paths[0].props.fill).toBe('url(#qrGradient)');
   });
 
-  it('renders additional module paths when moduleShape is diamond', () => {
-    render(
-      <QRCodeSVG
-        value="diamond"
-        moduleShape="diamond"
-        quietZone={0}
-      />
-    );
-
-    const paths = getSvgElementsByName('Path');
-    expect(paths.length).toBeGreaterThan(1);
+  it.each(['diamond', 'rounded'] as const)('batches solid %s modules and preserves per-module gradients', shape => {
+    mockBuildMatrix.mockReturnValue(Array.from({ length: 21 }, () => Array(21).fill(1)));
+    const { rerender } = render(<QRCodeSVG value="shapes" moduleShape={shape} />);
+    const solid = getSvgElementsByName('Path');
+    expect(solid).toHaveLength(2);
+    mockSvgElements.length = 0;
+    rerender(<QRCodeSVG value="shapes" moduleShape={shape} gradient={{ type: 'radial', from: '#000', to: '#fff' }} />);
+    expect(mockEncode).toHaveBeenCalledTimes(1);
+    const gradient = getSvgElementsByName('Path');
+    expect(gradient.length).toBeGreaterThan(2);
+    expect(gradient.slice(1).map(path => path.props.d).join('')).toBe(solid[1].props.d);
   });
 
   it('renders a custom logo element overlay when provided', () => {

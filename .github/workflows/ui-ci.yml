@@ -42,8 +42,18 @@ jobs:
         run: npm ci
         working-directory: .
 
-      # `skills:check` is not run here: it needs the sibling platform-blocks/skills
-      # checkout and silently skips without one (it runs in `verify:packages`).
+      - name: Checkout agent skills for reference checks
+        uses: actions/checkout@v4
+        with:
+          repository: platform-blocks/skills
+          path: .ecosystem-skills
+
+      - name: Verify generated references and catalog
+        run: npm run demos:generate && npm run skills:check && npm run catalog:check
+        working-directory: .
+        env:
+          PLOCKS_SKILLS_DIR: ${{ github.workspace }}/.ecosystem-skills
+
       - name: Exports map is in sync with src/components
         run: npm run ui:exports:check
         working-directory: .
@@ -164,6 +174,10 @@ jobs:
         run: npm ci
         working-directory: .
 
+      - name: Chart subpaths match exports
+        run: npm run charts:exports:check
+        working-directory: .
+
       - name: Typecheck
         run: npm run typecheck
 
@@ -178,6 +192,10 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      - name: Check per-chart import graphs and budgets
+        run: npm run charts:bundles:check
+        working-directory: .
 
       - name: Lint the package (publint)
         run: npx publint
@@ -207,7 +225,7 @@ jobs:
         run: npx playwright install chromium
 
       - name: Typecheck docs and browser tests
-        run: npm run docs:typecheck
+        run: npm run docs:typecheck && npm run theme:test
 
       - name: Build workspace packages for example apps
         run: npm run packages:build
@@ -217,6 +235,9 @@ jobs:
 
       - name: Install example app dependencies
         run: npm ci --prefix ../examples
+
+      - name: Checkout agent skills for public link checks
+        run: git clone --depth 1 https://github.com/platform-blocks/skills.git ../skills
 
       - name: Build docs with example apps
         run: npm --prefix apps/docs run build-web-with-demos

@@ -37,7 +37,7 @@ interface Result {
 /** Extract the #root markup from a page. */
 function rootMarkup(html: string): string {
   const start = html.indexOf('<div id="root">');
-  if (start === -1) return '';
+  if (start === -1) return html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i)?.[1] ?? '';
   const scriptAfter = html.indexOf('<script', start);
   return html.slice(start, scriptAfter === -1 ? undefined : scriptAfter);
 }
@@ -86,6 +86,7 @@ async function main(): Promise<void> {
     if (isTemplate(file) && !NOINDEX_FILES.has(file)) continue;
 
     const html = fs.readFileSync(path.join(distDir, file), 'utf8');
+    if (html.includes('<!--plocks-legacy-redirect-->')) continue;
     const noindex = NOINDEX_FILES.has(file);
     const titleMatch = html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i);
     const title = titleMatch ? titleMatch[1].trim() : null;

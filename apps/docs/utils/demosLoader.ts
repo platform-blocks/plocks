@@ -40,14 +40,10 @@ export interface ComponentMeta {
 }
 
 let componentsMeta: Record<string, ComponentMeta> | null = null;
-let componentsProps: any = null;
-let componentMarkdown: Record<string, string> | null = null;
 let searchIndexNew: any = null;
 
-try { demosIndex = require('../data/generated/demos.json'); } catch { /* ignore */ }
+try { demosIndex = require('../data/generated/demos-navigation.json'); } catch { /* ignore */ }
 try { componentsMeta = require('../data/generated/components-meta.json'); } catch { /* ignore */ }
-try { componentsProps = require('../data/generated/components-props.json'); } catch { /* ignore */ }
-try { componentMarkdown = require('../data/generated/component-markdown.json'); } catch { /* ignore */ }
 try { searchIndexNew = require('../data/generated/search-new.json'); } catch { /* ignore */ }
 
 // Dynamic import map for demo React components
@@ -55,8 +51,6 @@ let DEMO_MODULES: Record<string, () => Promise<any>> | null = null;
 let DEMO_STATIC: Record<string, () => any> | null = null;
 try { ({ DEMO_MODULES, DEMO_STATIC } = require('../data/generated/demo-manifest')); } catch { /* ignore */ }
 
-// Cache of loaded code maps per component
-const codeCache: Record<string, Record<string, any>> = {};
 
 /** One source file of a demo, as emitted by scripts/generate-demos.ts. */
 export interface DemoFile {
@@ -72,7 +66,7 @@ export interface NewDemo {
   component: string;       // component name
   title: string;
   description?: string;
-  localizedDescriptions?: Record<string, string>;
+  localizedDescriptions?: Record<string, string | undefined>;
   category?: string;
   tags?: string[];
   order?: number;
@@ -105,16 +99,6 @@ export function getComponentMeta(name: string): ComponentMeta | null {
 export function getComponentPlaygroundMeta(name: string): PlaygroundMeta | null {
   const meta = getComponentMeta(name);
   return meta?.playground || null;
-}
-
-export function getComponentProps(name: string): any[] {
-  if (!componentsProps) return [];
-  return componentsProps[name] || [];
-}
-
-export function getComponentMarkdown(name: string): string | null {
-  if (!componentMarkdown) return null;
-  return componentMarkdown[name] || null;
 }
 
 /**
@@ -156,39 +140,6 @@ export function getNewDemos(component: string): NewDemo[] {
   }));
 }
 
-// Demo code shards are registered by the auto-generated loader
-// (data/generated/demoCodeLoader.ts, written by scripts/generate-demos.ts).
-// Delegating to it keeps every component with a generated shard wired up —
-// a hand-maintained require list here silently drops newly added components,
-// which is what left Knob (and ~40 others) with no "View code" toggle.
-let loadGeneratedCodeMap: ((component: string) => Record<string, any> | null) | null = null;
-try { ({ loadCodeMap: loadGeneratedCodeMap } = require('../data/generated/demoCodeLoader')); } catch { /* ignore */ }
-
-function loadCodeMap(component: string): Record<string, any> | null {
-  if (codeCache[component]) return codeCache[component];
-  if (!loadGeneratedCodeMap) return null;
-
-  const codeMap = loadGeneratedCodeMap(component);
-  if (codeMap) {
-    codeCache[component] = codeMap;
-    return codeMap;
-  }
-
-  return null;
-}
-
-export function attachDemoCode(component: string, demos: NewDemo[]): NewDemo[] {
-  const codeMap = loadCodeMap(component);
-  if (!codeMap) return demos;
-  return demos.map(d => {
-    const entry = codeMap[`${component}.${d.id}`];
-    if (entry) {
-      return { ...d, code: entry.code, files: entry.files, importPath: entry.importPath, githubUrl: entry.githubUrl };
-    }
-    return d;
-  });
-}
-
 // ---- Helpers for component and hook demo listings ----
 
 export interface NewComponentIndexEntry {
@@ -225,7 +176,7 @@ export function getNewComponentIndex(name: string): NewComponentIndexEntry | nul
 }
 
 export function getNewComponentDemos(name: string): NewDemo[] {
-  return attachDemoCode(name, getNewDemos(name));
+  return getNewDemos(name);
 }
 
 export interface NewSearchEntry { id: string; type: string; title: string; description?: string; category?: string; keywords?: string[] }
@@ -281,4 +232,12 @@ export async function preloadAllComponentDemos(component: string): Promise<void>
   if (!DEMO_MODULES) return;
   const demos = Object.keys(DEMO_MODULES).filter(k => k.startsWith(component + '.'));
   await Promise.all(demos.map(async k => { try { await DEMO_MODULES![k](); } catch { /* ignore */ } }));
+}
+
+
+/** All large data lives with its route, outside the global navigation bundle. */
+export interface ComponentPageData {
+  props: any[];
+  markdown: string;
+  demos: NewDemo[];
 }

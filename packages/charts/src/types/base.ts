@@ -1,3 +1,4 @@
+import type { ChartAccessibilityOptions } from '../core/accessibilityData';
 import React from 'react';
 import { GestureResponderEvent } from 'react-native';
 
@@ -35,6 +36,8 @@ export interface SpacingProps {
 
 // Base interfaces for all charts
 export interface BaseChartProps extends SpacingProps {
+  /** Shared data explorer and summary; false opts out when providing an equivalent alternative. */
+  accessibility?: ChartAccessibilityOptions | false;
   /**
    * Chart width in px. Omit it and the chart fills the box it is placed in,
    * redrawing when that box changes. A number is honoured up to the width the

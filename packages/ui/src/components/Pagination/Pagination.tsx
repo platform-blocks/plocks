@@ -1,3 +1,4 @@
+import { useI18n } from '../../core/i18n/I18nContext';
 import React, { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import type { TextStyle, ViewStyle } from 'react-native';
@@ -18,18 +19,9 @@ import { Button } from '../Button';
 import { Icon } from '../Icon';
 import { Menu, MenuDropdown, MenuItem, MenuLabel } from '../Menu';
 import { Text } from '../Text';
-import type { PaginationAccessibilityLabels, PaginationProps } from './types';
+import type { PaginationProps } from './types';
 
 type PaginationVariant = NonNullable<PaginationProps['variant']>;
-
-const DEFAULT_A11Y_LABELS: Required<PaginationAccessibilityLabels> = {
-  root: 'Pagination',
-  first: 'First page',
-  previous: 'Previous page',
-  next: 'Next page',
-  last: 'Last page',
-  page: (page: number) => `Page ${page}`,
-};
 
 /**
  * Page items are compact controls: one step below `size` on the shared control
@@ -117,6 +109,7 @@ export const Pagination = factory<{
   props: PaginationProps;
   ref: View;
 }>((props, ref) => {
+  const { t: translateBuiltin } = useI18n();
   const {
     value,
     defaultValue,
@@ -155,8 +148,8 @@ export const Pagination = factory<{
   const spacingStyle = useStyleProps(styleProps);
   const styles = getPaginationStyles(theme, size, variant, color);
   const a11yLabels = useMemo(
-    () => ({ ...DEFAULT_A11Y_LABELS, ...accessibilityLabels }),
-    [accessibilityLabels]
+    () => ({ root: translateBuiltin('plocks.pagination'), first: translateBuiltin('plocks.first_page'), previous: translateBuiltin('plocks.previous_page'), next: translateBuiltin('plocks.next_page'), last: translateBuiltin('plocks.last_page'), page: (page: number) => translateBuiltin('plocks.page', { page }), ...accessibilityLabels }),
+    [accessibilityLabels, translateBuiltin]
   );
 
   const { page, range: pages, setPage: goTo } = usePagination({
@@ -296,7 +289,7 @@ export const Pagination = factory<{
     return (
       <View style={styles.total}>
         <Text style={styles.totalText}>
-          {startItem}-{endItem} of {totalItems}
+          {translateBuiltin('plocks.page_range', { start: startItem, end: endItem, total: totalItems })}
         </Text>
       </View>
     );
@@ -313,7 +306,7 @@ export const Pagination = factory<{
       <View style={styles.sizeChanger}>
         <Menu position="top-end" offset={4}>
           <MenuDropdown>
-            <MenuLabel>Rows per page</MenuLabel>
+            <MenuLabel>{translateBuiltin('plocks.rows_per_page')}</MenuLabel>
             {pageSizeOptions.map((opt) => (
               <MenuItem
                 key={opt}
@@ -324,10 +317,10 @@ export const Pagination = factory<{
                   opt === pageSize ? <Icon name="check" size={14} color={styles.checkColor} /> : undefined
                 }
               >
-                {`${opt} / page`}
+                {translateBuiltin('plocks.per_page', { count: opt })}
               </MenuItem>
             ))}
-            {!pageSizeOptions.includes(pageSize) && <MenuItem disabled>{`${pageSize} / page`}</MenuItem>}
+            {!pageSizeOptions.includes(pageSize) && <MenuItem disabled>{translateBuiltin('plocks.per_page', { count: pageSize })}</MenuItem>}
           </MenuDropdown>
           <Button
             variant="outline"
@@ -335,7 +328,7 @@ export const Pagination = factory<{
             disabled={disabled}
             endSection={<Icon name="chevron-down" size={styles.iconSize} />}
           >
-            {`${pageSize} / page`}
+            {translateBuiltin('plocks.per_page', { count: pageSize })}
           </Button>
         </Menu>
       </View>

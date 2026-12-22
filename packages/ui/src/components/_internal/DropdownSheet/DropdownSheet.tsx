@@ -1,3 +1,4 @@
+import { useI18n } from '../../../core/i18n/I18nContext';
 import React, { useContext, useMemo, useRef, useSyncExternalStore } from 'react';
 import type { ReactNode, RefObject } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
@@ -96,13 +97,14 @@ const MIN_HEIGHT = 180;
  * </DropdownSheet>
  */
 export function DropdownSheet(props: DropdownSheetProps) {
+  const { t: translateBuiltin } = useI18n();
   const {
     opened,
     onClose,
     children,
     title,
     withCloseButton = title != null,
-    closeButtonLabel = 'Close',
+    closeButtonLabel = translateBuiltin('plocks.close'),
     accessibilityLabel,
     placement = 'center',
     width,

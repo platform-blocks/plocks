@@ -1,3 +1,4 @@
+import { useI18n } from '../../core/i18n/I18nContext';
 import React, { useCallback, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import type {
@@ -86,10 +87,11 @@ export function PickerTrigger({
   endSectionProps,
   showClear = false,
   onClear,
-  clearButtonLabel = 'Clear',
+  clearButtonLabel,
   testID,
   frameStyle,
 }: PickerTriggerProps) {
+  const { t } = useI18n();
   const [focused, setFocused] = useState(false);
   const styles = useFieldControlStyles({ size, radius, variant, focused: opened || focused, invalid, success, disabled });
   const { metrics } = styles;
@@ -169,7 +171,7 @@ export function PickerTrigger({
         <View
           style={[CLEAR_SLOT, pointerEventsStyles.boxNone, { end: (variant === 'unstyled' ? 0 : metrics.paddingX) + endSectionWidth }]}
         >
-          <FieldClearButton onPress={onClear} label={clearButtonLabel} size={size} disabled={disabled} />
+          <FieldClearButton onPress={onClear} label={clearButtonLabel ?? t('plocks.clear')} size={size} disabled={disabled} />
         </View>
       ) : null}
     </View>

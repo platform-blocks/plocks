@@ -1,3 +1,4 @@
+import { useI18n } from '../../core/i18n/I18nContext';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   StyleSheet,
@@ -52,6 +53,7 @@ export const TextInputBase = factory<{
   props: TextInputBaseProps;
   ref: TextInput;
 }>((props, ref) => {
+  const { t: translateBuiltin } = useI18n();
   const { styleProps, otherProps: propsAfterSpacing } = extractStyleProps(props);
   const { layoutProps, otherProps: propsAfterLayout } = extractLayoutProps(propsAfterSpacing);
   const { disclaimerProps: disclaimerData, otherProps } = extractDisclaimerProps(propsAfterLayout);
@@ -279,7 +281,7 @@ export const TextInputBase = factory<{
                 <ClearButton
                   onPress={handleClear}
                   size={size}
-                  accessibilityLabel={clearButtonLabel ?? 'Clear'}
+                  accessibilityLabel={clearButtonLabel ?? translateBuiltin('plocks.clear')}
                   hasRightSection={!!endSection}
                 />
               ) : null}

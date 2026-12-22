@@ -357,7 +357,7 @@ export default function ComponentListScreen() {
       <Column gap="md">
         <Column gap="xs">
           <Title
-            variant="h1"
+            order={1}
             fw="bold"
             action={
               <Search

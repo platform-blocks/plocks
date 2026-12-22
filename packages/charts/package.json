@@ -1,6 +1,6 @@
 {
   "name": "@plocks/charts",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "Data visualization chart components for React Native and Web — bar, line, area, pie, scatter, radar, heatmap, and more",
   "type": "module",
   "main": "lib/esm/index.js",
@@ -20,7 +20,379 @@
       "require": null,
       "default": "./lib/esm/index.js"
     },
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./AreaChart": {
+      "react-native": {
+        "types": "./lib/esm/components/AreaChart/index.d.ts",
+        "default": "./lib/esm/components/AreaChart/index.js"
+      },
+      "import": {
+        "types": "./lib/esm/components/AreaChart/index.d.ts",
+        "default": "./lib/esm/components/AreaChart/index.js"
+      },
+      "require": null,
+      "default": "./lib/esm/components/AreaChart/index.js"
+    },
+    "./BarChart": {
+      "react-native": {
+        "types": "./lib/esm/components/BarChart/index.d.ts",
+        "default": "./lib/esm/components/BarChart/index.js"
+      },
+      "import": {
+        "types": "./lib/esm/components/BarChart/index.d.ts",
+        "default": "./lib/esm/components/BarChart/index.js"
+      },
+      "require": null,
+      "default": "./lib/esm/components/BarChart/index.js"
+    },
+    "./BubbleChart": {
+      "react-native": {
+        "types": "./lib/esm/components/BubbleChart/index.d.ts",
+        "default": "./lib/esm/components/BubbleChart/index.js"
+      },
+      "import": {
+        "types": "./lib/esm/components/BubbleChart/index.d.ts",
+        "default": "./lib/esm/components/BubbleChart/index.js"
+      },
+      "require": null,
+      "default": "./lib/esm/components/BubbleChart/index.js"
+    },
+    "./BulletChart": {
+      "react-native": {
+        "types": "./lib/esm/components/BulletChart/index.d.ts",
+        "default": "./lib/esm/components/BulletChart/index.js"
+      },
+      "import": {
+        "types": "./lib/esm/components/BulletChart/index.d.ts",
+        "default": "./lib/esm/components/BulletChart/index.js"
+      },
+      "require": null,
+      "default": "./lib/esm/components/BulletChart/index.js"
+    },
+    "./CalendarHeatmapChart": {
+      "react-native": {
+        "types": "./lib/esm/components/CalendarHeatmapChart/index.d.ts",
+        "default": "./lib/esm/components/CalendarHeatmapChart/index.js"
+      },
+      "import": {
+        "types": "./lib/esm/components/CalendarHeatmapChart/index.d.ts",
+        "default": "./lib/esm/components/CalendarHeatmapChart/index.js"
+      },
+      "require": null,
+      "default": "./lib/esm/components/CalendarHeatmapChart/index.js"
+    },
+    "./CandlestickChart": {
+      "react-native": {
+        "types": "./lib/esm/components/CandlestickChart/index.d.ts",
+        "default": "./lib/esm/components/CandlestickChart/index.js"
+      },
+      "import": {
+        "types": "./lib/esm/components/CandlestickChart/index.d.ts",
+        "default": "./lib/esm/components/CandlestickChart/index.js"
+      },
+      "require": null,
+      "default": "./lib/esm/components/CandlestickChart/index.js"
+    },
+    "./ChartBrush": {
+      "react-native": {
+        "types": "./lib/esm/components/ChartBrush/index.d.ts",
+        "default": "./lib/esm/components/ChartBrush/index.js"
+      },
+      "import": {
+        "types": "./lib/esm/components/ChartBrush/index.d.ts",
+        "default": "./lib/esm/components/ChartBrush/index.js"
+      },
+      "require": null,
+      "default": "./lib/esm/components/ChartBrush/index.js"
+    },
+    "./ComboChart": {
+      "react-native": {
+        "types": "./lib/esm/components/ComboChart/index.d.ts",
+        "default": "./lib/esm/components/ComboChart/index.js"
+      },
+      "import": {
+        "types": "./lib/esm/components/ComboChart/index.d.ts",
+        "default": "./lib/esm/components/ComboChart/index.js"
+      },
+      "require": null,
+      "default": "./lib/esm/components/ComboChart/index.js"
+    },
+    "./DonutChart": {
+      "react-native": {
+        "types": "./lib/esm/components/DonutChart/index.d.ts",
+        "default": "./lib/esm/components/DonutChart/index.js"
+      },
+      "import": {
+        "types": "./lib/esm/components/DonutChart/index.d.ts",
+        "default": "./lib/esm/components/DonutChart/index.js"
+      },
+      "require": null,
+      "default": "./lib/esm/components/DonutChart/index.js"
+    },
+    "./FunnelChart": {
+      "react-native": {
+        "types": "./lib/esm/components/FunnelChart/index.d.ts",
+        "default": "./lib/esm/components/FunnelChart/index.js"
+      },
+      "import": {
+        "types": "./lib/esm/components/FunnelChart/index.d.ts",
+        "default": "./lib/esm/components/FunnelChart/index.js"
+      },
+      "require": null,
+      "default": "./lib/esm/components/FunnelChart/index.js"
+    },
+    "./GroupedBarChart": {
+      "react-native": {
+        "types": "./lib/esm/components/GroupedBarChart/index.d.ts",
+        "default": "./lib/esm/components/GroupedBarChart/index.js"
+      },
+      "import": {
+        "types": "./lib/esm/components/GroupedBarChart/index.d.ts",
+        "default": "./lib/esm/components/GroupedBarChart/index.js"
+      },
+      "require": null,
+      "default": "./lib/esm/components/GroupedBarChart/index.js"
+    },
+    "./HeatmapChart": {
+      "react-native": {
+        "types": "./lib/esm/components/HeatmapChart/index.d.ts",
+        "default": "./lib/esm/components/HeatmapChart/index.js"
+      },
+      "import": {
+        "types": "./lib/esm/components/HeatmapChart/index.d.ts",
+        "default": "./lib/esm/components/HeatmapChart/index.js"
+      },
+      "require": null,
+      "default": "./lib/esm/components/HeatmapChart/index.js"
+    },
+    "./HistogramChart": {
+      "react-native": {
+        "types": "./lib/esm/components/HistogramChart/index.d.ts",
+        "default": "./lib/esm/components/HistogramChart/index.js"
+      },
+      "import": {
+        "types": "./lib/esm/components/HistogramChart/index.d.ts",
+        "default": "./lib/esm/components/HistogramChart/index.js"
+      },
+      "require": null,
+      "default": "./lib/esm/components/HistogramChart/index.js"
+    },
+    "./LineChart": {
+      "react-native": {
+        "types": "./lib/esm/components/LineChart/index.d.ts",
+        "default": "./lib/esm/components/LineChart/index.js"
+      },
+      "import": {
+        "types": "./lib/esm/components/LineChart/index.d.ts",
+        "default": "./lib/esm/components/LineChart/index.js"
+      },
+      "require": null,
+      "default": "./lib/esm/components/LineChart/index.js"
+    },
+    "./MarimekkoChart": {
+      "react-native": {
+        "types": "./lib/esm/components/MarimekkoChart/index.d.ts",
+        "default": "./lib/esm/components/MarimekkoChart/index.js"
+      },
+      "import": {
+        "types": "./lib/esm/components/MarimekkoChart/index.d.ts",
+        "default": "./lib/esm/components/MarimekkoChart/index.js"
+      },
+      "require": null,
+      "default": "./lib/esm/components/MarimekkoChart/index.js"
+    },
+    "./MatrixChart": {
+      "react-native": {
+        "types": "./lib/esm/components/MatrixChart/index.d.ts",
+        "default": "./lib/esm/components/MatrixChart/index.js"
+      },
+      "import": {
+        "types": "./lib/esm/components/MatrixChart/index.d.ts",
+        "default": "./lib/esm/components/MatrixChart/index.js"
+      },
+      "require": null,
+      "default": "./lib/esm/components/MatrixChart/index.js"
+    },
+    "./NetworkChart": {
+      "react-native": {
+        "types": "./lib/esm/components/NetworkChart/index.d.ts",
+        "default": "./lib/esm/components/NetworkChart/index.js"
+      },
+      "import": {
+        "types": "./lib/esm/components/NetworkChart/index.d.ts",
+        "default": "./lib/esm/components/NetworkChart/index.js"
+      },
+      "require": null,
+      "default": "./lib/esm/components/NetworkChart/index.js"
+    },
+    "./ParetoChart": {
+      "react-native": {
+        "types": "./lib/esm/components/ParetoChart/index.d.ts",
+        "default": "./lib/esm/components/ParetoChart/index.js"
+      },
+      "import": {
+        "types": "./lib/esm/components/ParetoChart/index.d.ts",
+        "default": "./lib/esm/components/ParetoChart/index.js"
+      },
+      "require": null,
+      "default": "./lib/esm/components/ParetoChart/index.js"
+    },
+    "./PieChart": {
+      "react-native": {
+        "types": "./lib/esm/components/PieChart/index.d.ts",
+        "default": "./lib/esm/components/PieChart/index.js"
+      },
+      "import": {
+        "types": "./lib/esm/components/PieChart/index.d.ts",
+        "default": "./lib/esm/components/PieChart/index.js"
+      },
+      "require": null,
+      "default": "./lib/esm/components/PieChart/index.js"
+    },
+    "./RadarChart": {
+      "react-native": {
+        "types": "./lib/esm/components/RadarChart/index.d.ts",
+        "default": "./lib/esm/components/RadarChart/index.js"
+      },
+      "import": {
+        "types": "./lib/esm/components/RadarChart/index.d.ts",
+        "default": "./lib/esm/components/RadarChart/index.js"
+      },
+      "require": null,
+      "default": "./lib/esm/components/RadarChart/index.js"
+    },
+    "./RadialBarChart": {
+      "react-native": {
+        "types": "./lib/esm/components/RadialBarChart/index.d.ts",
+        "default": "./lib/esm/components/RadialBarChart/index.js"
+      },
+      "import": {
+        "types": "./lib/esm/components/RadialBarChart/index.d.ts",
+        "default": "./lib/esm/components/RadialBarChart/index.js"
+      },
+      "require": null,
+      "default": "./lib/esm/components/RadialBarChart/index.js"
+    },
+    "./RidgeChart": {
+      "react-native": {
+        "types": "./lib/esm/components/RidgeChart/index.d.ts",
+        "default": "./lib/esm/components/RidgeChart/index.js"
+      },
+      "import": {
+        "types": "./lib/esm/components/RidgeChart/index.d.ts",
+        "default": "./lib/esm/components/RidgeChart/index.js"
+      },
+      "require": null,
+      "default": "./lib/esm/components/RidgeChart/index.js"
+    },
+    "./SankeyChart": {
+      "react-native": {
+        "types": "./lib/esm/components/SankeyChart/index.d.ts",
+        "default": "./lib/esm/components/SankeyChart/index.js"
+      },
+      "import": {
+        "types": "./lib/esm/components/SankeyChart/index.d.ts",
+        "default": "./lib/esm/components/SankeyChart/index.js"
+      },
+      "require": null,
+      "default": "./lib/esm/components/SankeyChart/index.js"
+    },
+    "./ScatterChart": {
+      "react-native": {
+        "types": "./lib/esm/components/ScatterChart/index.d.ts",
+        "default": "./lib/esm/components/ScatterChart/index.js"
+      },
+      "import": {
+        "types": "./lib/esm/components/ScatterChart/index.d.ts",
+        "default": "./lib/esm/components/ScatterChart/index.js"
+      },
+      "require": null,
+      "default": "./lib/esm/components/ScatterChart/index.js"
+    },
+    "./SparklineChart": {
+      "react-native": {
+        "types": "./lib/esm/components/SparklineChart/index.d.ts",
+        "default": "./lib/esm/components/SparklineChart/index.js"
+      },
+      "import": {
+        "types": "./lib/esm/components/SparklineChart/index.d.ts",
+        "default": "./lib/esm/components/SparklineChart/index.js"
+      },
+      "require": null,
+      "default": "./lib/esm/components/SparklineChart/index.js"
+    },
+    "./StackedAreaChart": {
+      "react-native": {
+        "types": "./lib/esm/components/StackedAreaChart/index.d.ts",
+        "default": "./lib/esm/components/StackedAreaChart/index.js"
+      },
+      "import": {
+        "types": "./lib/esm/components/StackedAreaChart/index.d.ts",
+        "default": "./lib/esm/components/StackedAreaChart/index.js"
+      },
+      "require": null,
+      "default": "./lib/esm/components/StackedAreaChart/index.js"
+    },
+    "./StackedBarChart": {
+      "react-native": {
+        "types": "./lib/esm/components/StackedBarChart/index.d.ts",
+        "default": "./lib/esm/components/StackedBarChart/index.js"
+      },
+      "import": {
+        "types": "./lib/esm/components/StackedBarChart/index.d.ts",
+        "default": "./lib/esm/components/StackedBarChart/index.js"
+      },
+      "require": null,
+      "default": "./lib/esm/components/StackedBarChart/index.js"
+    },
+    "./SunburstChart": {
+      "react-native": {
+        "types": "./lib/esm/components/SunburstChart/index.d.ts",
+        "default": "./lib/esm/components/SunburstChart/index.js"
+      },
+      "import": {
+        "types": "./lib/esm/components/SunburstChart/index.d.ts",
+        "default": "./lib/esm/components/SunburstChart/index.js"
+      },
+      "require": null,
+      "default": "./lib/esm/components/SunburstChart/index.js"
+    },
+    "./ViolinChart": {
+      "react-native": {
+        "types": "./lib/esm/components/ViolinChart/index.d.ts",
+        "default": "./lib/esm/components/ViolinChart/index.js"
+      },
+      "import": {
+        "types": "./lib/esm/components/ViolinChart/index.d.ts",
+        "default": "./lib/esm/components/ViolinChart/index.js"
+      },
+      "require": null,
+      "default": "./lib/esm/components/ViolinChart/index.js"
+    },
+    "./WaffleChart": {
+      "react-native": {
+        "types": "./lib/esm/components/WaffleChart/index.d.ts",
+        "default": "./lib/esm/components/WaffleChart/index.js"
+      },
+      "import": {
+        "types": "./lib/esm/components/WaffleChart/index.d.ts",
+        "default": "./lib/esm/components/WaffleChart/index.js"
+      },
+      "require": null,
+      "default": "./lib/esm/components/WaffleChart/index.js"
+    },
+    "./ChartAccessibility": {
+      "react-native": {
+        "types": "./lib/esm/core/ChartAccessibility.d.ts",
+        "default": "./lib/esm/core/ChartAccessibility.js"
+      },
+      "import": {
+        "types": "./lib/esm/core/ChartAccessibility.d.ts",
+        "default": "./lib/esm/core/ChartAccessibility.js"
+      },
+      "require": null,
+      "default": "./lib/esm/core/ChartAccessibility.js"
+    }
   },
   "sideEffects": false,
   "files": [
@@ -110,5 +482,5 @@
   "bugs": {
     "url": "https://github.com/platform-blocks/plocks/issues"
   },
-  "homepage": "https://plocks.dev"
+  "homepage": "https://plocks.dev/extensions/charts"
 }

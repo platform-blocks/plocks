@@ -1,3 +1,4 @@
+import { useI18n } from '../../../core/i18n/I18nContext';
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
@@ -47,6 +48,7 @@ export function DataTableToolbar<T>({
   onRemoveFilter, renderFilterControl, editMode, onEditModeChange, exportable,
   onExport, showColumnVisibilityManager, hiddenSet, setHiddenColumns, onResetColumns,
 }: DataTableToolbarProps<T>) {
+  const { t: translateBuiltin } = useI18n();
   const theme = useTheme();
   const space = (token: 'xs' | 'sm' | 'md') => {
     const value = resolveSpacing(theme, token);
@@ -59,8 +61,8 @@ export function DataTableToolbar<T>({
   const columnsContent = (
     <View style={styles.columnsBody}>
       <View style={styles.columnsHeading}>
-        <Text variant="small" fw="semibold">Columns</Text>
-        <Button size="xs" variant="ghost" onPress={onResetColumns}>Reset columns</Button>
+        <Text variant="small" fw="semibold">{translateBuiltin('plocks.columns')}</Text>
+        <Button size="xs" variant="ghost" onPress={onResetColumns}>{translateBuiltin('plocks.reset_columns')}</Button>
       </View>
       <ScrollView style={styles.columnsList}>
         {columns.map((column) => {
@@ -88,15 +90,15 @@ export function DataTableToolbar<T>({
     <Popover position="bottom-end" offset={{ mainAxis: 8 }} w={compact ? 280 : 320} trapFocus>
       <Popover.Target>
         <Button variant="outline" size="sm" startSection={<Icon name="filter" size={14} decorative />}>
-          {activeFilters.length ? `Filters (${activeFilters.length})` : 'Filters'}
+          {activeFilters.length ? translateBuiltin('plocks.filter_count', { count: activeFilters.length }) : translateBuiltin('plocks.filters')}
         </Button>
       </Popover.Target>
       <Popover.Dropdown>
         <Flex direction="column" gap={space('sm')} style={[styles.popoverBody, compact && styles.popoverBodyCompact]}>
           <Flex direction="row" justify="space-between" align="center">
-            <Text variant="small" textRole="panelTitle">Filters</Text>
+            <Text variant="small" textRole="panelTitle">{translateBuiltin('plocks.filters')}</Text>
             {activeFilters.length > 0 && (
-              <Button variant="ghost" size="xs" onPress={onClearFilters}>Clear all</Button>
+              <Button variant="ghost" size="xs" onPress={onClearFilters}>{translateBuiltin('plocks.clear_all')}</Button>
             )}
           </Flex>
           {activeFilters.map((filter) => {
@@ -116,7 +118,7 @@ export function DataTableToolbar<T>({
                 </Text>
                 <Pressable
                   onPress={() => onRemoveFilter(filter.column)}
-                  {...a11yProps({ role: 'button', label: `Remove ${name} filter` })}
+                  {...a11yProps({ role: 'button', label: translateBuiltin('plocks.remove_filter', { name }) })}
                   hitSlop={8}
                   style={styles.chipRemove}
                 >
@@ -135,14 +137,13 @@ export function DataTableToolbar<T>({
 
   const editControl = onEditModeChange ? (
     <Button variant={editMode ? 'filled' : 'outline'} size="sm" onPress={() => onEditModeChange(!editMode)}>
-      {editMode ? 'Exit Edit' : 'Edit'}
+      {editMode ? translateBuiltin('plocks.exit_edit') : translateBuiltin('plocks.edit')}
     </Button>
   ) : null;
   const exportControl = exportable ? (
     <Button variant="outline" size="sm" startSection={<Icon name="download" size={14} decorative />}
-      onPress={onExport} accessibilityLabel="Export as CSV">
-      Export
-    </Button>
+      onPress={onExport} accessibilityLabel={translateBuiltin('plocks.export_as_csv')}>
+      {translateBuiltin('plocks.export')}</Button>
   ) : null;
 
   return (
@@ -154,12 +155,12 @@ export function DataTableToolbar<T>({
           onChangeText={onSearchChange}
           startSection={<Icon name="search" size={16} decorative />}
           size="sm"
-          accessibilityLabel="Search"
+          accessibilityLabel={translateBuiltin('plocks.search')}
           style={[styles.searchInput, compact && styles.searchInputCompact]}
         />
       )}
       <View style={[styles.actions, compact && styles.actionsCompact]}>
-        {selectedRows.length > 0 && <Text variant="small" c="muted">{selectedRows.length} selected</Text>}
+        {selectedRows.length > 0 && <Text variant="small" c="muted">{translateBuiltin('plocks.selected', { count: selectedRows.length })}</Text>}
         {filtersControl}
         {!compact && editControl}
         {!compact && exportControl}
@@ -167,8 +168,7 @@ export function DataTableToolbar<T>({
           <Popover position="bottom-end" offset={{ mainAxis: 8 }} w={280} trapFocus>
             <Popover.Target>
               <Button variant="outline" size="sm" startSection={<Icon name="eye" size={14} decorative />}>
-                Columns
-              </Button>
+                {translateBuiltin('plocks.columns')}</Button>
             </Popover.Target>
             <Popover.Dropdown>{columnsContent}</Popover.Dropdown>
           </Popover>
@@ -177,8 +177,7 @@ export function DataTableToolbar<T>({
           <Popover position="bottom-end" offset={{ mainAxis: 8 }} w={280} trapFocus>
             <Popover.Target>
               <Button variant="outline" size="sm" startSection={<Icon name="dots" size={14} decorative />}>
-                More
-              </Button>
+                {translateBuiltin('plocks.more')}</Button>
             </Popover.Target>
             <Popover.Dropdown>
               <View style={styles.moreBody}>

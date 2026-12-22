@@ -8,4 +8,4 @@ status: stable
 hidden: false
 ---
 
-Pass `virtualized` with an `h` to render only the rows in view. Expansion animation is skipped in this mode; filtering, selection and keyboard navigation all still operate on the full row list.
+Pass `virtualized` with an `h` to mount the visible rows and a buffer around them. Tree uses FlashList when installed and React Native’s FlatList otherwise. Branches expand immediately. Filtering, selection and web keyboard navigation operate on the full row list.

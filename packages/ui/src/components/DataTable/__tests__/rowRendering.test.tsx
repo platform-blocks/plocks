@@ -100,6 +100,17 @@ describe('DataTable row rendering', () => {
     expect(screen.getByText('More')).toBeTruthy();
   });
 
+  it('keeps retained rows memoized when search changes the result count', () => {
+    render(wrap(<DataTable data={people} columns={columns} getRowId={getRowId} searchable />));
+    cellRenders.clear();
+    fireEvent.changeText(screen.getByLabelText('Search'), 'Ada');
+    expect(screen.queryByText('Grace')).toBeNull();
+    expect(screen.getByText('Ada')).toBeTruthy();
+    expect(cellRenders.size).toBe(0);
+    fireEvent.changeText(screen.getByLabelText('Search'), '');
+    expect(Object.fromEntries(cellRenders)).toEqual({ grace: 1, linus: 1 });
+  });
+
   it('re-renders only the toggled row when selecting', () => {
     render(wrap(<SelectableTable />));
     expect(cellRenders.get('ada')).toBeGreaterThan(0);

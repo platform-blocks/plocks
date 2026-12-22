@@ -30,11 +30,18 @@ export function emojiForTone(item: EmojiPickerItem, tone: EmojiSkinTone): string
   return (tone > 0 && item.skins?.[tone - 1]) || item.emoji;
 }
 
+const searchText = (item: EmojiPickerItem) =>
+  `${item.name} ${item.category} ${item.emoji} ${(item.keywords ?? []).join(' ')}`.toLocaleLowerCase();
+
+// All pickers share the bundled catalog. Build its search index on first use.
+let defaultSearchText: string[] | undefined;
+
 export function searchEmojis(items: readonly EmojiPickerItem[], query: string): EmojiPickerItem[] {
   const terms = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
   if (!terms.length) return [...items];
-  return items.filter(item => {
-    const words = `${item.name} ${item.category} ${item.emoji} ${(item.keywords ?? []).join(' ')}`.toLocaleLowerCase();
+  const index = items === DEFAULT_EMOJIS ? (defaultSearchText ??= items.map(searchText)) : undefined;
+  return items.filter((item, position) => {
+    const words = index ? index[position] : searchText(item);
     return terms.every(term => words.includes(term));
   });
 }

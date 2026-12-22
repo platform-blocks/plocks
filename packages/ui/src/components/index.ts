@@ -17,6 +17,7 @@ export { SafeArea } from './SafeArea';
 export { ScrollArea } from './ScrollArea';
 export { OverflowList } from './OverflowList';
 export { Scroller, useScroller } from './Scroller';
+export { Mentions, type MentionRange, type MentionOption, type MentionsValue, type MentionsProps } from './Mentions';
 export { Splitter, SplitterPane, useSplitter } from './Splitter';
 export { Breadcrumbs } from './Breadcrumbs';
 export { Button } from './Button';

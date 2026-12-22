@@ -38,7 +38,7 @@ export const CONTRIBUTE_REPO_LAYOUT: ContributeRepoPath[] = [
   },
   {
     path: 'packages/charts',
-    description: 'The charting package published as `@plocks/charts` — 24 chart types on that same theming',
+    description: 'The charting package published as `@plocks/charts` — 29 chart types on that same theming',
   },
   {
     path: 'packages/{dates,code,media,carousel,spotlight}',

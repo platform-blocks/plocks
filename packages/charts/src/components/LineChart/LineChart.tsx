@@ -1,3 +1,4 @@
+import { decimate } from '../../utils/decimate';
 import React, { useState, useEffect, useCallback } from 'react';
 import { View, Pressable, Text, PanResponder, GestureResponderEvent, PanResponderGestureState, Platform } from 'react-native';
 import Animated, {
@@ -218,7 +219,17 @@ import { ReferenceAreas, ReferenceDots, ReferenceLines, numericReference, type R
 import type { HitSeries, Mark } from '../../core/hittest/types';
 import { usePanZoom } from '../../hooks/usePanZoom';
 import { CHART_TOUCH_HOLD_MS, isChartTouchInput } from '../../interaction/touchInput';
-// Removed per-series hook-based decimation to avoid nested hook calls; using pure helper instead.
+
+function clampDomain(domain: [number, number], base: [number, number], clampToInitial?: boolean): [number, number] {
+  if (!clampToInitial) return domain;
+  const width = domain[1] - domain[0];
+  const baseWidth = base[1] - base[0];
+  // If larger than base, just return base
+  if (width >= baseWidth) return base;
+  const min = Math.max(base[0], Math.min(domain[0], base[1] - width));
+  const max = min + width;
+  return [min, max];
+}
 
 export const LineChart: React.FC<LineChartProps> = (props) => {
   const {
@@ -340,45 +351,8 @@ export const LineChart: React.FC<LineChartProps> = (props) => {
   const decimationThreshold = props.decimationThreshold ?? 2000;
   const decimatedSeries = React.useMemo(() => {
     if (!decimationThreshold) return normalizedSeries;
-    const decimate = (dataPoints: any[], threshold: number) => {
-      if (!dataPoints || dataPoints.length <= threshold) return dataPoints;
-      // LTOB simplified
-      const sampled: any[] = [];
-      const bucketSize = (dataPoints.length - 2) / (threshold - 2);
-      let a = 0;
-      sampled.push(dataPoints[a]);
-      for (let i = 0; i < threshold - 2; i++) {
-        const rangeStart = Math.floor((i + 1) * bucketSize) + 1;
-        const rangeEnd = Math.floor((i + 2) * bucketSize) + 1;
-        const range = dataPoints.slice(rangeStart, Math.min(rangeEnd, dataPoints.length - 1));
-        const pointA = dataPoints[a];
-        let maxArea = -1;
-        let nextA = a;
-        for (let j = 0; j < range.length; j++) {
-          const point = range[j];
-          const area = Math.abs((pointA.x - point.x) * (pointA.y - point.y));
-          if (area > maxArea) { maxArea = area; nextA = rangeStart + j; }
-        }
-        sampled.push(dataPoints[nextA]);
-        a = nextA;
-      }
-      sampled.push(dataPoints[dataPoints.length - 1]);
-      return sampled;
-    };
     return normalizedSeries.map(s => ({ ...s, data: decimate(s.data as any, decimationThreshold) }));
   }, [normalizedSeries, decimationThreshold]);
-
-  const animationSignature = React.useMemo(() => {
-    return decimatedSeries
-      .map((seriesItem, seriesIndex) => {
-        const id = seriesItem.id ?? seriesIndex;
-        const dataKey = (seriesItem.data || [])
-          .map(point => `${point.x}:${point.y}`)
-          .join('|');
-        return `${id}:${dataKey}`;
-      })
-      .join('||');
-  }, [decimatedSeries]);
 
   const supportsDrawAnimation = React.useMemo(() => {
     const type = animation?.type;
@@ -409,27 +383,16 @@ export const LineChart: React.FC<LineChartProps> = (props) => {
     });
 
     animationProgress.value = resolvedDelay > 0 ? withDelay(resolvedDelay, timing) : timing;
-  }, [animationProgress, animationSignature, animation?.duration, animation?.delay, animation?.easing, animationDuration, props.animationEasing, disableAnimations, supportsDrawAnimation]);
+  }, [animationProgress, animation?.duration, animation?.delay, animation?.easing, animationDuration, props.animationEasing, disableAnimations, supportsDrawAnimation]);
 
   // Calculate data bounds from all series
-  const computedXDomain = getMultiSeriesDomain(decimatedSeries, d => d.x);
-  const computedYDomain = getMultiSeriesDomain(decimatedSeries, d => d.y);
+  const computedXDomain = React.useMemo(() => getMultiSeriesDomain(decimatedSeries, d => d.x), [decimatedSeries]);
+  const computedYDomain = React.useMemo(() => getMultiSeriesDomain(decimatedSeries, d => d.y), [decimatedSeries]);
   // With a brush (or a controlled `brushRange`) the x domain stays inside the data,
   // since the brush cannot show a window beyond it.
   const brushBound = withBrush || brushRange !== undefined;
   const rawXDomain = brushRange ?? xDomainState ?? computedXDomain;
   const clampToInitial = props.clampToInitialDomain;
-
-  const clampDomain = (domain: [number, number], base: [number, number]) => {
-    if (!clampToInitial) return domain;
-    const width = domain[1] - domain[0];
-    const baseWidth = base[1] - base[0];
-    // If larger than base, just return base
-    if (width >= baseWidth) return base;
-    const min = Math.max(base[0], Math.min(domain[0], base[1] - width));
-    const max = min + width;
-    return [min, max] as [number, number];
-  };
 
   // Width-preserving fit inside `base` (a panned window stops at the data edge).
   const fitWithin = (domain: [number, number], base: [number, number]): [number, number] => {
@@ -439,7 +402,10 @@ export const LineChart: React.FC<LineChartProps> = (props) => {
     return [min, min + span];
   };
 
-  const xDomain = brushBound ? clampBrushRange(rawXDomain, computedXDomain) : clampDomain(rawXDomain, computedXDomain);
+  const xDomain = React.useMemo(
+    () => brushBound ? clampBrushRange(rawXDomain, computedXDomain) : clampDomain(rawXDomain, computedXDomain, clampToInitial),
+    [brushBound, rawXDomain, computedXDomain, clampToInitial],
+  );
   const xWindowed = xDomain[0] > computedXDomain[0] || xDomain[1] < computedXDomain[1];
   // A brushed window refits y to the data inside it (unless y was zoomed explicitly).
   const windowYDomain = React.useMemo<[number, number] | null>(() => {
@@ -452,7 +418,10 @@ export const LineChart: React.FC<LineChartProps> = (props) => {
     return domain[0] === domain[1] ? null : domain;
   }, [brushBound, xWindowed, decimatedSeries, xDomain]);
   const rawYDomain = yDomainState || windowYDomain || computedYDomain;
-  const yDomain = clampDomain(rawYDomain, computedYDomain);
+  const yDomain = React.useMemo(
+    () => clampDomain(rawYDomain, computedYDomain, clampToInitial),
+    [rawYDomain, computedYDomain, clampToInitial],
+  );
 
   /** The single writer of x-domain changes: brush, pan/zoom, box zoom, reset. */
   const commitXDomain = (next: [number, number]) => {

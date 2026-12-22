@@ -78,23 +78,19 @@ export const contrastRatio = (a: string, b: string): number => {
   return (hi + 0.05) / (lo + 0.05);
 };
 
-/**
- * Text color for a solid `fill`. `onDark` (light text) is the conventional choice
- * on saturated fills, so prefer it while it stays legible; only fall back to the
- * higher-contrast option when it doesn't. This keeps white-on-brand (e.g. white on
- * iOS blue, contrast ≈ 4:1) instead of flipping to black, while still fixing
- * mid-bright fills like orange/yellow where light text is genuinely unreadable.
- *
- * `onLight` = text for light fills (near-black); `onDark` = text for dark fills (white).
- */
+/** Contrast targets: small labels are normal text, even inside a control. */
+export const CONTRAST_NORMAL_TEXT = 4.5;
+export const CONTRAST_LARGE_TEXT = 3;
+export const CONTRAST_NON_TEXT = 3;
+
+/** Prefer the supplied colors when they meet the target; fall back to black/white. */
 export const readableTextOn = (
   fill: string,
   onLight: string = '#1A1A1A',
-  onDark: string = '#FFFFFF'
+  onDark: string = '#FFFFFF',
+  minimum: number = CONTRAST_NORMAL_TEXT,
 ): string => {
-  const LEGIBLE = 3.0; // WCAG floor for large / UI-scale text
-  if (contrastRatio(onDark, fill) >= LEGIBLE) return onDark;
-  return contrastRatio(onLight, fill) >= contrastRatio(onDark, fill) ? onLight : onDark;
+  return pickReadable([onDark, onLight, '#000000', '#FFFFFF'], fill, minimum);
 };
 
 /**

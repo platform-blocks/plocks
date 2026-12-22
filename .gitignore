@@ -1,7 +1,5 @@
 # Dependencies
 node_modules/
-ui/node_modules/
-docs/node_modules/
 
 # Generated LLM documentation (rebuilt by scripts/generate-llms.ts on every
 # build). The llms.txt index is committed like sitemap.xml; the per-page
@@ -11,11 +9,7 @@ apps/docs/public/llms-small.txt
 apps/docs/public/llms-full.txt
 
 # Build outputs
-ui/lib/
-charts/lib/
 packages/*/lib/
-docs/dist/
-docs/.expo/
 
 # Logs
 npm-debug.log*
@@ -91,10 +85,10 @@ ios/
 
 # testing
 test-results/
-docs/assets/chart-baselines/*.png
 *.snap
 # Jest snapshots are part of the test suite: `jest --ci` fails on a snapshot
 # that isn't committed, so they must be tracked.
 !packages/ui/src/**/__snapshots__/*.snap
-design-review/
 # Playwright screenshot baselines are committed for visual CI (via Git LFS; see .gitattributes).
+# Per-component Expo routes are rebuilt together with their data shards.
+apps/docs/app/(reference)/

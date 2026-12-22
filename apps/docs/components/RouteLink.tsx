@@ -1,3 +1,4 @@
+import { publicPath } from '../config/publicPaths';
 import React from 'react';
 import { useRouter } from 'expo-router';
 import { LinkBox, type LinkBoxProps } from '@plocks/ui';
@@ -13,7 +14,7 @@ export function RouteLink({ href, onNavigate, ...props }: RouteLinkProps) {
   return (
     <LinkBox
       {...props}
-      href={href}
+      href={publicPath(href)}
       onNavigate={() => {
         router.push(href as never);
         onNavigate?.();

@@ -1,3 +1,4 @@
+import { publicPath } from '../../config/publicPaths';
 import React, { useCallback, useMemo } from 'react';
 import { ScrollView } from 'react-native';
 import { usePathname, useRouter } from 'expo-router';
@@ -51,7 +52,7 @@ export const AppNavigation: React.FC = () => {
   // `Components` opens the branch and lands on the listing in one go.
   const getGroupNode = useCallback(
     ({ label, depth }: { label: string; depth: number }) =>
-      depth === 0 && SECTION_ROUTES[label] ? { href: SECTION_ROUTES[label] } : {},
+      depth === 0 && SECTION_ROUTES[label] ? { href: publicPath(SECTION_ROUTES[label]) } : {},
     []
   );
 
@@ -75,7 +76,7 @@ export const AppNavigation: React.FC = () => {
         <Block w="full" align={railCollapsed ? 'center' : undefined}>
           <NavTree
             items={NAV_TREE_ITEMS}
-            activeHref={pathname}
+            activeHref={publicPath(pathname)}
             onNavigate={handleNavigate}
             collapsed={railCollapsed}
             groupIcons={railCollapsed ? railIcons : undefined}
