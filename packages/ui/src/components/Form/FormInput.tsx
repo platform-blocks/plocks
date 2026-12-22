@@ -1,10 +1,10 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import type { TextInput } from 'react-native';
 import { factory } from '../../core/factory/factory';
 import { Input } from '../Input/Input';
 import type { ExtendedTextInputProps } from '../Input/types';
 import { useFieldContext } from '../_internal/Field/Field';
-import { useFormFieldContext, useOptionalFormContext } from './FormContext';
+import { useFormFieldContext, useInputBinding } from './FormContext';
 import type { FormInputProps } from './types';
 
 /**
@@ -14,17 +14,18 @@ import type { FormInputProps } from './types';
  */
 export const FormInput = factory<{ props: FormInputProps; ref: TextInput }>(
   ({ name: nameProp, disabled, required, textInputProps, ...inputProps }, ref) => {
-    const formContext = useOptionalFormContext();
     const fieldContext = useFormFieldContext();
     // Inside a labelled Form.Field the frame shows the label and the error.
     const framed = useFieldContext() !== null;
     const name = nameProp ?? fieldContext?.name;
 
+    const fieldBinding = useInputBinding(name);
     const labelledBy =
       fieldContext?.labelId && !inputProps.label && !inputProps.accessibilityLabel ? fieldContext.labelId : undefined;
-    const mergedTextInputProps: ExtendedTextInputProps | undefined = labelledBy
-      ? { 'aria-labelledby': labelledBy, ...textInputProps }
-      : textInputProps;
+    const mergedTextInputProps = useMemo<ExtendedTextInputProps | undefined>(
+      () => labelledBy ? { 'aria-labelledby': labelledBy, ...textInputProps } : textInputProps,
+      [labelledBy, textInputProps]
+    );
 
     const shared = {
       disabled: disabled ?? fieldContext?.disabled,
@@ -32,11 +33,11 @@ export const FormInput = factory<{ props: FormInputProps; ref: TextInput }>(
       textInputProps: mergedTextInputProps,
     };
 
-    if (!formContext || !name) {
+    if (!fieldBinding) {
       return <Input ref={ref} name={name} {...inputProps} {...shared} />;
     }
 
-    const { error: fieldError, ...binding } = formContext.getFieldProps(name);
+    const { error: fieldError, ...binding } = fieldBinding;
 
     return (
       <Input

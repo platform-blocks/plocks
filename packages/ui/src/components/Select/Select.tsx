@@ -1,3 +1,4 @@
+import { useI18n } from '../../core/i18n/I18nContext';
 import React, { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { FlatList, Keyboard, Text, TextInput, View } from 'react-native';
 import type { GestureResponderEvent, ListRenderItemInfo, ViewProps, ViewStyle } from 'react-native';
@@ -53,12 +54,13 @@ const hasContent = (node: React.ReactNode) =>
   node !== undefined && node !== null && node !== false && node !== true && node !== '';
 
 function SelectInner<T>(props: SelectProps<T>, ref: React.ForwardedRef<SelectHandle>) {
+  const { t: translateBuiltin } = useI18n();
   const {
     value: valueProp,
     defaultValue,
     onChange,
     options,
-    placeholder = 'Select…',
+    placeholder = translateBuiltin('plocks.select'),
     placeholderTextColor,
     size = 'md',
     // Undefined by design — the `input` radius token supplies the default.
@@ -78,13 +80,13 @@ function SelectInner<T>(props: SelectProps<T>, ref: React.ForwardedRef<SelectHan
     accessibilityLabel,
     accessibilityHint,
     searchable = false,
-    searchPlaceholder = 'Search…',
-    nothingFoundMessage = 'Nothing found',
+    searchPlaceholder = translateBuiltin('plocks.search_placeholder'),
+    nothingFoundMessage = translateBuiltin('plocks.nothing_found'),
     renderOption,
     maxDropdownHeight: maxH = DEFAULT_DROPDOWN_MAX_HEIGHT,
     closeOnSelect = true,
     clearable = false,
-    clearButtonLabel = 'Clear selection',
+    clearButtonLabel = translateBuiltin('plocks.clear_selection'),
     onClear,
     refocusAfterSelect = true,
     keyboardAvoidance = true,
@@ -406,13 +408,12 @@ function SelectInner<T>(props: SelectProps<T>, ref: React.ForwardedRef<SelectHan
     ({ item, index }: ListRenderItemInfo<SelectOption<T>>) => {
       const selected = item.value === value;
       const active = index === activeIndex;
-      const optionProps = nav.getOptionProps(index);
       if (renderOption) {
         return (
           <CustomOption
             option={item}
             index={index}
-            optionProps={optionProps}
+            id={optionId(index)}
             selected={selected}
             active={active}
             virtualFocus={virtualFocus}
@@ -424,7 +425,7 @@ function SelectInner<T>(props: SelectProps<T>, ref: React.ForwardedRef<SelectHan
       }
       return (
         <OptionRow
-          optionProps={optionProps}
+          id={optionId(index)}
           index={index}
           label={item.label}
           description={item.description}
@@ -438,7 +439,7 @@ function SelectInner<T>(props: SelectProps<T>, ref: React.ForwardedRef<SelectHan
         />
       );
     },
-    [value, activeIndex, nav, renderOption, virtualFocus, selectIndex, size]
+    [value, activeIndex, optionId, renderOption, virtualFocus, selectIndex, size]
   );
 
   const listboxProps = a11yProps({

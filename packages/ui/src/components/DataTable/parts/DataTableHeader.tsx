@@ -1,3 +1,4 @@
+import { useI18n } from '../../../core/i18n/I18nContext';
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 
@@ -96,6 +97,7 @@ function HeaderCell<T>({
   resize,
   headerTextProps,
 }: HeaderCellProps<T>) {
+  const { t: translateBuiltin } = useI18n();
   const theme = useTheme();
   const { colors, sticky } = shared;
   const [hovered, hoverHandlers] = useHover();
@@ -247,24 +249,21 @@ function HeaderCell<T>({
                   startSection={menuIcon('chevron-up')}
                   onPress={() => onSortChange?.([{ column: column.key, direction: 'asc' }])}
                 >
-                  Sort ascending
-                </MenuItem>
+                  {translateBuiltin('plocks.sort_ascending')}</MenuItem>
               )}
               {column.sortable && (
                 <MenuItem
                   startSection={menuIcon('chevron-down')}
                   onPress={() => onSortChange?.([{ column: column.key, direction: 'desc' }])}
                 >
-                  Sort descending
-                </MenuItem>
+                  {translateBuiltin('plocks.sort_descending')}</MenuItem>
               )}
               {column.sortable && !!sort && (
                 <MenuItem
                   startSection={menuIcon('x')}
                   onPress={() => onSortChange?.(sortBy.filter((s) => s.column !== column.key))}
                 >
-                  Clear sort
-                </MenuItem>
+                  {translateBuiltin('plocks.clear_sort')}</MenuItem>
               )}
 
               {sticky.stickyEnabled && (
@@ -340,7 +339,8 @@ export interface DataTableHeaderRowProps<T> extends Omit<HeaderCellProps<T>, 'co
 }
 
 /** The column header row: select-all, expand spacer, one header per column, actions spacer. */
-export function DataTableHeaderRow<T>(props: DataTableHeaderRowProps<T>) {
+function DataTableHeaderRowInner<T>(props: DataTableHeaderRowProps<T>) {
+  const { t: translateBuiltin } = useI18n();
   const { shared, openFilterColumn, selection } = props;
   const { colors, columns } = shared;
   const helperStyle = [styles.noBottomBorder, shared.columnDividerStyle(-1), { backgroundColor: colors.headerBg }];
@@ -357,7 +357,7 @@ export function DataTableHeaderRow<T>(props: DataTableHeaderRowProps<T>) {
             checked={selection.isAllSelected}
             indeterminate={selection.isIndeterminate}
             onChange={selection.toggleAll}
-            accessibilityLabel="Select all rows"
+            accessibilityLabel={translateBuiltin('plocks.select_all_rows')}
           />
         </TableTh>
       )}
@@ -365,7 +365,7 @@ export function DataTableHeaderRow<T>(props: DataTableHeaderRowProps<T>) {
       {shared.expandable && (
         <TableTh
           w={50}
-          aria-label="Expand"
+          aria-label={translateBuiltin('plocks.expand')}
           {...(isWeb ? { 'aria-colindex': shared.selectable ? 2 : 1 } : null)}
           style={helperStyle}
         />
@@ -385,7 +385,7 @@ export function DataTableHeaderRow<T>(props: DataTableHeaderRowProps<T>) {
 
       {shared.hasActions && (
         <TableTh
-          aria-label="Actions"
+          aria-label={translateBuiltin('plocks.actions')}
           {...(isWeb ? { 'aria-colindex': shared.helperColsBefore + columns.length + 1 } : null)}
           style={[styles.noBottomBorder, { width: shared.actionsColumnWidth, backgroundColor: colors.headerBg }]}
         />
@@ -393,6 +393,8 @@ export function DataTableHeaderRow<T>(props: DataTableHeaderRowProps<T>) {
     </TableTr>
   );
 }
+
+export const DataTableHeaderRow = React.memo(DataTableHeaderRowInner) as typeof DataTableHeaderRowInner;
 
 export interface DataTableFilterRowProps<T> {
   shared: HeaderSharedProps<T>;

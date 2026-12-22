@@ -23,6 +23,8 @@ export interface SplitterHandle {
 
 export interface UseSplitterOptions {
   panels: SplitterPanelOptions[];
+  /** Options indexed by the divider between pane i and pane i + 1. */
+  handles?: ReadonlyArray<{ disabled?: boolean; label?: string } | undefined>;
   orientation?: 'horizontal' | 'vertical';
   sizes?: SplitterPaneSize[];
   onSizeChange?: (sizes: SplitterPaneSize[]) => void;

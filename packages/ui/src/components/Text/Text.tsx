@@ -503,17 +503,22 @@ export const Text = factory<{ props: TextProps; ref: RNText }>(
       // eslint-disable-next-line react-hooks/exhaustive-deps -- `strokeKey` stands in for an inline `{ c, w }` object.
       [theme, strokeKey, textStyle.color]
     );
-    const strokeStyles = strokeStyle ? [strokeStyle] : [];
     const spacingStyle = useStyleProps(styleProps);
-    const positionStyle: TextStyle = {};
-    if (flex !== undefined) positionStyle.flex = flex;
-    if (shrink !== undefined) positionStyle.flexShrink = shrink;
-    if (position !== undefined) positionStyle.position = position;
-    if (top !== undefined) positionStyle.top = top;
-    if (right !== undefined) positionStyle.right = right;
-    if (bottom !== undefined) positionStyle.bottom = bottom;
-    if (left !== undefined) positionStyle.left = left;
-    const positionStyles = Object.keys(positionStyle).length ? [positionStyle] : [];
+    const nativeStyle = useMemo(() => {
+      const positionStyle: TextStyle = {};
+      if (flex !== undefined) positionStyle.flex = flex;
+      if (shrink !== undefined) positionStyle.flexShrink = shrink;
+      if (position !== undefined) positionStyle.position = position;
+      if (top !== undefined) positionStyle.top = top;
+      if (right !== undefined) positionStyle.right = right;
+      if (bottom !== undefined) positionStyle.bottom = bottom;
+      if (left !== undefined) positionStyle.left = left;
+      const styles = [textStyle];
+      if (strokeStyle) styles.push(strokeStyle);
+      styles.push(spacingStyle as TextStyle);
+      if (Object.keys(positionStyle).length) styles.push(positionStyle);
+      return [...styles, style];
+    }, [textStyle, strokeStyle, spacingStyle, flex, shrink, position, top, right, bottom, left, style]);
 
     const content = tx && t ? t(tx, txParams) : value !== undefined && value !== null ? value : children;
 
@@ -523,45 +528,48 @@ export const Text = factory<{ props: TextProps; ref: RNText }>(
     const pressable = !!onPress && !disabled;
     const consumerRole = role ?? (roleFromAccessibilityRole(accessibilityRole) as Role | undefined);
 
-    // ---------------------------------------------------------------- web
-    if (isWeb && HTML_TAGS.has(semanticTag)) {
-      // `<caption>` is only valid inside a <table>; the typography variant renders a <span>.
-      let htmlTag: string = semanticTag === 'caption' ? 'span' : semanticTag;
-      // A <p> can't contain block elements (or nested <p>/<h*>): fall back to <div>.
-      if (htmlTag === 'p' && containsBlockElement(children)) htmlTag = 'div';
-
+    const rendersHtml = isWeb && HTML_TAGS.has(semanticTag);
+    let htmlTag: string = semanticTag === 'caption' ? 'span' : semanticTag;
+    if (rendersHtml && htmlTag === 'p' && containsBlockElement(children)) htmlTag = 'div';
+    const isBlockTag = isHeading || htmlTag === 'p';
+    const hasPress = !!onPress;
+    const webStyle = useMemo(() => {
+      if (!rendersHtml) return undefined;
       const styleArray = Array.isArray(style) ? style : [style];
       const hasDisplayOverride = styleArray.some((item) => {
         const entry = item as Record<string, unknown> | null | undefined;
         return !!entry && typeof entry === 'object' && (entry.display !== undefined || entry.whiteSpace !== undefined);
       });
 
-      const isBlockTag = HEADING_TAGS.has(htmlTag) || htmlTag === 'p';
-      const webStyle: Record<string, string | number> = {
+      const css: Record<string, string | number> = {
         // Reset browser margins on headings/paragraphs first, so margins from
         // style props or `style` still apply.
         ...(isBlockTag ? { margin: 0 } : null),
-        ...toWebStyle([textStyle, ...strokeStyles, spacingStyle, ...positionStyles, style]),
+        ...toWebStyle(nativeStyle),
         // Inline by default unless the caller controls display / white-space.
         ...(hasDisplayOverride ? null : { display: 'inline' }),
       };
 
-      if (!selectable) Object.assign(webStyle, NO_SELECT);
+      if (!selectable) Object.assign(css, NO_SELECT);
 
       if (numberOfLines === 1) {
-        webStyle.whiteSpace = 'nowrap';
-        webStyle.overflow = 'hidden';
-        if (ellipsizeMode === 'tail' || ellipsizeMode === undefined) webStyle.textOverflow = 'ellipsis';
+        css.whiteSpace = 'nowrap';
+        css.overflow = 'hidden';
+        if (ellipsizeMode === 'tail' || ellipsizeMode === undefined) css.textOverflow = 'ellipsis';
       } else if (typeof numberOfLines === 'number' && numberOfLines > 1) {
         // Multi-line clamp with the -webkit-box idiom, matching native `numberOfLines`.
-        webStyle.display = '-webkit-box';
-        webStyle.WebkitBoxOrient = 'vertical';
-        webStyle.WebkitLineClamp = String(numberOfLines);
-        webStyle.overflow = 'hidden';
+        css.display = '-webkit-box';
+        css.WebkitBoxOrient = 'vertical';
+        css.WebkitLineClamp = String(numberOfLines);
+        css.overflow = 'hidden';
       }
 
-      if (onPress) webStyle.cursor = pressable ? 'pointer' : 'default';
+      if (hasPress) css.cursor = pressable ? 'pointer' : 'default';
 
+      return css;
+    }, [rendersHtml, isBlockTag, style, nativeStyle, selectable, numberOfLines, ellipsizeMode, hasPress, pressable]);
+
+    if (rendersHtml) {
       const webRole: string | undefined =
         consumerRole ?? (onPress && !isHeading ? 'button' : undefined);
 
@@ -635,7 +643,7 @@ export const Text = factory<{ props: TextProps; ref: RNText }>(
         role={nativeRole}
         // A legacy role without an ARIA equivalent (`text`, `keyboardkey`) stays as-is.
         accessibilityRole={consumerRole ? undefined : accessibilityRole}
-        style={[textStyle, ...strokeStyles, spacingStyle, ...positionStyles, style]}
+        style={nativeStyle}
         selectable={selectable}
         onPress={onPress}
         disabled={disabled}

@@ -1,3 +1,4 @@
+import { useI18n } from '../../core/i18n/I18nContext';
 import React, { useCallback, useMemo } from 'react';
 import { Pressable, View, type GestureResponderEvent, type ViewStyle } from 'react-native';
 
@@ -117,6 +118,7 @@ const RailRow = React.memo(function RailRow({
 });
 
 const NavTreeBase = factory<{ props: NavTreeProps; ref: View }>((props, ref) => {
+  const { t: translateBuiltin } = useI18n();
   const { styleProps, otherProps } = extractStyleProps(props);
   const {
     items,
@@ -125,7 +127,7 @@ const NavTreeBase = factory<{ props: NavTreeProps; ref: View }>((props, ref) => 
     size = 'sm',
     collapsed = false,
     searchable = false,
-    searchPlaceholder = 'Filter…',
+    searchPlaceholder = translateBuiltin('plocks.filter'),
     highlightMatches = true,
     filterQuery,
     highlight,

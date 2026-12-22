@@ -283,61 +283,42 @@ function reserveVersionAreas(res:boolean[][], size:number){
 }
 
 // --- Mask scoring (simplified penalty rules) ---
-function scoreMatrix(m:number[][]): number {
-  const size = m.length;
+// Four light modules on either side of the seven-module finder-like sequence.
+const FINDER_WINDOW = 0b000010111010000;
+const INVERSE_FINDER_WINDOW = 0b000001000100000;
+
+function scoreLine(matrix: number[][], index: number, vertical: boolean): number {
   let score = 0;
-  // Rule 1: runs of same color
-  for (let r=0;r<size;r++){
-    let runColor = m[r][0]; let runLen=1;
-    for (let c=1;c<size;c++){
-      if (m[r][c]===runColor) {
-        runLen++;
-      } else {
-        if (runLen>=5) score += 3 + (runLen - 5);
-        runColor = m[r][c]; runLen = 1;
-      }
-    }
-    if (runLen>=5) score += 3 + (runLen - 5);
+  let previous = -1;
+  let run = 0;
+  let window = 0;
+  for (let i = 0; i < matrix.length; i++) {
+    const bit = vertical ? matrix[i][index] : matrix[index][i];
+    run = bit === previous ? run + 1 : 1;
+    previous = bit;
+    if (run === 5) score += 3;
+    else if (run > 5) score++;
+
+    window = ((window << 1) | bit) & 0x7fff;
+    if (i >= 14 && (window === FINDER_WINDOW || window === INVERSE_FINDER_WINDOW)) score += 40;
   }
-  for (let c=0;c<size;c++){
-    let runColor = m[0][c]; let runLen=1;
-    for (let r=1;r<size;r++){
-      if (m[r][c]===runColor) {
-        runLen++;
-      } else {
-        if (runLen>=5) score += 3 + (runLen - 5);
-        runColor = m[r][c]; runLen = 1;
-      }
-    }
-    if (runLen>=5) score += 3 + (runLen - 5);
-  }
-  // Rule 2: 2x2 blocks
-  for (let r=0;r<size-1;r++) {
-    for (let c=0;c<size-1;c++) {
-      const v = m[r][c];
-      if (m[r][c+1]===v && m[r+1][c]===v && m[r+1][c+1]===v) score += 3;
-    }
-  }
-  // Rule 3: finder-like pattern 1:1:3:1:1 (dark-light-dark-dark-dark-light-dark) OR its inverse
-  function checkFinderLike(seq:number[]) {
-    for (let i=0;i<=seq.length-11;i++) {
-      const a=seq[i],b=seq[i+1],c=seq[i+2],d=seq[i+3],e=seq[i+4],f=seq[i+5],g=seq[i+6];
-      const forward = a===1&&b===0&&c===1&&d===1&&e===1&&f===0&&g===1;
-      const inverse = a===0&&b===1&&c===0&&d===0&&e===0&&f===1&&g===0; // light-dark-light-light-light-dark-light
-      if (forward||inverse){
-        const leftOk = i>=4 && seq.slice(i-4,i).every(v=>v===0);
-        const rightOk = i+11<=seq.length && seq.slice(i+7,i+11).every(v=>v===0);
-        if (leftOk && rightOk) score += 40;
-      }
-    }
-  }
-  for (let r=0;r<size;r++) checkFinderLike(m[r]);
-  for (let c=0;c<size;c++){ const col=[] as number[]; for (let r=0;r<size;r++) col.push(m[r][c]); checkFinderLike(col); }
-  // Rule 4: dark ratio
-  let dark=0; for (let r=0;r<size;r++) for (let c=0;c<size;c++) if (m[r][c]===1) dark++;
-  const total = size*size;
-  const percent = (dark*100)/total;
-  const diff5 = Math.floor(Math.abs(percent - 50) / 5);
-  score += diff5 * 10;
   return score;
+}
+
+function scoreMatrix(matrix: number[][]): number {
+  const size = matrix.length;
+  let score = 0;
+  let dark = 0;
+  for (let r = 0; r < size; r++) {
+    score += scoreLine(matrix, r, false) + scoreLine(matrix, r, true);
+    const row = matrix[r];
+    const next = matrix[r + 1];
+    for (let c = 0; c < size; c++) {
+      const bit = row[c];
+      dark += bit;
+      if (next && row[c + 1] === bit && next[c] === bit && next[c + 1] === bit) score += 3;
+    }
+  }
+  const percent = dark * 100 / (size * size);
+  return score + 10 * Math.floor(Math.abs(percent - 50) / 5);
 }

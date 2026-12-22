@@ -1,3 +1,4 @@
+import { useI18n } from '../../core/i18n/I18nContext';
 import React, { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -52,6 +53,7 @@ export function ColumnFilterInput<T>({
   onCommit,
   align = 'left',
 }: ColumnFilterInputProps<T>) {
+  const { t: translateBuiltin } = useI18n();
   const operator = defaultOperator(filterType);
   const appliedValue: DataTableValue = currentFilter?.value ?? '';
   const [value, setValue] = useState<DataTableValue>(appliedValue);
@@ -86,9 +88,9 @@ export function ColumnFilterInput<T>({
     return (
       <Select
         size="xs"
-        placeholder="All"
+        placeholder={translateBuiltin('plocks.all')}
         accessibilityLabel={label}
-        options={[{ label: 'All', value: '' }, ...selectOptions]}
+        options={[{ label: translateBuiltin('plocks.all'), value: '' }, ...selectOptions]}
         value={value === undefined ? '' : value}
         onChange={(next) => {
           setValue(next);
@@ -102,10 +104,10 @@ export function ColumnFilterInput<T>({
     return (
       <Select
         size="xs"
-        placeholder="All"
+        placeholder={translateBuiltin('plocks.all')}
         accessibilityLabel={label}
         options={[
-          { label: 'All', value: '' },
+          { label: translateBuiltin('plocks.all'), value: '' },
           { label: 'Yes', value: true },
           { label: 'No', value: false },
         ]}
@@ -118,7 +120,7 @@ export function ColumnFilterInput<T>({
     );
   }
 
-  const placeholder = filterType === 'date' ? 'YYYY-MM-DD' : 'Filter…';
+  const placeholder = filterType === 'date' ? 'YYYY-MM-DD' : translateBuiltin('plocks.filter');
 
   return (
     <View style={styles.fill}>

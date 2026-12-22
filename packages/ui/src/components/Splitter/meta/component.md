@@ -24,4 +24,6 @@ examples:
   - basic
 ---
 
+Use `handles={[{ disabled: true, label: "Sidebar divider" }]}` to label and lock the first divider. Each array entry configures the divider after the pane at the same index.
+
 A number or percent size is flexible; a px or rem size stays fixed as the container changes.

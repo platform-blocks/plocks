@@ -6,7 +6,7 @@
  * deterministic server snapshot, so server markup and the hydration pass
  * agree; React re-renders with the live values right after hydrating.
  */
-import { AccessibilityInfo, Appearance, Dimensions } from 'react-native';
+import { AccessibilityInfo, AppState, Appearance, Dimensions } from 'react-native';
 
 import { hasDOM, isNative, isWeb } from '../../core/platform/flags';
 import {
@@ -203,6 +203,10 @@ export const inputStore = createExternalStore<InputState>({
 export const localeStore = createExternalStore<LocaleState>({
   read: detectLocale,
   attach(onChange) {
+    if (isNative) {
+      const subscription = AppState.addEventListener('change', state => { if (state === 'active') onChange(); });
+      return () => subscription.remove();
+    }
     if (!hasDOM) return noop;
     window.addEventListener('languagechange', onChange);
     return () => window.removeEventListener('languagechange', onChange);

@@ -4,7 +4,7 @@ import { Pressable, View, type Role } from 'react-native';
 import { roleFromAccessibilityRole } from '../../core/accessibility/a11yProps';
 import { factory } from '../../core/factory/factory';
 import { useTheme } from '../../core/theme/ThemeProvider';
-import { extractStyleProps, useStyleProps } from '../../core/utils/spacing';
+import { STYLE_PROP_KEYS, useStyleProps } from '../../core/utils/spacing';
 import type { BlockProps, BlockStyleProps } from './types';
 import { getBlockStyles } from './utils';
 
@@ -53,6 +53,7 @@ const BLOCK_STYLE_PROP_KEYS: Array<keyof BlockStyleProps> = [
   'flex',
 ];
 
+const sharedStyleProps: ReadonlySet<string> = new Set(STYLE_PROP_KEYS);
 const BLOCK_STYLE_PROP_SET: ReadonlySet<string> = new Set(BLOCK_STYLE_PROP_KEYS);
 
 /** Spacing applied between children when no `gap` prop is supplied. */
@@ -62,10 +63,11 @@ const partitionBlockProps = <P extends object>(source: P) => {
   const style: Record<string, unknown> = {};
   const passthrough: Record<string, unknown> = {};
 
-  for (const [key, value] of Object.entries(source)) {
+  for (const key of Object.keys(source)) {
+    const value = source[key as keyof P];
     if (BLOCK_STYLE_PROP_SET.has(key)) {
       if (value !== undefined) style[key] = value;
-    } else {
+    } else if (!sharedStyleProps.has(key)) {
       passthrough[key] = value;
     }
   }
@@ -111,7 +113,6 @@ const layoutKey = (props: Partial<BlockStyleProps>) => JSON.stringify(props);
  */
 export const Block = factory<{ props: BlockProps; ref: View }>((props, ref) => {
   const theme = useTheme();
-  const { styleProps, otherProps } = extractStyleProps(props);
 
   const {
     children,
@@ -129,7 +130,7 @@ export const Block = factory<{ props: BlockProps; ref: View }>((props, ref) => {
     pressedStyle,
     disabled,
     ...restProps
-  } = otherProps;
+  } = props;
 
   const { style: layoutPropsRaw, passthrough: forwardedProps } = partitionBlockProps(restProps);
 
@@ -151,9 +152,12 @@ export const Block = factory<{ props: BlockProps; ref: View }>((props, ref) => {
 
   // Style props: spacing plus the box props (`w`, `maw`, `bg` through
   // `resolveBg`, `opacity`, …). An explicit `w` wins over `fullWidth`.
-  const propStyles = useStyleProps(styleProps);
+  const propStyles = useStyleProps(props);
 
-  const finalStyle = [blockStyles, fullWidth && FULL_WIDTH_STYLE, propStyles, fluid && FLUID_STYLE, style];
+  const finalStyle = useMemo(
+    () => [blockStyles, fullWidth && FULL_WIDTH_STYLE, propStyles, fluid && FLUID_STYLE, style],
+    [blockStyles, fullWidth, propStyles, fluid, style]
+  );
 
   // A legacy `accessibilityRole` with an ARIA equivalent becomes `role`; others
   // (`text`, `keyboardkey`) are passed through unchanged.

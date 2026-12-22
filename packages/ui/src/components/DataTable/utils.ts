@@ -57,19 +57,20 @@ export const computeAggregate = <T,>(
 ): number | string => {
   if (typeof agg === 'function') return agg(rows);
   if (agg === 'count') return rows.length;
-  const nums = rows
-    .map(r => getValue(r, column.accessor))
-    .filter(v => v !== null && v !== undefined && v !== '')
-    .map(Number)
-    .filter(n => !Number.isNaN(n));
-  if (nums.length === 0) return agg === 'sum' ? 0 : '';
-  switch (agg) {
-    case 'sum': return nums.reduce((a, b) => a + b, 0);
-    case 'avg': return nums.reduce((a, b) => a + b, 0) / nums.length;
-    case 'min': return Math.min(...nums);
-    case 'max': return Math.max(...nums);
-    default: return '';
+  let result = agg === 'min' ? Infinity : agg === 'max' ? -Infinity : 0;
+  let count = 0;
+  for (const row of rows) {
+    const raw = getValue(row, column.accessor);
+    if (raw == null || raw === '') continue;
+    const value = Number(raw);
+    if (Number.isNaN(value)) continue;
+    count++;
+    if (agg === 'min') result = Math.min(result, value);
+    else if (agg === 'max') result = Math.max(result, value);
+    else result += value;
   }
+  if (count === 0) return agg === 'sum' ? 0 : '';
+  return agg === 'avg' ? result / count : result;
 };
 
 // Fallback width used when a column has no explicit numeric width — also the
@@ -105,10 +106,12 @@ export const getColumnFilterType = <T,>(column: DataTableColumn<T>): FilterType 
 export const sortData = <T,>(data: T[], sortBy: DataTableSort[], columns: DataTableColumn<T>[]): T[] => {
   if (!sortBy.length) return data;
 
+  const criteria = sortBy.flatMap(({ column: key, direction }) => {
+    const column = columns.find(col => col.key === key);
+    return column && direction ? [{ column, direction }] : [];
+  });
   return [...data].sort((a, b) => {
-    for (const sort of sortBy) {
-      const column = columns.find(col => col.key === sort.column);
-      if (!column || !sort.direction) continue;
+    for (const { column, direction } of criteria) {
 
       const aValue = getValue(a, column.accessor);
       const bValue = getValue(b, column.accessor);
@@ -125,7 +128,7 @@ export const sortData = <T,>(data: T[], sortBy: DataTableSort[], columns: DataTa
       else comparison = String(aValue).localeCompare(String(bValue));
 
       if (comparison !== 0) {
-        return sort.direction === 'desc' ? -comparison : comparison;
+        return direction === 'desc' ? -comparison : comparison;
       }
     }
     return 0;

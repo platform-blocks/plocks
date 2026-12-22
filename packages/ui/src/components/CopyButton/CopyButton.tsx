@@ -1,3 +1,4 @@
+import { useI18n } from '../../core/i18n/I18nContext';
 import React, { useEffect, useRef } from 'react';
 import type { View } from 'react-native';
 
@@ -24,19 +25,20 @@ import type { CopyButtonProps } from './types';
  */
 export const CopyButton = factory<{ props: CopyButtonProps; ref: View }>(
   (props, ref) => {
+  const { t: translateBuiltin } = useI18n();
     const {
       value,
       onCopy,
       onCopyError,
       iconOnly = true,
-      label = 'Copy',
-      copiedLabel = 'Copied',
+      label = translateBuiltin('plocks.copy'),
+      copiedLabel = translateBuiltin('plocks.copied'),
       size = 'md',
       style,
       tooltip,
       tooltipPosition = 'top',
       disableToast = false,
-      toastTitle = 'Copied to clipboard',
+      toastTitle = translateBuiltin('plocks.copied_to_clipboard'),
       toastMessage,
       mode = 'button',
       buttonVariant = 'secondary',

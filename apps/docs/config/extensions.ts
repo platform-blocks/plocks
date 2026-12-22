@@ -12,6 +12,7 @@ export interface ExtensionEntry {
   description: string;
   /** Maintained by the plocks team. */
   official: boolean;
+  example?: string;
   npmUrl: string;
   repoUrl: string;
 }
@@ -87,28 +88,32 @@ export const EXTENSIONS_PUBLISH_STEPS: ExtensionContractPoint[] = [
 export const EXTENSIONS: ExtensionEntry[] = [
   {
     name: '@plocks/charts',
+    example: 'LineChart.basic',
     description:
-      '24 chart types — line, bar, area, pie, heatmap, sankey, candlestick, and more — themed by the same tokens as the UI components.',
+      '29 chart types — line, bar, area, pie, heatmap, sankey, candlestick, and more — themed by the same tokens as the UI components.',
     official: true,
     npmUrl: 'https://www.npmjs.com/package/@plocks/charts',
     repoUrl: 'https://github.com/platform-blocks/plocks/tree/main/packages/charts',
   },
   {
     name: '@plocks/dates',
-    description: 'Calendars and date, month, year and time pickers, as inputs or inline.',
+    example: 'Calendar.basic',
+    description: 'Calendars, segmented date entry, and day, week, month, quarter, year and time pickers.',
     official: true,
     npmUrl: 'https://www.npmjs.com/package/@plocks/dates',
     repoUrl: 'https://github.com/platform-blocks/plocks/tree/main/packages/dates',
   },
   {
     name: '@plocks/code',
-    description: '`CodeBlock` with syntax highlighting, and a `Markdown` renderer.',
+    example: 'CodeBlock.basic',
+    description: 'Syntax-highlighted code, Markdown, expandable JSON, and unified or split text diffs.',
     official: true,
     npmUrl: 'https://www.npmjs.com/package/@plocks/code',
     repoUrl: 'https://github.com/platform-blocks/plocks/tree/main/packages/code',
   },
   {
     name: '@plocks/media',
+    example: 'AudioPlayer.basic',
     description: '`AudioPlayer`, `Video`, and sound feedback for buttons and UI events.',
     official: true,
     npmUrl: 'https://www.npmjs.com/package/@plocks/media',
@@ -116,6 +121,7 @@ export const EXTENSIONS: ExtensionEntry[] = [
   },
   {
     name: '@plocks/carousel',
+    example: 'Carousel.basic',
     description: 'A swipeable `Carousel` built on react-native-reanimated-carousel.',
     official: true,
     npmUrl: 'https://www.npmjs.com/package/@plocks/carousel',
@@ -123,6 +129,7 @@ export const EXTENSIONS: ExtensionEntry[] = [
   },
   {
     name: '@plocks/spotlight',
+    example: 'Spotlight.basic',
     description: 'A ⌘K command palette you can open from anywhere.',
     official: true,
     npmUrl: 'https://www.npmjs.com/package/@plocks/spotlight',
@@ -130,6 +137,7 @@ export const EXTENSIONS: ExtensionEntry[] = [
   },
   {
     name: '@plocks/brands',
+    example: 'BrandButton.basic',
     description: '`BrandIcon` and `BrandButton` (social sign-in and store badges), plus each brand\'s name, colors and palette.',
     official: true,
     npmUrl: 'https://www.npmjs.com/package/@plocks/brands',
@@ -137,6 +145,7 @@ export const EXTENSIONS: ExtensionEntry[] = [
   },
   {
     name: '@plocks/qrcode',
+    example: 'QRCode.basic',
     description: 'A themeable `QRCode` with logos, gradients and module shapes, and no QR library dependency.',
     official: true,
     npmUrl: 'https://www.npmjs.com/package/@plocks/qrcode',
@@ -144,9 +153,14 @@ export const EXTENSIONS: ExtensionEntry[] = [
   },
   {
     name: '@plocks/emoji-picker',
+    example: 'EmojiPicker.basic',
     description: 'A searchable emoji picker with categories, skin tones, recent selections, and custom sets.',
     official: true,
     npmUrl: 'https://www.npmjs.com/package/@plocks/emoji-picker',
     repoUrl: 'https://github.com/platform-blocks/plocks/tree/main/packages/emoji-picker',
   },
 ];
+
+export function extensionPath(name: string): string {
+  return '/extensions/' + name.replace(/^@plocks\//, '');
+}

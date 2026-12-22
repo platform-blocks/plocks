@@ -1,4 +1,4 @@
-import { useCallback, useSyncExternalStore } from 'react';
+import { useCallback, useMemo, useSyncExternalStore } from 'react';
 
 import { hasDOM, isWeb } from '../../core/platform/flags';
 import {
@@ -28,26 +28,32 @@ export function useMediaQuery(
   query: string,
   initialValue: boolean = false,
 ): boolean {
+  // A MediaQueryList stays live. Subscribe to the same object whose matches
+  // React reads, including the snapshot check immediately after subscribing.
+  const canMatchMedia = hasDOM && typeof window.matchMedia === 'function';
+  const media = useMemo(() => {
+    if (!canMatchMedia) return null;
+    try {
+      return window.matchMedia(query);
+    } catch {
+      return null;
+    }
+  }, [canMatchMedia, query]);
   const subscribe = useCallback(
-    (onChange: () => void) => (isWeb ? subscribeMediaQuery(query, onChange) : subscribeViewport(onChange)),
-    [query],
+    (onChange: () => void) => (isWeb ? subscribeMediaQuery(media, onChange) : subscribeViewport(onChange)),
+    [media],
   );
   const getSnapshot = useCallback(
-    () => (isWeb ? evaluateWeb(query, initialValue) : evaluateNative(query, initialValue, getViewportSnapshot())),
-    [query, initialValue],
+    () => (isWeb ? (media?.matches ?? initialValue) : evaluateNative(query, initialValue, getViewportSnapshot())),
+    [media, query, initialValue],
   );
   const getServerSnapshot = useCallback(() => initialValue, [initialValue]);
 
   return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 }
 
-function hasMatchMedia(): boolean {
-  return hasDOM && typeof window.matchMedia === 'function';
-}
-
-function subscribeMediaQuery(query: string, onChange: () => void): () => void {
-  if (!hasMatchMedia()) return () => {};
-  const mql = window.matchMedia(query);
+function subscribeMediaQuery(mql: MediaQueryList | null, onChange: () => void): () => void {
+  if (!mql) return () => {};
   if (typeof mql.addEventListener === 'function') {
     mql.addEventListener('change', onChange);
     return () => mql.removeEventListener('change', onChange);
@@ -59,16 +65,6 @@ function subscribeMediaQuery(query: string, onChange: () => void): () => void {
   };
   legacy.addListener?.(onChange);
   return () => legacy.removeListener?.(onChange);
-}
-
-function evaluateWeb(query: string, fallback: boolean): boolean {
-  if (!hasMatchMedia()) return fallback;
-  try {
-    return window.matchMedia(query).matches;
-  } catch {
-    // Malformed query in an old browser.
-    return fallback;
-  }
 }
 
 /**

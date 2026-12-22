@@ -8,6 +8,7 @@ import {
   resolveFontSize,
   resolveSpacing,
   Button,
+  useI18n,
 } from '@plocks/ui';
 
 export interface PickerActionsProps {
@@ -23,7 +24,8 @@ export interface PickerActionsProps {
  * Internal: the footer of the picker panels — a live summary on the start
  * side, Clear / Done on the end side.
  */
-export function PickerActions({ summary, onClear, clearLabel = 'Clear', onDone, doneLabel = 'Done' }: PickerActionsProps) {
+export function PickerActions({ summary, onClear, clearLabel, onDone, doneLabel }: PickerActionsProps) {
+  const { t } = useI18n();
   const styles = useThemedStyles((theme) => {
     const gap = resolveSpacing(theme, 'md') as number;
     return {
@@ -57,11 +59,11 @@ export function PickerActions({ summary, onClear, clearLabel = 'Clear', onDone, 
       <View style={styles.buttons}>
         {onClear ? (
           <Button size="sm" variant="default" onPress={onClear}>
-            {clearLabel}
+            {clearLabel ?? t('plocks.clear')}
           </Button>
         ) : null}
         <Button size="sm" variant="filled" onPress={onDone}>
-          {doneLabel}
+          {doneLabel ?? t('plocks.done')}
         </Button>
       </View>
     </View>

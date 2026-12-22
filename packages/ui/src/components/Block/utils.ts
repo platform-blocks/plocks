@@ -52,105 +52,56 @@ function resolveFlexWrap(wrap: BlockStyleProps['wrap']): ViewStyle['flexWrap'] |
  * React Native and react-native-web); `left` / `right` are physical.
  */
 export function getBlockStyles(props: BlockStyleProps, theme?: ThemeLike): ViewStyle {
-  const {
-    radius,
-    borderWidth,
-    borderColor,
-    borderTopWidth,
-    borderRightWidth,
-    borderBottomWidth,
-    borderLeftWidth,
-    borderTopColor,
-    borderRightColor,
-    borderBottomColor,
-    borderLeftColor,
-    borderTopLeftRadius,
-    borderTopRightRadius,
-    borderBottomLeftRadius,
-    borderBottomRightRadius,
-    borderStyle,
-    overflow,
-    aspectRatio,
-    translateX,
-    translateY,
-    rotate,
-    shadow,
-    grow,
-    shrink,
-    basis,
-    direction,
-    align,
-    alignSelf,
-    justify,
-    wrap,
-    gap,
-    position,
-    top,
-    right,
-    bottom,
-    left,
-    inset,
-    start,
-    end,
-    zIndex,
-    flex,
-  } = props;
+  const style: ViewStyle = {};
+  if (props.radius !== undefined) style.borderRadius = blockRadius(props.radius, theme);
+  if (props.borderWidth !== undefined) style.borderWidth = props.borderWidth;
+  if (props.borderColor !== undefined) style.borderColor = props.borderColor;
+  if (props.borderTopWidth !== undefined) style.borderTopWidth = props.borderTopWidth;
+  if (props.borderRightWidth !== undefined) style.borderRightWidth = props.borderRightWidth;
+  if (props.borderBottomWidth !== undefined) style.borderBottomWidth = props.borderBottomWidth;
+  if (props.borderLeftWidth !== undefined) style.borderLeftWidth = props.borderLeftWidth;
+  if (props.borderTopColor !== undefined) style.borderTopColor = props.borderTopColor;
+  if (props.borderRightColor !== undefined) style.borderRightColor = props.borderRightColor;
+  if (props.borderBottomColor !== undefined) style.borderBottomColor = props.borderBottomColor;
+  if (props.borderLeftColor !== undefined) style.borderLeftColor = props.borderLeftColor;
+  if (props.borderTopLeftRadius !== undefined) style.borderTopLeftRadius = props.borderTopLeftRadius;
+  if (props.borderTopRightRadius !== undefined) style.borderTopRightRadius = props.borderTopRightRadius;
+  if (props.borderBottomLeftRadius !== undefined) style.borderBottomLeftRadius = props.borderBottomLeftRadius;
+  if (props.borderBottomRightRadius !== undefined) style.borderBottomRightRadius = props.borderBottomRightRadius;
+  if (props.borderStyle !== undefined) style.borderStyle = props.borderStyle;
+  if (props.overflow !== undefined) style.overflow = props.overflow;
+  if (props.aspectRatio !== undefined) style.aspectRatio = props.aspectRatio;
 
-  const style: ViewStyle = {
-    // Appearance
-    borderRadius: blockRadius(radius, theme),
-    borderWidth,
-    borderColor,
-    borderTopWidth,
-    borderRightWidth,
-    borderBottomWidth,
-    borderLeftWidth,
-    borderTopColor,
-    borderRightColor,
-    borderBottomColor,
-    borderLeftColor,
-    borderTopLeftRadius,
-    borderTopRightRadius,
-    borderBottomLeftRadius,
-    borderBottomRightRadius,
-    borderStyle,
-    overflow,
-    aspectRatio,
-    transform: translateX === undefined && translateY === undefined && rotate === undefined
-      ? undefined
-      : [
-          ...(translateX === undefined ? [] : [{ translateX }]),
-          ...(translateY === undefined ? [] : [{ translateY }]),
-          ...(rotate === undefined ? [] : [{ rotate }]),
-        ],
+  const { translateX, translateY, rotate, shadow, flex, grow, shrink, basis, direction, align, alignSelf, justify, wrap, gap } = props;
+  if (translateX !== undefined || translateY !== undefined || rotate !== undefined) {
+    style.transform = [
+      ...(translateX === undefined ? [] : [{ translateX }]),
+      ...(translateY === undefined ? [] : [{ translateY }]),
+      ...(rotate === undefined ? [] : [{ rotate }]),
+    ];
+  }
+  if (shadow !== undefined) Object.assign(style, blockShadow(shadow, theme));
+  if (flex !== false) style.display = 'flex';
+  if (typeof flex === 'number') style.flex = flex;
+  if (grow !== undefined) style.flexGrow = typeof grow === 'boolean' ? Number(grow) : grow;
+  if (shrink !== undefined) style.flexShrink = typeof shrink === 'boolean' ? Number(shrink) : shrink;
+  if (basis !== undefined) style.flexBasis = getDimension(basis);
+  if (direction !== undefined) style.flexDirection = direction;
+  if (align !== undefined) style.alignItems = align;
+  if (alignSelf !== undefined) style.alignSelf = alignSelf;
+  if (justify !== undefined) style.justifyContent = justify;
+  if (wrap !== undefined) style.flexWrap = resolveFlexWrap(wrap);
+  if (gap !== undefined) style.gap = blockGap(gap, theme);
 
-    // Shadow
-    ...blockShadow(shadow, theme),
-
-    // Flex properties
-    ...(flex !== false && { display: 'flex' as const }),
-    flexGrow: typeof grow === 'boolean' ? (grow ? 1 : 0) : grow,
-    ...(typeof flex === 'number' && { flex }),
-    flexShrink: typeof shrink === 'boolean' ? (shrink ? 1 : 0) : shrink,
-    flexBasis: getDimension(basis),
-    flexDirection: direction,
-    alignItems: align,
-    alignSelf,
-    justifyContent: justify,
-    flexWrap: resolveFlexWrap(wrap),
-    gap: blockGap(gap, theme),
-
-    // Position
-    position,
-    top: getDimension(top ?? inset),
-    right: getDimension(right ?? inset),
-    bottom: getDimension(bottom ?? inset),
-    left: getDimension(left ?? inset),
-    start: getDimension(start),
-    end: getDimension(end),
-    zIndex,
-  };
-
+  const { position, top, right, bottom, left, inset, start, end, zIndex } = props;
+  if (position !== undefined) style.position = position;
+  if (top !== undefined || inset !== undefined) style.top = getDimension(top ?? inset);
+  if (right !== undefined || inset !== undefined) style.right = getDimension(right ?? inset);
+  if (bottom !== undefined || inset !== undefined) style.bottom = getDimension(bottom ?? inset);
+  if (left !== undefined || inset !== undefined) style.left = getDimension(left ?? inset);
+  if (start !== undefined) style.start = getDimension(start);
+  if (end !== undefined) style.end = getDimension(end);
+  if (zIndex !== undefined) style.zIndex = zIndex;
   if (props.touchAction) {
     (style as ViewStyle & { touchAction: BlockStyleProps['touchAction'] }).touchAction = props.touchAction;
   }

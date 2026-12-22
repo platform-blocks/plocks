@@ -21,7 +21,7 @@ export default function Root({ children }: PropsWithChildren) {
 
         {/*
           Per-route SEO tags (title, description, canonical, Open Graph, Twitter)
-          are emitted by <RouteSeo> via expo-router/head so each prerendered page
+          are added by the static export finalizer so each prerendered page
           gets unique metadata. Only site-level, route-invariant tags live here.
         */}
         <meta name="keywords" content="React Native, UI Library, Components, Design System, TypeScript, Mobile, Web, Cross-platform" />

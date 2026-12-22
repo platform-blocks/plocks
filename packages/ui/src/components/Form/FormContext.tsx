@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { validateValue } from '../Input/validation';
 import type { ValidationRule } from '../Input/types';
 import type {
@@ -9,7 +9,12 @@ import type {
   ValidationSchema,
 } from './types';
 
-const FormContext = createContext<FormContextValue | null>(null);
+type FieldHandlers = Pick<FormFieldBinding, 'onChangeText' | 'onBlur'>;
+interface InternalFormContext extends FormContextValue {
+  getFieldHandlers: (name: string) => FieldHandlers;
+}
+
+const FormContext = createContext<InternalFormContext | null>(null);
 FormContext.displayName = 'FormContext';
 
 /**
@@ -18,12 +23,12 @@ FormContext.displayName = 'FormContext';
  * `submitForm`, `resetForm`, …) for custom fields and buttons, and throws
  * outside a `Form` — use `useOptionalFormContext()` for a non-throwing read.
  */
-export const useFormContext = (): FormContextValue => {
+export const useFormContext = <T extends FormValues = FormValues,>(): FormContextValue<T> => {
   const context = useContext(FormContext);
   if (!context) {
     throw new Error('useFormContext must be used within a Form component');
   }
-  return context;
+  return context as FormContextValue<T>;
 };
 
 /**
@@ -31,9 +36,23 @@ export const useFormContext = (): FormContextValue => {
  * the non-throwing variant of `useFormContext()`, for inputs that bind to a
  * `Form` when there is one and work standalone otherwise.
  */
-export const useOptionalFormContext = (): FormContextValue | null => {
-  return useContext(FormContext);
+export const useOptionalFormContext = <T extends FormValues = FormValues,>(): FormContextValue<T> | null => {
+  return useContext(FormContext) as FormContextValue<T> | null;
 };
+
+/** Keep the callbacks passed to an Input stable when a sibling field changes. */
+export function useInputBinding(name: string | undefined) {
+  const form = useContext(FormContext);
+  const getHandlers = form?.getFieldHandlers;
+  const handlers = useMemo(() => name && getHandlers ? getHandlers(name) : undefined, [getHandlers, name]);
+  if (!form || !name || !handlers) return undefined;
+  return {
+    ...handlers,
+    name,
+    value: form.values[name] ?? '',
+    error: form.touched[name] ? form.errors[name] || undefined : undefined,
+  };
+}
 
 /** What a `Form.Field` tells the `Form.Input` / `Form.Label` / `Form.Error` inside it. */
 export interface FormFieldContextValue {
@@ -86,6 +105,22 @@ export const FormProvider: React.FC<FormProviderProps> = ({
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // Refs are updated synchronously: two changes/submits in one event still see
+  // the latest values, and async results never overwrite a newer edit or reset.
+  const valuesRef = useRef(values);
+  const revision = useRef(0);
+  const editRevision = useRef(0);
+  const submitRequest = useRef(0);
+  const fieldRequests = useRef(new Map<string, number>());
+  const submitting = useRef(false);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    const requests = fieldRequests.current;
+    const invalidate = () => { revision.current++; };
+    return () => { mounted.current = false; invalidate(); requests.clear(); };
+  }, []);
+
   // Field-level rules registered by Form.Field (read lazily, so they are always current).
   const fieldValidationRef = useRef(new Map<string, () => FormFieldValidation>());
 
@@ -113,28 +148,38 @@ export const FormProvider: React.FC<FormProviderProps> = ({
 
   const validateField = useCallback(
     async (name: string, value: unknown): Promise<string | null> => {
-      const rules = rulesFor(name, values);
+      const snapshot = { ...valuesRef.current, [name]: value };
+      const rules = rulesFor(name, snapshot);
       if (rules.length === 0) return null;
-      const fieldErrors = await validateValue(value, rules, values);
+      const fieldErrors = await validateValue(value, rules, snapshot);
       return fieldErrors.length > 0 ? fieldErrors[0] : null;
     },
-    [rulesFor, values]
+    [rulesFor]
   );
+
+  const validateAndStore = useCallback(async (name: string, value: unknown) => {
+    const request = (fieldRequests.current.get(name) ?? 0) + 1;
+    fieldRequests.current.set(name, request);
+    const epoch = revision.current;
+    const error = await validateField(name, value);
+    if (mounted.current && revision.current === epoch && fieldRequests.current.get(name) === request) {
+      setErrors((prev) => prev[name] === (error || '') ? prev : { ...prev, [name]: error || '' });
+    }
+  }, [validateField]);
 
   const setFieldValue = useCallback(
     (name: string, value: unknown) => {
-      setValues((prev) => ({ ...prev, [name]: value }));
-
-      if (validateOnChange) {
-        validateField(name, value).then((error) => {
-          setErrors((prev) => ({ ...prev, [name]: error || '' }));
-        });
-      }
+      valuesRef.current = { ...valuesRef.current, [name]: value };
+      editRevision.current++;
+      fieldRequests.current.set(name, (fieldRequests.current.get(name) ?? 0) + 1);
+      setValues(valuesRef.current);
+      if (validateOnChange) void validateAndStore(name, value);
     },
-    [validateOnChange, validateField]
+    [validateOnChange, validateAndStore]
   );
 
   const setFieldError = useCallback((name: string, error: string | null) => {
+    fieldRequests.current.set(name, (fieldRequests.current.get(name) ?? 0) + 1);
     setErrors((prev) => ({ ...prev, [name]: error || '' }));
   }, []);
 
@@ -142,20 +187,27 @@ export const FormProvider: React.FC<FormProviderProps> = ({
     setTouched((prev) => ({ ...prev, [name]: isTouched }));
   }, []);
 
-  const getFieldProps = useCallback(
-    (name: string): FormFieldBinding => ({
-      value: values[name] ?? '',
+  const getFieldHandlers = useCallback(
+    (name: string): FieldHandlers => ({
       onChangeText: (value: unknown) => setFieldValue(name, value),
       onBlur: () => {
         setFieldTouched(name, true);
         if (validateOnBlur) {
-          validateField(name, values[name]).then((error) => setFieldError(name, error));
+          void validateAndStore(name, valuesRef.current[name]);
         }
       },
+    }),
+    [setFieldValue, setFieldTouched, validateOnBlur, validateAndStore]
+  );
+
+  const getFieldProps = useCallback(
+    (name: string): FormFieldBinding => ({
+      ...getFieldHandlers(name),
+      value: values[name] ?? '',
       error: touched[name] ? errors[name] || undefined : undefined,
       name,
     }),
-    [values, errors, touched, setFieldValue, setFieldTouched, validateOnBlur, validateField, setFieldError]
+    [values, errors, touched, getFieldHandlers]
   );
 
   const fieldNames = useCallback(
@@ -164,26 +216,32 @@ export const FormProvider: React.FC<FormProviderProps> = ({
   );
 
   const validateForm = useCallback(async (): Promise<Record<string, string>> => {
+    const snapshot = valuesRef.current;
     const allErrors: Record<string, string> = {};
 
     if (validate) {
-      Object.assign(allErrors, await validate(values));
+      Object.assign(allErrors, await validate(snapshot));
     }
 
     for (const fieldName of fieldNames()) {
-      const rules = rulesFor(fieldName, values);
+      const rules = rulesFor(fieldName, snapshot);
       if (rules.length === 0) continue;
-      const fieldErrors = await validateValue(values[fieldName], rules, values);
+      const fieldErrors = await validateValue(snapshot[fieldName], rules, snapshot);
       if (fieldErrors.length > 0) {
         allErrors[fieldName] = fieldErrors[0];
       }
     }
 
     return allErrors;
-  }, [values, validate, fieldNames, rulesFor]);
+  }, [validate, fieldNames, rulesFor]);
 
   const submitForm = useCallback(async () => {
-    if (isSubmitting || disabled) return;
+    if (submitting.current || disabled) return;
+    submitting.current = true;
+    const ticket = ++submitRequest.current;
+    const epoch = ++revision.current;
+    const edits = editRevision.current;
+    const snapshot = valuesRef.current;
 
     setIsSubmitting(true);
 
@@ -194,17 +252,26 @@ export const FormProvider: React.FC<FormProviderProps> = ({
       setTouched(touchedFields);
 
       const formErrors = await validateForm();
+      if (!mounted.current || revision.current !== epoch || editRevision.current !== edits) return;
       setErrors(formErrors);
 
       if (Object.keys(formErrors).length === 0) {
-        await onSubmit?.(values);
+        await onSubmit?.(snapshot);
       }
     } finally {
-      setIsSubmitting(false);
+      if (mounted.current && submitRequest.current === ticket) {
+        submitting.current = false;
+        setIsSubmitting(false);
+      }
     }
-  }, [isSubmitting, disabled, fieldNames, validateForm, onSubmit, values]);
+  }, [disabled, fieldNames, validateForm, onSubmit]);
 
   const resetForm = useCallback(() => {
+    revision.current++;
+    submitRequest.current++;
+    fieldRequests.current.clear();
+    valuesRef.current = initialValues;
+    submitting.current = false;
     setValues(initialValues);
     setErrors({});
     setTouched({});
@@ -213,7 +280,7 @@ export const FormProvider: React.FC<FormProviderProps> = ({
 
   const isValid = useMemo(() => Object.values(errors).every((error) => !error), [errors]);
 
-  const contextValue = useMemo<FormContextValue>(
+  const contextValue = useMemo<InternalFormContext>(
     () => ({
       values,
       errors,
@@ -226,6 +293,7 @@ export const FormProvider: React.FC<FormProviderProps> = ({
       setFieldError,
       setFieldTouched,
       getFieldProps,
+      getFieldHandlers,
       registerFieldValidation,
       submitForm,
       resetForm,
@@ -242,6 +310,7 @@ export const FormProvider: React.FC<FormProviderProps> = ({
       setFieldError,
       setFieldTouched,
       getFieldProps,
+      getFieldHandlers,
       registerFieldValidation,
       submitForm,
       resetForm,

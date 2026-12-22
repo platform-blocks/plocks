@@ -34,6 +34,7 @@ try {
   }
   fs.cpSync(temp, path.join(docsRoot, 'dist/demos'), { recursive: true });
   run('npx', ['tsx', 'scripts/inject-demo-seo-tags.ts'], { cwd: docsRoot });
+  run('npm', ['run', 'check-discovery'], { cwd: docsRoot });
   console.log('Built docs with live demos and source pages in dist/demos.');
 } finally {
   fs.rmSync(temp, { recursive: true, force: true });

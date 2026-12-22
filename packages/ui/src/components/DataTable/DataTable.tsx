@@ -1,3 +1,4 @@
+import { useI18n } from '../../core/i18n/I18nContext';
 import React, { useCallback, useId, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View, type ViewStyle } from 'react-native';
 
@@ -92,15 +93,16 @@ const DEFAULT_VIRTUAL_HEIGHT = 420;
 const COMPACT_TOOLBAR_WIDTH = 700;
 
 function DataTableInner<T>(props: DataTableProps<T>, ref: React.ForwardedRef<View>) {
+  const { t: translateBuiltin } = useI18n();
   const {
     id,
     data,
     columns,
     loading = false,
     error = null,
-    emptyMessage = 'No data available',
+    emptyMessage = translateBuiltin('plocks.no_data_available'),
     searchable = true,
-    searchPlaceholder = 'Search...',
+    searchPlaceholder = translateBuiltin('plocks.search_placeholder'),
     searchValue: controlledSearchValue,
     onSearchChange,
     sortBy = NO_SORT,

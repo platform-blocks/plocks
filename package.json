@@ -1,6 +1,6 @@
 {
   "name": "plocks",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "workspaces": [
     "packages/ui",
     "packages/ui-snack",
@@ -28,10 +28,8 @@
     "charts:test:web": "npm --prefix packages/charts run test:web",
     "charts:lint": "npm --prefix packages/charts run lint",
     "i18n:scan": "tsx scripts/scan-i18n-keys.ts",
-    "inventory:components": "node scripts/audit-component-inventory.mjs",
-    "visual:components": "node scripts/capture-component-visuals.mjs",
     "demos:generate": "npx --yes tsx scripts/generate-demos.ts",
-    "demos:validate": "npx --yes tsx scripts/validate-demos.ts && node --test scripts/__tests__/generated-component-props.test.mjs",
+    "demos:validate": "npx --yes tsx scripts/validate-demos.ts && node --test scripts/__tests__/generated-component-props.test.mjs && npm run docs:data:check",
     "demos:all": "npm run demos:generate && npm run demos:validate",
     "snack:exports": "npx --yes tsx scripts/generate-snack-exports.ts",
     "llms:generate": "npx --yes tsx scripts/generate-llms.ts",
@@ -46,8 +44,7 @@
     "docs:visual:gallery:apps": "npm --prefix apps/docs run build-web-with-demos && npx playwright test --config=playwright.config.ts apps/docs/tests/visual-gallery.spec.ts --workers=2",
     "docs:visual:charts-mobile": "npm --prefix apps/docs run build-web && npx playwright test --config=playwright.config.ts apps/docs/tests/chart-touch-consistency.spec.ts apps/docs/tests/visual-gallery.spec.ts --grep \"chart values on phone touch|charts in phone-sized columns\" --workers=2",
     "docs:visual:update": "npm --prefix apps/docs run build-web && npx playwright test --config=playwright.config.ts --workers=2 --update-snapshots",
-    "examples:test:overlays": "npx playwright test --config=playwright.examples.config.ts",
-    "verify:packages": "npm run ui:exports:check && npm run icons:check -w packages/ui && npm run skills:check && npm run ui:typecheck && npm run ui:lint && npm run ui:test && npm run ui:test:web && npm run typecheck -w packages/charts && npm run charts:lint && npm run charts:test && npm run charts:test:web && npm run packages:typecheck && npm run packages:lint && npm run packages:test && npm run packages:test:web",
+    "verify:packages": "npm run demos:generate && npm run catalog:check && npm run charts:exports:check && npm run ui:exports:check && npm run icons:check -w packages/ui && npm run skills:check && npm run ui:typecheck && npm run ui:lint && npm run ui:test && npm run ui:test:web && npm run typecheck -w packages/charts && npm run charts:lint && npm run charts:test && npm run charts:test:web && npm run packages:typecheck && npm run packages:lint && npm run packages:test && npm run packages:test:web",
     "verify:packages:build": "npm run packages:build",
     "release:check": "npm run verify:packages && npm run verify:packages:build && tsx scripts/publish-release.ts --dry-run --skip-build",
     "release": "npm run verify:packages && npm run verify:packages:build && tsx scripts/publish-release.ts --skip-build",
@@ -59,7 +56,17 @@
     "brand:build": "node brand/build.mjs",
     "ui:exports": "tsx scripts/generate-ui-exports.ts",
     "ui:exports:check": "tsx scripts/generate-ui-exports.ts --check",
-    "docs:typecheck": "npm run typecheck -w apps/docs"
+    "docs:typecheck": "npm run typecheck -w apps/docs",
+    "charts:exports": "node scripts/generate-chart-exports.mjs",
+    "charts:exports:check": "node scripts/generate-chart-exports.mjs --check",
+    "templates:sync": "node scripts/sync-templates.mjs",
+    "templates:check": "node scripts/sync-templates.mjs --check",
+    "catalog:sync": "tsx scripts/sync-catalog.mjs",
+    "catalog:check": "tsx scripts/sync-catalog.mjs --check",
+    "charts:bundles:check": "node scripts/check-chart-bundles.mjs",
+    "docs:data:check": "node scripts/check-docs-data.mjs",
+    "docs:bundles:check": "node scripts/check-docs-bundles.mjs",
+    "theme:test": "node --import tsx --test scripts/__tests__/theme-designer.test.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.58.0",

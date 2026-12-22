@@ -1,9 +1,19 @@
 import React, { useMemo, useState } from 'react';
 import { FlatList, Pressable, ScrollView, View } from 'react-native';
 
-import { a11yProps, factory, getLayoutStyles, Input, Text, useStyleProps, useTheme } from '@plocks/ui';
+import { a11yProps, factory, getLayoutStyles, Input, isWeb, resolveLineHeight, Text, useStyleProps, useTheme } from '@plocks/ui';
 import { CATEGORY_LABELS, DEFAULT_EMOJIS, emojiForTone, nextRecent, recentItems, searchEmojis, TONE_EMOJIS, TONE_LABELS } from './catalog';
 import type { EmojiPickerItem, EmojiPickerProps, EmojiPickerSelection, EmojiSkinTone } from './types';
+
+// An HTML button handles keyboard activation without a separate press handler component.
+const emojiButtonCss = `
+.plocks-emoji-option {
+  appearance: none; display: inline-flex; align-items: center; justify-content: center;
+  box-sizing: border-box; flex: none; padding: 0; margin: 0; border: 0; border-radius: 8px;
+  background: transparent; cursor: pointer; font-size: 26px; font-weight: 400; user-select: none;
+}
+.plocks-emoji-option:active { background: var(--plocks-emoji-pressed); }
+`;
 
 type Row =
   | { key: string; type: 'heading'; title: string }
@@ -46,6 +56,14 @@ export const EmojiPicker = factory<{ props: EmojiPickerProps; ref: View }>((prop
   const currentRecent = recent ?? internalRecent;
   const columns = Math.max(4, Math.min(10, Math.floor((width - 24) / 42)));
   const cellSize = (width - 24) / columns;
+  const buttonStyle = useMemo(() => ({
+    width: cellSize,
+    height: cellSize,
+    fontFamily: theme.fontFamily,
+    lineHeight: `${resolveLineHeight(theme, 26)}px`,
+    color: theme.text.primary,
+    '--plocks-emoji-pressed': theme.backgrounds.pressed,
+  }), [cellSize, theme]);
   const hasSkinTones = useMemo(() => emojis.some(item => item.skins?.some(Boolean)), [emojis]);
   const categories = useMemo(() => {
     const keys = new Set(emojis.map(item => item.category));
@@ -56,9 +74,10 @@ export const EmojiPicker = factory<{ props: EmojiPickerProps; ref: View }>((prop
   }, [emojis]);
   const labels = useMemo(() => ({ ...CATEGORY_LABELS, ...categoryLabels }), [categoryLabels]);
 
+  const searching = query.trim().length > 0;
   const rows = useMemo(() => {
     const result: Row[] = [];
-    const found = query.trim() ? searchEmojis(emojis, query) : null;
+    const found = searching ? searchEmojis(emojis, query) : null;
     if (found) {
       addSection(result, 'results', 'Search results', found, columns);
     } else if (category === 'recent') {
@@ -72,7 +91,7 @@ export const EmojiPicker = factory<{ props: EmojiPickerProps; ref: View }>((prop
       addSection(result, category, labels[category] ?? category, emojis.filter(item => item.category === category), columns);
     }
     return result;
-  }, [emojis, query, category, currentRecent, columns, categories, labels]);
+  }, [emojis, searching, query, category, currentRecent, columns, categories, labels]);
 
   const select = (item: EmojiPickerItem, exactEmoji?: string) => {
     const emoji = exactEmoji ?? emojiForTone(item, tone);
@@ -160,6 +179,7 @@ export const EmojiPicker = factory<{ props: EmojiPickerProps; ref: View }>((prop
           })}
         </ScrollView>
       </View>
+      {isWeb && <style href="plocks-emoji-options" precedence="default">{emojiButtonCss}</style>}
       <FlatList
         data={rows}
         keyExtractor={row => row.key}
@@ -171,15 +191,33 @@ export const EmojiPicker = factory<{ props: EmojiPickerProps; ref: View }>((prop
           <Text c={theme.text.secondary} size={12} fw="bold" py={7}>{row.title}</Text>
         ) : (
           <View style={{ flexDirection: 'row' }}>
-            {row.items.map(item => {
+            {row.items.map((item, column) => {
               const unicode = row.recent ? item.emoji : emojiForTone(item, tone);
+              const key = searching ? column : item.id;
+              const optionTestID = testID ? `${testID}-emoji-${item.id}` : undefined;
+              const onPress = () => select(item, row.recent ? unicode : undefined);
+              if (isWeb) {
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    className="plocks-emoji-option"
+                    style={buttonStyle}
+                    aria-label={item.name}
+                    data-testid={optionTestID}
+                    onClick={onPress}
+                  >
+                    {unicode}
+                  </button>
+                );
+              }
               return (
                 <Pressable
-                  key={item.id}
+                  key={key}
                   accessibilityRole="button"
                   accessibilityLabel={item.name}
-                  testID={testID ? `${testID}-emoji-${item.id}` : undefined}
-                  onPress={() => select(item, row.recent ? unicode : undefined)}
+                  testID={optionTestID}
+                  onPress={onPress}
                   style={({ pressed }) => ({ width: cellSize, height: cellSize, alignItems: 'center', justifyContent: 'center', borderRadius: 8, backgroundColor: pressed ? theme.backgrounds.pressed : 'transparent' })}
                 >
                   <Text size={26}>{unicode}</Text>

@@ -1,6 +1,6 @@
 {
   "name": "@plocks/ui",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "A comprehensive React Native UI component library — 100+ accessible, themeable, cross-platform components for iOS, Android, and Web",
   "type": "module",
   "main": "lib/esm/index.js",
@@ -741,6 +741,18 @@
       },
       "require": null,
       "default": "./lib/esm/components/Masonry/index.js"
+    },
+    "./Mentions": {
+      "react-native": {
+        "types": "./lib/esm/components/Mentions/index.d.ts",
+        "default": "./lib/esm/components/Mentions/index.js"
+      },
+      "import": {
+        "types": "./lib/esm/components/Mentions/index.d.ts",
+        "default": "./lib/esm/components/Mentions/index.js"
+      },
+      "require": null,
+      "default": "./lib/esm/components/Mentions/index.js"
     },
     "./Menu": {
       "react-native": {

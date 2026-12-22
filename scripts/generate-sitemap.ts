@@ -1,7 +1,9 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CHART_DOCS } from '../apps/docs/config/charts';
+import { EXTENSIONS, extensionPath } from '../apps/docs/config/extensions';
+import { publicPath } from '../apps/docs/config/publicPaths';
+import { SITE_URL as BASE_URL } from '../apps/docs/config/urls';
 import { EXAMPLE_APPS } from '../apps/docs/config/exampleApps';
 import { componentRoute } from '../apps/docs/utils/componentRoute';
 
@@ -13,7 +15,7 @@ const publicDir = path.join(docsDir, 'public');
 const generatedDir = path.join(docsDir, 'data', 'generated');
 const outputPath = path.join(publicDir, 'sitemap.xml');
 
-const BASE_URL = 'https://plocks.dev';
+
 
 interface SitemapUrl {
   loc: string;
@@ -70,15 +72,20 @@ async function generateSitemap(): Promise<void> {
     { path: '/charts', priority: 0.9 },
     { path: '/hooks', priority: 0.9 },
     { path: '/accessibility', priority: 0.8 },
+    { path: '/theming', priority: 0.8 },
     { path: '/localization', priority: 0.8 },
     { path: '/contribute', priority: 0.7 },
     { path: '/llms', priority: 0.6 },
     { path: '/faq', priority: 0.6 },
   ];
 
+  for (const extension of EXTENSIONS.filter(entry => entry.official)) {
+    mainSections.push({ path: extensionPath(extension.name), priority: 0.8 });
+  }
+
   mainSections.forEach(section => {
     urls.push({
-      loc: `${BASE_URL}${section.path}`,
+      loc: `${BASE_URL}${publicPath(section.path)}`,
       changefreq: 'weekly',
       priority: section.priority,
     });
@@ -106,25 +113,13 @@ async function generateSitemap(): Promise<void> {
   );
 
   const componentNames = Object.keys(componentsMeta).sort();
-  componentNames.filter(name => componentsMeta[name]?.packageName !== '@plocks/charts').forEach(name => {
+  componentNames.forEach(name => {
     urls.push({
       loc: `${BASE_URL}${componentRoute(name)}`,
       changefreq: 'monthly',
       priority: 0.8,
     });
   });
-
-  // Charts (sourced from the docs app chart registry).
-  CHART_DOCS.map((chart) => chart.slug)
-    .sort()
-    .forEach((slug) => {
-      urls.push({
-        loc: `${BASE_URL}/charts/${slug}`,
-        changefreq: 'monthly',
-        priority: 0.8,
-      });
-    });
-
 
   // Load hooks from meta
   const hooksMeta = await readJSON<Record<string, any>>(

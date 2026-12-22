@@ -1,3 +1,4 @@
+import { useI18n } from '@plocks/ui';
 import React, { useCallback, useMemo, useRef } from 'react';
 import { Text, View } from 'react-native';
 import type { TextStyle, ViewStyle } from 'react-native';
@@ -52,6 +53,7 @@ const MERIDIEM_ITEMS = [
  */
 export const TimePicker = factory<{ props: TimePickerProps; ref: View }>(
   function TimePicker(props, ref) {
+  const { t: translateBuiltin } = useI18n();
     const {
       value,
       defaultValue,
@@ -178,9 +180,9 @@ export const TimePicker = factory<{ props: TimePickerProps; ref: View }>(
       >
         <View style={styles.row}>
           <View style={styles.column}>
-            {renderCaption('Hour')}
+            {renderCaption(translateBuiltin('plocks.hour'))}
             <Wheel
-              label="Hour"
+              label={translateBuiltin('plocks.hour')}
               items={hourItems}
               value={is12h ? ((current.hours + 11) % 12) + 1 : current.hours}
               onChange={setHourDisplay}
@@ -191,9 +193,9 @@ export const TimePicker = factory<{ props: TimePickerProps; ref: View }>(
           </View>
 
           <View style={styles.column}>
-            {renderCaption('Minute')}
+            {renderCaption(translateBuiltin('plocks.minute'))}
             <Wheel
-              label="Minute"
+              label={translateBuiltin('plocks.minute')}
               items={minuteItems}
               value={current.minutes}
               onChange={(minutes) => commit({ minutes })}
@@ -206,9 +208,9 @@ export const TimePicker = factory<{ props: TimePickerProps; ref: View }>(
 
           {withSeconds && (
             <View style={styles.column}>
-              {renderCaption('Second')}
+              {renderCaption(translateBuiltin('plocks.second'))}
               <Wheel
-                label="Second"
+                label={translateBuiltin('plocks.second')}
                 items={secondItems}
                 value={current.seconds ?? 0}
                 onChange={(seconds) => commit({ seconds })}
@@ -222,9 +224,9 @@ export const TimePicker = factory<{ props: TimePickerProps; ref: View }>(
 
           {is12h && (
             <View style={styles.column}>
-              {renderCaption('Period')}
+              {renderCaption(translateBuiltin('plocks.period'))}
               <Wheel
-                label="Period"
+                label={translateBuiltin('plocks.period')}
                 items={MERIDIEM_ITEMS}
                 value={current.hours < 12 ? 'am' : 'pm'}
                 onChange={(period) => setMeridiem(period === 'pm')}

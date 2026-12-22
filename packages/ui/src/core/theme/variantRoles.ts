@@ -1,5 +1,5 @@
 import type { PlocksTheme } from './types';
-import { adjustHexColor, withAlpha, readableTextOn, composite, pickReadable, relativeLuminance, contrastRatio } from './colorUtils';
+import { adjustHexColor, withAlpha, readableTextOn, composite, pickReadable, relativeLuminance, contrastRatio, normalizeHex } from './colorUtils';
 import { literalBackgrounds, literalText, themeColorForFirstPaint, themeVariantFillForFirstPaint } from './cssVariableTheme';
 
 /**
@@ -206,8 +206,24 @@ export const resolveGradientStops = (
     const pal = (theme.colors[color as keyof typeof theme.colors] as string[] | undefined) ?? theme.colors.primary;
     const base = pal[5] ?? pal[Math.floor(pal.length / 2)] ?? pal[0];
     const deep = pal[7] ?? pal[pal.length - 1] ?? base;
-    return [base, deep];
+    return [gradientBackground(base), gradientBackground(deep)];
   }
   // Custom color: deepen the same hue slightly for a cohesive, subtle gradient.
-  return [color, adjustHexColor(color, -28)];
+  return [gradientBackground(color), gradientBackground(adjustHexColor(color, -28))];
 };
+
+/** Keep hex gradient stops dark enough for normal-size white text. RGB
+ * interpolation between these stops cannot exceed their maximum luminance.
+ * Preserve other platform/CSS color formats that this utility cannot parse. */
+function gradientBackground(color: string): string {
+  if (!normalizeHex(color)) return color;
+  if (contrastRatio('#FFFFFF', color) >= 4.6) return color;
+  let low = 0;
+  let high = 1;
+  for (let step = 0; step < 16; step++) {
+    const amount = (low + high) / 2;
+    if (contrastRatio('#FFFFFF', composite('#000000', color, amount)) >= 4.6) high = amount;
+    else low = amount;
+  }
+  return composite('#000000', color, high);
+}

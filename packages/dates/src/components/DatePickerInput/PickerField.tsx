@@ -1,3 +1,4 @@
+import { useI18n } from '@plocks/ui';
 import React, { useCallback, useImperativeHandle, useRef } from 'react';
 import { Keyboard, View } from 'react-native';
 import type { StyleProp, ViewProps, ViewStyle } from 'react-native';
@@ -81,6 +82,7 @@ export interface PickerFieldProps extends PickerFieldBaseProps {
  * anchored `useFloating` dialog (popover, desktop web).
  */
 export function PickerField(props: PickerFieldProps) {
+  const { t: translateBuiltin } = useI18n();
   const {
     displayValue,
     hasValue,
@@ -113,7 +115,7 @@ export function PickerField(props: PickerFieldProps) {
     placeholder,
     placeholderTextColor,
     clearable = false,
-    clearButtonLabel = 'Clear',
+    clearButtonLabel = translateBuiltin('plocks.clear'),
     onClear,
     startSection,
     endSection,

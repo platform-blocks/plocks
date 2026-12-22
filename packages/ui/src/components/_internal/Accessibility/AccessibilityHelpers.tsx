@@ -1,3 +1,4 @@
+import { useI18n } from '../../../core/i18n/I18nContext';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
@@ -228,6 +229,7 @@ export interface ErrorBoundaryFallbackProps {
  * "Try again" button.
  */
 export const ErrorBoundaryFallback: React.FC<ErrorBoundaryFallbackProps> = ({ error, resetError }) => {
+  const { t: translateBuiltin } = useI18n();
   const theme = useTheme();
   const { announce } = useAnnouncer();
 
@@ -270,14 +272,14 @@ export const ErrorBoundaryFallback: React.FC<ErrorBoundaryFallbackProps> = ({ er
       <Icon name="alert-circle" size={48} color={theme.colors.error[5]} decorative />
 
       <View style={themed.messages}>
-        <Text style={themed.title}>Something went wrong</Text>
+        <Text style={themed.title}>{translateBuiltin('plocks.something_went_wrong')}</Text>
         <Text style={themed.message}>{error.message || 'An unexpected error occurred'}</Text>
       </View>
 
       <Pressable
         onPress={resetError}
         style={({ pressed }) => [themed.button, { opacity: pressed ? 0.8 : 1 }]}
-        {...a11yProps({ role: 'button', label: 'Try again', hint: 'Press to retry the failed operation' })}
+        {...a11yProps({ role: 'button', label: translateBuiltin('plocks.try_again'), hint: 'Press to retry the failed operation' })}
       >
         <Text style={themed.buttonText}>Try Again</Text>
       </Pressable>

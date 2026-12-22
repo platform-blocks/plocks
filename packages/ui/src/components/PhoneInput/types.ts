@@ -49,12 +49,20 @@ export interface PhoneChangeMeta {
   e164: string;
   /** Whether every digit the mask expects has been entered. */
   isComplete: boolean;
+  /** Extension digits when the extension field is enabled. */
+  extension?: string;
 }
 
 export interface PhoneInputProps
   extends Omit<TextFieldBaseProps, 'value' | 'defaultValue' | 'onChangeText'> {
   /** Id of the TextInput; label/error ids derive from it. Generated when omitted. */
   id?: string;
+  /** Show a separate extension field. Extensions are excluded from E.164. */
+  withExtension?: boolean;
+  extension?: string;
+  defaultExtension?: string;
+  onExtensionChange?: (extension: string) => void;
+  extensionLabel?: string;
   /** Phone number value (digits only). Omit for an uncontrolled field. */
   value?: string;
   /** Initial value while uncontrolled. */

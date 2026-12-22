@@ -2,6 +2,8 @@
 
 A themeable QR code component for React Native and React Native Web. It includes its own QR encoder. Install with `@plocks/ui` and `react-native-svg`.
 
+[Read the @plocks/qrcode documentation](https://plocks.dev/extensions/qrcode)
+
 ```sh
 npm install @plocks/ui @plocks/qrcode react-native-svg
 ```

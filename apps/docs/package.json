@@ -1,6 +1,6 @@
 {
   "name": "@plocks/docs",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "main": "index.ts",
   "scripts": {
     "start": "expo start",
@@ -20,9 +20,10 @@
     "build-web": "npm run generate-seo && expo export --platform web --max-workers 2 && npm run postbuild",
     "build-web-with-demos": "node scripts/build-with-demos.mjs",
     "postbuild": "npm run finalize-web",
-    "finalize-web": "npx tsx scripts/inject-seo-tags.ts",
+    "finalize-web": "npx tsx scripts/inject-seo-tags.ts && node ../../scripts/check-docs-bundles.mjs",
     "preview-build": "npm run build-web && npx serve dist",
     "test-prerender": "npm run build-web && npm run check-prerender",
+    "check-discovery": "python3 scripts/check-discovery.py",
     "check-prerender": "npx tsx scripts/check-prerender.ts",
     "serve-dist": "npx serve dist",
     "typecheck": "tsc -p tsconfig.check.json --noEmit && tsc -p tests/tsconfig.json --noEmit"

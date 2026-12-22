@@ -1,3 +1,4 @@
+import { useI18n } from '../../core/i18n/I18nContext';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Image, Pressable, Text, View, StyleSheet, type TextStyle, type ViewStyle } from 'react-native';
 import { a11yProps, type A11yProps } from '../../core/accessibility/a11yProps';
@@ -201,6 +202,7 @@ const STATUS_ICON: Record<NonNullable<FileInputFile['status']>, { name: string; 
  */
 export const FileInput = factory<{ props: FileInputProps; ref: View }>(
   (props, ref) => {
+  const { t: translateBuiltin } = useI18n();
     const { styleProps, otherProps: propsAfterSpacing } = extractStyleProps(props);
     const { layoutProps, otherProps: propsAfterLayout } = extractLayoutProps(propsAfterSpacing);
     const { disclaimerProps: disclaimerData, otherProps } = extractDisclaimerProps(propsAfterLayout);
@@ -385,9 +387,9 @@ export const FileInput = factory<{ props: FileInputProps; ref: View }>(
 
     const actionText =
       variant === 'dropzone'
-        ? 'Browse files'
-        : (placeholder ?? (variant === 'compact' ? 'Upload' : `Choose ${multiple ? 'Files' : 'File'}`));
-    const dropPrompt = placeholder ?? (enableDragDrop ? 'Drag and drop files here' : 'Select files');
+        ? translateBuiltin('plocks.browse_files')
+        : (placeholder ?? (variant === 'compact' ? translateBuiltin('plocks.upload') : translateBuiltin(multiple ? 'plocks.choose_files' : 'plocks.choose_file')));
+    const dropPrompt = placeholder ?? (enableDragDrop ? translateBuiltin('plocks.drag_and_drop_files_here') : translateBuiltin('plocks.select_files'));
 
     /** Button semantics for the picker trigger, named by the field label plus the action. */
     const triggerA11y = (field: FieldRenderProps): A11yProps => {
@@ -454,7 +456,7 @@ export const FileInput = factory<{ props: FileInputProps; ref: View }>(
             <Text style={styles.dropZoneText}>
               {isDragOver ? 'Drop files here' : dropPrompt}
             </Text>
-            {enableDragDrop ? <Text style={styles.dropZoneSubtext}>or</Text> : null}
+            {enableDragDrop ? <Text style={styles.dropZoneSubtext}>{translateBuiltin('plocks.or')}</Text> : null}
             <View style={styles.browseChip}>
               <Text id={buttonTextId} style={styles.browseText}>
                 {actionText}

@@ -71,15 +71,15 @@ const SKILL_COMPONENTS: Record<string, string[]> = {
   'plocks-forms': [
     'Form', 'ControlField', 'Input', 'TextArea', 'NumberInput', 'Select', 'AutoComplete',
     'Checkbox', 'Radio', 'Switch', 'SegmentedControl', 'Slider', 'PinInput', 'PhoneInput',
-    'ColorInput', 'FileInput', 'DatePickerInput', 'TimePickerInput', 'Search',
+    'ColorInput', 'FileInput', 'DatePickerInput', 'TimePickerInput', 'MaskedDateInput', 'WeekPickerInput', 'QuarterPickerInput', 'Mentions', 'Search',
   ],
   'plocks-feedback-overlays': [
     'Toast', 'Dialog', 'Popover', 'Menu', 'Tooltip', 'ContextMenu', 'Alert',
-    'Overlay', 'LoadingOverlay', 'Loader', 'Progress', 'Ring', 'Skeleton',
+    'Overlay', 'LoadingOverlay', 'Loader', 'Progress', 'Ring', 'Skeleton', 'EmojiPickerPopover',
   ],
   'plocks-data-display': [
     'DataTable', 'Table', 'DataList', 'Tree', 'Timeline', 'Accordion', 'Collapse', 'Spoiler',
-    'ListGroup', 'Badge', 'Chip', 'Avatar', 'Indicator', 'Rating', 'QRCode', 'Markdown',
+    'ListGroup', 'Badge', 'Chip', 'Avatar', 'Indicator', 'Rating', 'QRCode', 'Markdown', 'JsonViewer', 'Diff',
   ],
   'plocks-navigation': [
     'Tabs', 'Breadcrumbs', 'Pagination', 'Stepper', 'TableOfContents', 'Spotlight',
@@ -487,14 +487,6 @@ function main() {
       '   Clone https://github.com/platform-blocks/skills next to this repo, or set\n' +
       '   PLOCKS_SKILLS_DIR to its path.';
 
-    // `verify:packages` runs this on every release. A contributor who has not
-    // cloned the (separate) skills repo should not be blocked from building the
-    // library, so a missing checkout is a skip, not a failure. Being stale when
-    // the checkout *is* present still fails.
-    if (check) {
-      console.warn(`⚠️  ${hint}\n   Skipping the skills check.`);
-      return;
-    }
     console.error(`❌ ${hint}`);
     process.exit(1);
   }
@@ -511,6 +503,7 @@ function main() {
 
   for (const [skill, components] of Object.entries(SKILL_COMPONENTS)) {
     if (!existsSync(join(skillsDir, skill))) {
+      if (check) throw new Error(`Required skill "${skill}" is missing from ${skillsDir}`);
       console.warn(`⚠️  skill "${skill}" is not in the skills repo — skipping`);
       continue;
     }

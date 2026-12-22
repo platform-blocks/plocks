@@ -1,3 +1,4 @@
+import { useI18n } from '../../../core/i18n/I18nContext';
 import React from 'react';
 import { View } from 'react-native';
 import { useDialog } from '../DialogContext';
@@ -41,6 +42,7 @@ function toDialogOptions({ width, height, ...rest }: UseSimpleDialogOptions) {
  * colours the confirm button as an error, `variant` opens it as a bottom sheet.
  */
 export function useSimpleDialog() {
+  const { t } = useI18n();
   const { openDialog, closeDialog, closeAllDialogs } = useDialog();
 
   const modal = (content: React.ReactNode, options: UseSimpleDialogOptions = {}) => {
@@ -84,8 +86,8 @@ export function useSimpleDialog() {
     const {
       onConfirm,
       onCancel,
-      confirmText = 'Confirm',
-      cancelText = 'Cancel',
+      confirmText = t('plocks.confirm'),
+      cancelText = t('plocks.cancel'),
       destructive = false,
       variant = 'modal',
       ...dialogOptions
@@ -95,7 +97,7 @@ export function useSimpleDialog() {
     let dialogId = '';
     dialogId = openDialog({
       variant,
-      title: 'Confirm',
+      title: t('plocks.confirm'),
       content: (
         <View style={{ gap: 16 }}>
           <Text>{message}</Text>

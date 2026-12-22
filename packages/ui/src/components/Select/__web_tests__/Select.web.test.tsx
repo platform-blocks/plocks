@@ -88,6 +88,19 @@ describe('Select (react-native-web DOM)', () => {
     expect(screen.queryByRole('listbox')).toBeNull();
   });
 
+  it('rerenders only the two custom options whose keyboard highlight changes', async () => {
+    const renderOption = jest.fn((option: (typeof options)[number]) => <span>{option.label}</span>);
+    render(<Select label="Sport" options={options} renderOption={renderOption} />);
+    const combobox = screen.getByRole('combobox', { name: 'Sport' });
+    key(combobox, 'ArrowDown');
+    await flush();
+    renderOption.mockClear();
+
+    key(combobox, 'ArrowDown');
+    expect(renderOption.mock.calls.map(([option]) => option.label).sort()).toEqual(['Soccer', 'Tennis']);
+    expect(combobox.getAttribute('aria-activedescendant')).toBe(screen.getByRole('option', { name: 'Tennis' }).id);
+  });
+
   it('marks the selected option with aria-selected and starts on it when reopened', async () => {
     render(<Select label="Sport" options={options} defaultValue="football" />);
     const combobox = screen.getByRole('combobox', { name: 'Sport' });

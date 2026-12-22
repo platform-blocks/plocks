@@ -6,6 +6,7 @@ import type { NewDemo } from '../utils/demosLoader';
 export interface DemoRendererProps {
   demo: NewDemo & { code?: string };
   preview: React.ReactNode;
+  highlightCode?: boolean;
 }
 
 /**
@@ -13,7 +14,7 @@ export interface DemoRendererProps {
  * inside a single bordered container. There is no preview/code toggle — the
  * code for a demo is always visible.
  */
-export const DemoRenderer: React.FC<DemoRendererProps> = ({ demo, preview }) => {
+export const DemoRenderer: React.FC<DemoRendererProps> = ({ demo, preview, highlightCode = true }) => {
   const {
     code,
     files,
@@ -66,6 +67,7 @@ export const DemoRenderer: React.FC<DemoRendererProps> = ({ demo, preview }) => 
         // the card's, so it reads as one flush section rather than a nested box.
         <Card.Section >
           <CodeBlock
+            highlight={highlightCode}
             showCopyButton={codeCopy !== false}
             showLineNumbers={codeLineNumbers === true}
             highlightLines={highlightLines as any}

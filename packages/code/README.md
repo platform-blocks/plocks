@@ -13,7 +13,7 @@
 
 Code blocks with syntax highlighting, and Markdown rendering, for plocks. Part of [plocks](https://plocks.dev/): it builds on `@plocks/ui` and reads the same theme.
 
-Contains `CodeBlock` and `Markdown`.
+Contains `CodeBlock`, `Markdown`, `JsonViewer` and `Diff`. Use `JsonViewer` to inspect or copy nested JSON. Pass two strings as `previousValue` and `currentValue` to `Diff`. It supports unified and split layouts, inline word or character highlighting, and collapsible context.
 
 ## Installation
 
@@ -31,7 +31,7 @@ import { CodeBlock } from '@plocks/code';
 <CodeBlock language="tsx">{`const hello = 'world';`}</CodeBlock>
 ```
 
-See [plocks.dev](https://plocks.dev/) for every component, prop and example.
+See the [@plocks/code documentation](https://plocks.dev/extensions/code) for installation, examples, and API reference.
 
 ## License
 

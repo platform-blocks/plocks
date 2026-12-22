@@ -1,3 +1,4 @@
+import { useI18n } from '@plocks/ui';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View, type DimensionValue } from 'react-native';
 
@@ -40,12 +41,12 @@ const MAX_DISABLED_RUN = 366;
 /** Months each prev/next press moves the view by, per level. */
 const LEVEL_STEP: Record<CalendarLevel, number> = { month: 1, year: 12, decade: 120 };
 const NAV_LABELS: Record<CalendarLevel, { previous: string; next: string }> = {
-  month: { previous: 'Previous month', next: 'Next month' },
-  year: { previous: 'Previous year', next: 'Next year' },
-  decade: { previous: 'Previous decade', next: 'Next decade' },
+  month: { previous: 'plocks.previous_month', next: 'plocks.next_month' },
+  year: { previous: 'plocks.previous_year', next: 'plocks.next_year' },
+  decade: { previous: 'plocks.previous_decade', next: 'plocks.next_decade' },
 };
 /** What the header button does at each level (it is disabled at `decade`). */
-const LEVEL_HINTS: Partial<Record<CalendarLevel, string>> = { month: 'Show months', year: 'Show years' };
+const LEVEL_HINTS: Partial<Record<CalendarLevel, string>> = { month: 'plocks.show_months', year: 'plocks.show_years' };
 
 const px = (value: number | 'auto'): number => (typeof value === 'number' ? value : 0);
 
@@ -75,6 +76,7 @@ const getCalendarStyles = createThemedStyles((theme: PlocksTheme) => {
 });
 
 export const Calendar = factory<{ props: CalendarProps; ref: View }>((incomingProps, ref) => {
+  const { t: translateBuiltin } = useI18n();
   const { disclaimerProps: disclaimerData, otherProps: props } = extractDisclaimerProps(incomingProps);
   const {
     level,
@@ -369,7 +371,8 @@ export const Calendar = factory<{ props: CalendarProps; ref: View }>((incomingPr
   const disclaimerNode = renderDisclaimer();
   const headerText = getHeaderText();
   const navLabels = NAV_LABELS[currentLevel] ?? NAV_LABELS.month;
-  const levelHint = LEVEL_HINTS[currentLevel];
+  const hintKey = LEVEL_HINTS[currentLevel];
+  const levelHint = hintKey ? translateBuiltin(hintKey) : undefined;
   const headerDisabled = isStatic || currentLevel === 'decade';
   // Native has no select element (`NativeSelect` is null there): keep the button.
   const LevelSelect = NativeSelect;
@@ -383,7 +386,7 @@ export const Calendar = factory<{ props: CalendarProps; ref: View }>((incomingPr
           <Pressable
             onPress={() => shiftView(-1)}
             disabled={isStatic}
-            {...a11yProps({ role: 'button', label: navLabels.previous, disabled: isStatic })}
+            {...a11yProps({ role: 'button', label: translateBuiltin(navLabels.previous), disabled: isStatic })}
             style={({ pressed }) => [styles.navButton, pressed && !isStatic && styles.pressed, isStatic && styles.dimmed]}
           >
             <Icon name="chevron-left" size={iconSize} color={theme.text.secondary} />
@@ -393,7 +396,7 @@ export const Calendar = factory<{ props: CalendarProps; ref: View }>((incomingPr
             <View style={styles.levelSelects}>
               {currentLevel === 'month' ? (
                 <LevelSelect
-                  label="Month"
+                  label={translateBuiltin('plocks.month')}
                   value={currentDate.getMonth()}
                   options={getMonthOptions(currentDate.getFullYear(), monthNames, minDate, maxDate)}
                   onChange={(month) => jumpTo(currentDate.getFullYear(), month)}
@@ -402,7 +405,7 @@ export const Calendar = factory<{ props: CalendarProps; ref: View }>((incomingPr
                 />
               ) : null}
               <LevelSelect
-                label="Year"
+                label={translateBuiltin('plocks.year')}
                 value={currentDate.getFullYear()}
                 options={getYearOptions(currentDate.getFullYear(), yearsSelectRange, minDate, maxDate)}
                 onChange={(year) => jumpTo(year, currentDate.getMonth())}
@@ -434,7 +437,7 @@ export const Calendar = factory<{ props: CalendarProps; ref: View }>((incomingPr
           <Pressable
             onPress={() => shiftView(1)}
             disabled={isStatic}
-            {...a11yProps({ role: 'button', label: navLabels.next, disabled: isStatic })}
+            {...a11yProps({ role: 'button', label: translateBuiltin(navLabels.next), disabled: isStatic })}
             style={({ pressed }) => [styles.navButton, pressed && !isStatic && styles.pressed, isStatic && styles.dimmed]}
           >
             <Icon name="chevron-right" size={iconSize} color={theme.text.secondary} />

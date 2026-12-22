@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
 import { pauseChartClock } from './chart-clock';
+import { loadChartPreview } from './chart-preview';
 
 const chartCases: readonly { chart: string; target: string; demo?: string }[] = [
   { chart: 'BubbleChart', target: 'bubble' },
@@ -81,8 +82,10 @@ for (const scheme of ['light', 'dark'] as const) {
       for (const { chart, target, demo = 'basic' } of chartCases) {
         test(`${chart}.${demo} keeps selected values visible after release`, async ({ page }, testInfo) => {
           await page.goto(`/charts/${chart}`, { waitUntil: 'networkidle' });
-          const preview = page.getByTestId(`demo-preview-${chart}.${demo}`).first();
-          await expect(preview).toBeVisible();
+          const preview = await loadChartPreview(page, `${chart}.${demo}`);
+          // Approach the fully rendered chart from the page header, as on an
+          // initial visit. Scrolling a short loading row frames it differently.
+          await page.locator('main h1').first().scrollIntoViewIfNeeded();
           await preview.scrollIntoViewIfNeeded();
           await page.waitForTimeout(900);
 
@@ -185,8 +188,7 @@ for (const scheme of ['light', 'dark'] as const) {
       for (const chart of ['NetworkChart', 'SankeyChart']) {
         test(`${chart} links expose their values on touch`, async ({ page }) => {
           await page.goto(`/charts/${chart}`, { waitUntil: 'networkidle' });
-          const preview = page.getByTestId(`demo-preview-${chart}.basic`).first();
-          await preview.scrollIntoViewIfNeeded();
+          const preview = await loadChartPreview(page, `${chart}.basic`);
           await page.waitForTimeout(900);
           await tapGeometryPoint(page, preview.locator(`[data-testid^="${chart === 'NetworkChart' ? 'network' : 'sankey'}-link-"]`).first());
           const tooltip = page.getByTestId('chart-active-tooltip');

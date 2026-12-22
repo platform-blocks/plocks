@@ -1,3 +1,4 @@
+import { useI18n } from '../../core/i18n/I18nContext';
 import React, { useCallback, useRef, useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
 import { ClearButton } from '../../core/components/ClearButton';
@@ -31,6 +32,7 @@ export const TextArea = factory<{
   ref: TextInput;
 }>(
   (props, ref) => {
+  const { t: translateBuiltin } = useI18n();
     // `h` sizes the text box, not the root, so it is taken off before the style props.
     const { h, ...propsWithoutH } = props;
     const { styleProps, otherProps: propsAfterSpacing } = extractStyleProps(propsWithoutH);
@@ -245,7 +247,7 @@ export const TextArea = factory<{
                   <ClearButton
                     onPress={handleClear}
                     size={size}
-                    accessibilityLabel={clearButtonLabel ?? 'Clear'}
+                    accessibilityLabel={clearButtonLabel ?? translateBuiltin('plocks.clear')}
                     style={styles.clearButton}
                   />
                 ) : null}

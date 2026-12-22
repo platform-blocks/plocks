@@ -125,6 +125,13 @@ describe('buildMatrix integration', () => {
 });
 
 describe('mask scoring heuristics', () => {
+  it('preserves all eight mask penalties and the selected ticket mask', () => {
+    const ticket = 'https://plocks.dev/ticket/' + 'abcd1234'.repeat(22) + '0';
+    const { mask, maskScores } = buildMatrix(encode(ticket, 'M'), true);
+    expect(maskScores).toEqual([2937, 3247, 1513, 2310, 2341, 2085, 2019, 2165]);
+    expect(mask).toBe(2);
+  });
+
   const createSyntheticEnc = (codewords: number[]): EncodedQR => ({
     version: 1,
     size: VERSION_INFO[1].size,

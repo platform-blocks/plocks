@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { ScrollView, View, type BlurEvent, type FocusEvent, type ViewStyle } from 'react-native';
+import { FlatList, View, type BlurEvent, type FocusEvent, type ViewStyle } from 'react-native';
 
 import { a11yProps } from '../../core/accessibility/a11yProps';
 import { factory } from '../../core/factory/factory';
@@ -19,6 +19,7 @@ import { resolveOptionalModule } from '../../utils/optionalModule';
 import { Collapse } from '../Collapse/Collapse';
 import { Text } from '../Text/Text';
 
+import { TreeFallbackList } from './TreeFallbackList';
 import { TreeRow, type TreeRowColors } from './TreeRow';
 import {
   flushPersistedExpansion,
@@ -67,8 +68,6 @@ type FlashListLike = React.ComponentType<FlashListLikeProps>;
 const resolveFlashList = () =>
   resolveOptionalModule<FlashListLike>('@shopify/flash-list', {
     accessor: (mod: { FlashList?: FlashListLike } | null) => mod?.FlashList,
-    devWarning:
-      '@shopify/flash-list is not installed; <Tree virtualized> renders every row inside a ScrollView instead.',
   });
 
 const keyExtractor = (row: TreeRowMeta) => row.node.id;
@@ -541,24 +540,44 @@ const TreeBase = factory<{ props: TreeProps; ref: View }>((props, ref) => {
     setContainerFocused(false);
   };
 
-  // Keep the focused row on screen.
-  useEffect(() => {
-    if (!keyboardEnabled || !hasDOM || !focusedId) return;
-    document.getElementById(rowDomId(focusedId))?.scrollIntoView?.({ block: 'nearest' });
-  }, [focusedId, keyboardEnabled, rowDomId]);
+  const fallbackList = useRef<FlatList<TreeRowMeta>>(null);
+  const pendingReveal = useRef<string | null>(null);
 
-  // Bring the active row on screen once it is actually rendered. The guard on
-  // `rowIndexById` is what makes this wait for `expandToActive` to open the
-  // branches above it — scrolling to a row still inside a collapsed branch
-  // finds nothing, and the effect would not fire again.
+  // A virtual row may still be outside the mounted window. Seek by index,
+  // then align its DOM element once the window reaches it.
+  const reveal = useLatestCallback((id: string) => {
+    pendingReveal.current = null;
+    if (!hasDOM) return;
+    const element = document.getElementById(rowDomId(id));
+    if (element) {
+      element.scrollIntoView?.({ block: 'nearest' });
+      return;
+    }
+    const index = rowIndexById.get(id);
+    if (index !== undefined && fallbackList.current) {
+      pendingReveal.current = id;
+      fallbackList.current.scrollToIndex({ index, animated: false, viewPosition: 0.5 });
+    }
+  });
+  const retryReveal = useCallback(() => {
+    if (pendingReveal.current) reveal(pendingReveal.current);
+  }, [reveal]);
+  useEffect(() => {
+    if (keyboardEnabled && focusedId) reveal(focusedId);
+    return () => { pendingReveal.current = null; };
+  }, [focusedId, keyboardEnabled, reveal]);
+
+  // Expansion may need a commit before the active row enters the row index.
   const scrolledToActive = useRef<string | null>(null);
   useEffect(() => {
-    if (!hasDOM || !scrollActiveIntoView || !activeId) return;
-    if (scrolledToActive.current === activeId) return;
-    if (!rowIndexById.has(activeId)) return;
+    if (!hasDOM || !scrollActiveIntoView || !activeId) {
+      scrolledToActive.current = null;
+      return;
+    }
+    if (scrolledToActive.current === activeId || !rowIndexById.has(activeId)) return;
     scrolledToActive.current = activeId;
-    document.getElementById(rowDomId(activeId))?.scrollIntoView?.({ block: 'nearest' });
-  }, [activeId, rowDomId, rowIndexById, scrollActiveIntoView]);
+    reveal(activeId);
+  }, [activeId, reveal, rowIndexById, scrollActiveIntoView]);
 
   /* ------------------------------------------------------------------ render */
 
@@ -676,6 +695,9 @@ const TreeBase = factory<{ props: TreeProps; ref: View }>((props, ref) => {
     [checkedSet, containerFocused, focusedId, selectedSet]
   );
 
+  const FlashListComponent = virtualized && rows.length ? resolveFlashList() : null;
+  const [mountedFocusedId, setMountedFocusedId] = useState<string | null>(null);
+  const activeDescendant = virtualized && !FlashListComponent ? mountedFocusedId : focusedId;
   const empty = rows.length === 0;
   const interactive = keyboardEnabled && !empty;
 
@@ -686,7 +708,7 @@ const TreeBase = factory<{ props: TreeProps; ref: View }>((props, ref) => {
       role: isWeb ? 'tree' : undefined,
       label: accessibilityLabel,
       id: isWeb ? domId : undefined,
-      activeDescendant: interactive && focusedId ? rowDomId(focusedId) : undefined,
+      activeDescendant: interactive && activeDescendant && activeDescendant === focusedId ? rowDomId(activeDescendant) : undefined,
     }),
     // Web-only and tree-specific; react-native-web forwards any `aria-*`.
     ...(isWeb && effectiveSelectionMode === 'multiple' ? { 'aria-multiselectable': true } : null),
@@ -712,7 +734,6 @@ const TreeBase = factory<{ props: TreeProps; ref: View }>((props, ref) => {
   }
 
   if (virtualized) {
-    const FlashListComponent = resolveFlashList();
     return (
       // A virtualized list positions every row absolutely, so it contributes no
       // content width of its own. Under a parent that sizes its children to
@@ -732,7 +753,15 @@ const TreeBase = factory<{ props: TreeProps; ref: View }>((props, ref) => {
               showsVerticalScrollIndicator={isWeb}
             />
           ) : (
-            <ScrollView>{rows.map(renderRow)}</ScrollView>
+            <TreeFallbackList
+              ref={fallbackList}
+              rows={rows}
+              renderRow={renderRow}
+              rowHeight={metrics.rowHeight}
+              onWindowChange={retryReveal}
+              focusedId={focusedId}
+              onFocusedMount={setMountedFocusedId}
+            />
           )}
         </View>
       </View>

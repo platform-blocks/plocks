@@ -380,6 +380,9 @@ export const literalBackgrounds = (theme: PlocksTheme): PlocksTheme['backgrounds
 export const literalSurfaces = (theme: PlocksTheme): SurfaceScale | undefined =>
   theme.literalColors?.surfaces ?? theme.surfaces;
 
+// Index only the theme's own shades. Arbitrary user-supplied colors never accumulate.
+const paletteReferences = new WeakMap<PlocksTheme['colors'], Map<string, string>>();
+
 /** Return a scheme-aware CSS color when a rendered color comes from a theme palette. */
 export const themeColorForFirstPaint = (theme: PlocksTheme, value: string | undefined): string | undefined => {
   if (Platform.OS !== 'web' || !theme.literalColors || !value || value === 'transparent') return value;
@@ -389,13 +392,21 @@ export const themeColorForFirstPaint = (theme: PlocksTheme, value: string | unde
   // leaving the browser's black button border visible. Keep translucent colors
   // as rgba() so they survive its style normalization.
   if (rgba) return value;
-  for (const [palette, shades] of Object.entries(theme.colors ?? {})) {
-    const index = shades.findIndex((shade) => shade.toLowerCase() === value.toLowerCase());
-    if (index >= 0) {
-      return `var(--plocks-palette-${palette}-${index}, ${shades[index]})`;
+  if (!theme.colors) return value;
+  let references = paletteReferences.get(theme.colors);
+  if (!references) {
+    references = new Map();
+    for (const [palette, shades] of Object.entries(theme.colors)) {
+      if (!Array.isArray(shades)) continue;
+      for (const [index, shade] of shades.entries()) {
+        if (typeof shade !== 'string') continue;
+        const key = shade.toLowerCase();
+        if (!references.has(key)) references.set(key, reference(`--plocks-palette-${palette}-${index}`, shade));
+      }
     }
+    paletteReferences.set(theme.colors, references);
   }
-  return value;
+  return references.get(value.toLowerCase()) ?? value;
 };
 
 /** Resolve a translucent palette tint through the active CSS color scheme. */

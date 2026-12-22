@@ -14,9 +14,11 @@
 
 Data visualization components for React Native and React Native Web. Part of the [plocks](https://plocks.dev/) ecosystem.
 
+[Read the @plocks/charts documentation](https://plocks.dev/extensions/charts)
+
 ## Features
 
-- **24 chart types** — Bar, Line, Area, Pie, Scatter, Radar, Heatmap, Candlestick, Funnel, Donut, Sparkline, and more
+- **29 chart types** — Bar, Line, Area, Pie, Scatter, Radar, Heatmap, Candlestick, Funnel, Donut, Sparkline, and more
 - **Responsive by default** — a chart fills the box it is placed in and redraws when that box changes
 - **Animated** — Smooth transitions powered by `react-native-reanimated`
 - **Interactive** — Built-in tooltips, popovers, pan & zoom, and streaming data support
@@ -122,7 +124,7 @@ dashboard column on a large screen:
   release so values can be read without keeping a finger over the chart.
 
 Run `npm run docs:visual:charts-mobile` from the repository root to check
-all 24 chart types at 320 px and 390 px in light and dark mode. The suite
+all 29 chart types at 320 px and 390 px in light and dark mode. The suite
 compares every public demo at 320 px, the first demo of each chart at 390 px,
 and a selected-value state for each chart at both widths. Touch checks also
 verify that tooltips stay near their chart and dismiss after eight seconds.
@@ -240,8 +242,8 @@ export function Dashboard() {
 
 Full documentation, interactive examples, and API reference are available at [plocks.dev](https://plocks.dev).
 
-- [Getting started](https://plocks.dev/getting-started)
-- [Charts](https://plocks.dev/charts)
+- [Getting started](https://plocks.dev/getting-started/)
+- [Charts](https://plocks.dev/charts/)
 - [llms.txt](https://plocks.dev/llms.txt) — Full API reference for LLMs and AI assistants
 
 ## Contributing
@@ -251,3 +253,35 @@ See the [contributing guide](https://github.com/platform-blocks/plocks/blob/main
 ## License
 
 [MIT](https://github.com/platform-blocks/plocks/blob/main/LICENSE) © [Josh Stovall](https://github.com/joshstovall)
+
+
+### Focused imports and bundle checks
+
+Import a single chart with `import { LineChart } from '@plocks/charts/LineChart'`.
+Every chart and `ChartBrush` has an ESM subpath with matching native and TypeScript
+exports. Root imports remain supported. The build preserves modules so a
+subpath does not load the other chart implementations. CI checks the reachable
+module graph and gzip budgets for Sparkline, Line, and Bar charts after build.
+
+### Exploring data without a pointer
+
+Every chart includes a **View data** control. It exposes original data, including
+points omitted from visual sampling. Previous/next controls work with keyboard,
+touch, and screen readers; on web, Arrow keys, Home and End navigate rows, a live
+region announces the selection, and a semantic table exposes the selected row.
+Native selections use accessibility announcements. Large data is normalized
+only when the explorer opens, and only one row is rendered at a time.
+
+```tsx
+<LineChart series={series} accessibility={{
+  summary: 'Revenue rose throughout the quarter.',
+  labels: { show: 'View values', hide: 'Hide values' },
+  onSelect: (row, index) => selectRecord(index),
+}} />
+```
+
+For custom data shapes, supply `accessibility.rows` as `{ label, values }[]`.
+Use `accessibility={false}` when your screen supplies its own accessible data
+view. `ChartAccessibility` is also exported separately. Its selection callback
+receives normalized data; existing chart pointer callbacks keep their original
+chart-specific signatures.

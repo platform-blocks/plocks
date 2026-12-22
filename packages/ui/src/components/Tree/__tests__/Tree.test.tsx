@@ -7,6 +7,7 @@ import { StyleSheet, Text } from 'react-native';
 import { render, fireEvent } from '@testing-library/react-native';
 
 import { Tree } from '../Tree';
+import { resetOptionalModuleCache, resolveOptionalModule } from '../../../utils/optionalModule';
 import { Collapse } from '../../Collapse/Collapse';
 import { ancestorIds, filterTree, findNodeByHref, idRange, toggleCheckedIds } from '../treeUtils';
 import type { TreeNode } from '../types';
@@ -97,6 +98,21 @@ const basicTree: TreeNode[] = [
 const rowStyle = (element: any) => StyleSheet.flatten(element.props.style) as Record<string, any>;
 
 describe('Tree component', () => {
+  it('mounts a window of rows when virtualized without FlashList', () => {
+    resetOptionalModuleCache();
+    resolveOptionalModule('@shopify/flash-list', { loader: () => null });
+    try {
+      const data = Array.from({ length: 150 }, (_, index) => ({
+        id: String(index), label: `Item ${index}`,
+      }));
+      const tree = render(<Tree data={data} virtualized h={320} />);
+      expect(tree.getByText('Item 0')).toBeTruthy();
+      expect(tree.queryByText('Item 149')).toBeNull();
+    } finally {
+      resetOptionalModuleCache();
+    }
+  });
+
   it('expands and collapses branches with the disclosure control', () => {
     const { queryByText, getByLabelText } = render(<Tree data={basicTree} />);
 

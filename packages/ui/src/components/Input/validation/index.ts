@@ -44,8 +44,13 @@ export const validateValue = async (
 
       case 'custom':
         if (rule.validator) {
-          const result = await rule.validator(value, formValues);
-          isValid = result;
+          try {
+            isValid = await rule.validator(value, formValues);
+          } catch {
+            // A failed remote check must not silently accept the value or create
+            // an unhandled rejection in validate-on-change/blur.
+            isValid = false;
+          }
         }
         break;
 

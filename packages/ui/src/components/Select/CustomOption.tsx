@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable } from 'react-native';
 
-import type { ListNavigationOptionProps } from '../../core/accessibility/useListNavigation';
+import { a11yProps } from '../../core/accessibility/a11yProps';
 import { webProps, webStyle } from '../../core/platform';
 import { useTheme } from '../../core/theme/ThemeProvider';
 
@@ -10,8 +10,7 @@ import type { SelectOption } from './Select.types';
 export interface CustomOptionProps<T> {
   option: SelectOption<T>;
   index: number;
-  /** `role="option"`, id and state from the list navigation. */
-  optionProps: ListNavigationOptionProps;
+  id: string;
   selected: boolean;
   /** Keyboard / pointer highlight. */
   active: boolean;
@@ -35,10 +34,10 @@ const preventDefault = (event: { preventDefault(): void }) => event.preventDefau
  *
  * `active` is the keyboard / pointer highlight, for callers that restyle it.
  */
-export function CustomOption<T>({
+function CustomOptionRow<T>({
   option,
   index,
-  optionProps,
+  id,
   selected,
   active,
   virtualFocus,
@@ -53,8 +52,7 @@ export function CustomOption<T>({
 
   return (
     <Pressable
-      {...optionProps}
-      aria-selected={selected}
+      {...a11yProps({ role: 'option', id, selected, disabled })}
       aria-label={option.label}
       onPress={disabled ? undefined : () => onSelect(index)}
       disabled={disabled}
@@ -78,5 +76,7 @@ export function CustomOption<T>({
     </Pressable>
   );
 }
+
+export const CustomOption = React.memo(CustomOptionRow) as typeof CustomOptionRow;
 
 export default CustomOption;

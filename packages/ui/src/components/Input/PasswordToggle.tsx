@@ -1,3 +1,4 @@
+import { useI18n } from '../../core/i18n/I18nContext';
 import React from 'react';
 import { Pressable } from 'react-native';
 import { a11yProps } from '../../core/accessibility/a11yProps';
@@ -35,9 +36,10 @@ export function PasswordToggle({
   size = 'md',
   disabled = false,
   focusable = false,
-  showLabel = 'Show password',
-  hideLabel = 'Hide password',
+  showLabel,
+  hideLabel,
 }: PasswordToggleProps) {
+  const { t } = useI18n();
   const theme = useTheme();
   const iconSize = Math.round(getControlSize(theme, size).iconSize * 1.2);
   const box = Math.max(24, iconSize + 4);
@@ -46,7 +48,7 @@ export function PasswordToggle({
     <Pressable
       onPress={onToggle}
       disabled={disabled}
-      {...a11yProps({ role: 'button', label: visible ? hideLabel : showLabel, disabled })}
+      {...a11yProps({ role: 'button', label: visible ? hideLabel ?? t('plocks.hide_password') : showLabel ?? t('plocks.show_password'), disabled })}
       {...webProps({ tabIndex: focusable ? 0 : -1 })}
       // react-native-web deprecates `focusable` (tabIndex above covers it); native keeps it.
       focusable={isWeb ? undefined : focusable}

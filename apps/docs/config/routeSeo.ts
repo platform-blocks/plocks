@@ -2,6 +2,8 @@ import componentsMeta from '../data/generated/components-meta.json';
 import hooksMeta from '../data/generated/hooks-meta.json';
 import { CHART_DOCS } from './charts';
 import { GITHUB_REPO, TWITTER_PROFILE, NPM_PACKAGE, DISCORD_INVITE, SITE_URL } from './urls';
+import { publicPath } from './publicPaths';
+import { EXTENSIONS, extensionPath } from './extensions';
 import { FAQ_ITEMS } from './faq';
 import { componentMatchesPackage, componentRoute } from '../utils/componentRoute';
 import { CATALOG_COUNTS } from './catalogCounts';
@@ -26,6 +28,7 @@ const STATIC_ROUTES: Record<string, RouteMeta> = {
     title: HOME_TITLE,
     description: DEFAULT_DESCRIPTION,
   },
+  '/theming': { title: 'Theme designer', description: 'Build a custom plocks theme, preview light and dark modes, check text contrast, and export typed theme tokens.' },
   '/getting-started': {
     title: 'Getting Started',
     description:
@@ -318,27 +321,6 @@ export function resolveRouteMeta(rawPathname: string): RouteMeta {
   return { ...meta, description: clampDescription(meta.description) };
 }
 
-/**
- * Minimum useful description length. Below this a snippet reads as a stub in
- * search results and carries almost no query surface.
- */
-const MIN_DESCRIPTION = 70;
-
-/**
- * Append boilerplate context to descriptions too short to stand alone.
- *
- * Some authored summaries are a single short clause ("Flow diagram showing
- * volume between nodes."). Rather than invent copy, we suffix the same true,
- * generic sentence already used when a doc has no description at all.
- */
-function withMinimumContext(description: string, fallback: string): string {
-  const text = description.trim();
-  if (!text) return fallback;
-  if (text.length >= MIN_DESCRIPTION) return text;
-  const separator = /[.!?]$/.test(text) ? ' ' : '. ';
-  return `${text}${separator}${fallback}`;
-}
-
 function resolveRouteMetaUnclamped(rawPathname: string): RouteMeta {
   const pathname = stripTrailingSlash(rawPathname || '/');
 
@@ -352,28 +334,31 @@ function resolveRouteMetaUnclamped(rawPathname: string): RouteMeta {
     const [section, slug] = segments;
     const decoded = decodeURIComponent(slug);
 
-    if (section === 'charts') {
-      const meta = chartsIndex[decoded];
-      const label = meta?.title || decoded;
+    if (section === 'extensions') {
+      const entry = EXTENSIONS.find(item => item.official && extensionPath(item.name) === pathname);
+      if (entry) return { title: `${entry.name} for React Native and Expo`, description: stripMarkdown(entry.description) };
+    }
+
+    if (section === 'charts' && chartsIndex[decoded]) {
+      const chart = chartsIndex[decoded];
       return {
-        title: label,
-        description: withMinimumContext(
-          meta?.summary ? stripMarkdown(leadParagraph(meta.summary)) : '',
-          `${label} — a cross-platform chart for React Native and Web from plocks Charts.`
-        ),
+        title: `React Native ${chart.title}`,
+        description: chart.summary || `Render ${chart.title} with @plocks/charts. Explore examples and props.`,
       };
     }
 
     if (section === 'components' || componentMatchesPackage(decoded, section)) {
       const meta = componentsIndex[decoded];
       const label = meta?.title || meta?.name || decoded;
-      const fallback = `A themeable, accessible, cross-platform React Native component from plocks.`;
+      const titles: Record<string, string> = {
+        DataTable: 'React Native DataTable with sorting and pagination',
+        DatePickerInput: 'React Native date picker input with a calendar',
+        DatePicker: 'React Native date picker',
+      };
       return {
-        title: `${label} Component`,
-        description: withMinimumContext(
-          meta?.description ? stripMarkdown(leadParagraph(meta.description)) : '',
-          `${label} — ${fallback.charAt(0).toLowerCase()}${fallback.slice(1)}`
-        ),
+        title: titles[decoded] ?? `React Native ${label}`,
+        description: stripMarkdown(leadParagraph(meta?.description ?? ''))
+          || `Use ${label} from ${meta?.packageName ?? '@plocks/ui'}. Explore examples and props.`,
       };
     }
 
@@ -382,10 +367,8 @@ function resolveRouteMetaUnclamped(rawPathname: string): RouteMeta {
       const label = meta?.title || meta?.name || decoded;
       return {
         title: `${label} Hook`,
-        description: withMinimumContext(
-          meta?.description ? stripMarkdown(leadParagraph(meta.description)) : '',
-          `${label} — a React hook for building cross-platform apps with plocks.`
-        ),
+        description: stripMarkdown(leadParagraph(meta?.description ?? ''))
+          || `Use ${label} in a React Native app. Explore its signature and examples.`,
       };
     }
 
@@ -413,7 +396,7 @@ export function canonicalUrl(rawPathname: string): string {
     ? componentRoute(segments[1])
     : undefined;
   const target = CANONICAL_ALIASES[pathname] ?? componentAlias ?? pathname;
-  return target === '/' ? `${SITE_URL}/` : `${SITE_URL}${target}`;
+  return SITE_URL + publicPath(target);
 }
 
 /** Full <title> string including the site name. */
@@ -439,7 +422,7 @@ function breadcrumbItems(pathname: string): Array<Record<string, unknown>> {
   if (segments.length === 2 && componentMatchesPackage(segments[1], segments[0])) {
     const isChart = segments[0] === 'charts';
     const catalog = isChart ? '/charts' : '/components';
-    items.push({ '@type': 'ListItem', position: 2, name: isChart ? 'Charts' : 'Components', item: `${SITE_URL}${catalog}` });
+    items.push({ '@type': 'ListItem', position: 2, name: isChart ? 'Charts' : 'Components', item: canonicalUrl(catalog) });
     items.push({ '@type': 'ListItem', position: 3, name: segmentLabel(pathname), item: `${SITE_URL}${pathname}` });
     return items;
   }
@@ -450,7 +433,7 @@ function breadcrumbItems(pathname: string): Array<Record<string, unknown>> {
       '@type': 'ListItem',
       position: i + 2,
       name: segmentLabel(acc),
-      item: `${SITE_URL}${acc}`,
+      item: canonicalUrl(acc),
     });
   });
   return items;

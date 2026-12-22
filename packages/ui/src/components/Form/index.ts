@@ -1,3 +1,6 @@
+import type React from 'react';
+import type { View } from 'react-native';
+import type { FormProps, FormValues } from './types';
 import { withStatics } from '../../core/factory/factory';
 import { FormBase } from './FormBase';
 import { FormError } from './FormError';
@@ -6,13 +9,18 @@ import { FormInput } from './FormInput';
 import { FormLabel } from './FormLabel';
 import { FormSubmit } from './FormSubmit';
 
-export const Form = withStatics(FormBase, {
+const CompoundForm = withStatics(FormBase, {
   Field: FormField,
   Input: FormInput,
   Label: FormLabel,
   Error: FormError,
   Submit: FormSubmit,
 });
+
+/** Values are inferred from initialValues; hooks can opt into the same shape. */
+export const Form = CompoundForm as unknown as {
+  <T extends FormValues = FormValues>(props: FormProps<T> & React.RefAttributes<View>): React.ReactElement | null;
+} & Pick<typeof CompoundForm, 'Field' | 'Input' | 'Label' | 'Error' | 'Submit'>;
 
 export { FormField, FormInput, FormLabel, FormError, FormSubmit };
 

@@ -45,6 +45,7 @@ export function useSplitter({
   sizes: controlled,
   onSizeChange,
   onCollapseChange,
+  handles,
   redistribute = 'nearest',
 }: UseSplitterOptions): UseSplitterReturn {
   const [containerSize, setContainerSize] = useState(0);
@@ -87,7 +88,7 @@ export function useSplitter({
     onCollapseChange?.(index, false);
   };
   const resize = (index: number, delta: number) => {
-    if (!containerSize || sizes[index] == null || sizes[index + 1] == null || delta === 0) return;
+    if (handles?.[index]?.disabled || !containerSize || sizes[index] == null || sizes[index + 1] == null || delta === 0) return;
     if (typeof redistribute === 'function') {
       setSizes(redistribute(sizes, index, delta));
       return;

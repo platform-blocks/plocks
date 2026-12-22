@@ -50,6 +50,8 @@ function Handle({
   resetOnDoubleClick,
   defaultSizes,
   paneId,
+  disabled = false,
+  label,
 }: {
   index: number;
   orientation: 'horizontal' | 'vertical';
@@ -65,11 +67,14 @@ function Handle({
   resetOnDoubleClick?: boolean;
   defaultSizes: SplitterPaneSize[];
   paneId: string;
+  disabled?: boolean;
+  label?: string;
 }) {
   const start = useRef(0);
   const { isRTL } = useDirection();
   const horizontal = orientation === 'horizontal';
   const drag = useDragGesture({
+    enabled: !disabled,
     axis: horizontal ? 'x' : 'y',
     cursor: horizontal ? 'col-resize' : 'row-resize',
     onStart: () => {
@@ -102,8 +107,9 @@ function Handle({
       onLayout={drag.onLayout}
       {...drag.panHandlers}
       {...webProps({
-        tabIndex: 0,
+        tabIndex: disabled ? -1 : 0,
         onKeyDown: (event) => {
+          if (disabled) return;
           const direction = horizontal
             ? event.key === 'ArrowRight'
               ? 1
@@ -129,7 +135,7 @@ function Handle({
           else return;
           event.preventDefault();
         },
-        onClick: resetOnDoubleClick
+        onClick: !disabled && resetOnDoubleClick
           ? (event) => {
               if ((event.nativeEvent as { detail?: number } | undefined)?.detail === 2)
                 splitter.setSizes(defaultSizes);
@@ -137,7 +143,9 @@ function Handle({
           : undefined,
       })}
       role="separator"
-      accessibilityActions={[
+      accessibilityLabel={label}
+      aria-disabled={disabled}
+      accessibilityActions={disabled ? [] : [
         { name: 'increment', label: 'Increase first pane' },
         { name: 'decrement', label: 'Decrease first pane' },
       ]}
@@ -164,7 +172,7 @@ function Handle({
           ? { width: Math.max(12, lineSize), height: '100%' }
           : { height: Math.max(12, lineSize), width: '100%' },
         drag.surfaceStyle,
-        webStyle({ cursor: horizontal ? 'col-resize' : 'row-resize' }),
+        webStyle({ cursor: disabled ? 'default' : horizontal ? 'col-resize' : 'row-resize' }),
       ]}
     >
       <View
@@ -203,6 +211,7 @@ const Root = factory<{ props: SplitterProps; ref: View }>(
         onSizeChange,
         onCollapseChange,
         redistribute,
+        handles,
         onResizeStart,
         onResizeEnd,
         step = 1,
@@ -224,6 +233,7 @@ const Root = factory<{ props: SplitterProps; ref: View }>(
         React.isValidElement(child) && child.type === SplitterPane,
     );
     const splitter = useSplitter({
+      handles,
       panels: panes.map((pane) => pane.props),
       orientation,
       sizes,
@@ -265,6 +275,7 @@ const Root = factory<{ props: SplitterProps; ref: View }>(
             <React.Fragment key={pane.key ?? i}>
               {i > 0 && (
                 <Handle
+                  {...handles?.[i - 1]}
                   index={i - 1}
                   orientation={orientation}
                   splitter={splitter}

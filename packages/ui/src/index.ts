@@ -34,7 +34,8 @@ export {
 } from './core/theme/cssVariableTheme';
 export type { ThemeColorVariablesCssOptions, ShellChromeColors, ShellChromeToken } from './core/theme/cssVariableTheme';
 export { useColorScheme } from './core/theme/useColorScheme';
-export { I18nProvider, useI18n } from './core/i18n';
+export { I18nProvider, useI18n, DEFAULT_COMPONENT_MESSAGES, createPseudoLocale } from './core/i18n';
+export type { ComponentMessageKey, ComponentMessages } from './core/i18n';
 export { OverlayProvider, useOverlayApi, useOverlays } from './core/providers/OverlayProvider';
 export { OverlayRenderer } from './core/providers/OverlayRenderer';
 export type { OverlayRendererProps } from './core/providers/OverlayRenderer';
@@ -216,6 +217,8 @@ export {
   useMediaQuery,
   useHover,
   useLongPress,
+  useDeviceLocale,
+  useActiveElement,
   useModifierKeys,
   getModifierKeys,
   useScrollSpy,
@@ -240,6 +243,7 @@ export type { UseLongPressEvent, UseLongPressHandlers, UseLongPressOptions } fro
 export { KeyboardAwareLayout } from './components/KeyboardAwareLayout';
 export { OverflowList } from './components/OverflowList';
 export { Scroller, useScroller } from './components/Scroller';
+export { Mentions, type MentionRange, type MentionOption, type MentionsValue, type MentionsProps } from './components/Mentions';
 export { Splitter, SplitterPane, useSplitter } from './components/Splitter';
 export { Flex } from './components/Flex';
 export { Grid, GridItem } from './components/Grid';

@@ -31,7 +31,7 @@ import { AudioPlayer } from '@plocks/media';
 <AudioPlayer source={{ uri: 'https://example.com/track.mp3' }} />
 ```
 
-See [plocks.dev](https://plocks.dev/) for every component, prop and example.
+See the [@plocks/media documentation](https://plocks.dev/extensions/media) for installation, examples, and API reference.
 
 ## License
 

@@ -1,3 +1,5 @@
+export { Diff, type DiffProps } from './components/Diff';
+export { JsonViewer, type JsonViewerProps, type JsonValue } from './components/JsonViewer';
 export { Markdown } from './components/Markdown';
 export { CodeBlock } from './components/CodeBlock';
 export type { CodeBlockProps } from './components/CodeBlock';

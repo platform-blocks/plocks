@@ -1,3 +1,4 @@
+import { useI18n } from '../../core/i18n/I18nContext';
 import React, { useMemo } from 'react';
 import { Pressable, View, type TextStyle, type ViewStyle } from 'react-native';
 
@@ -40,6 +41,7 @@ const CONTENT_STYLE: ViewStyle = {
  * it a button; `onRemove` adds a remove button named "Remove <label>".
  */
 export const Badge = factory<{ props: BadgeProps; ref: View }>((props, ref) => {
+  const { t: translateBuiltin } = useI18n();
   const {
     children,
     size = 'md',
@@ -124,7 +126,7 @@ export const Badge = factory<{ props: BadgeProps; ref: View }>((props, ref) => {
       color={roles.text}
       onPress={onRemove}
       disabled={disabled}
-      label={removeButtonLabel ?? (labelText ? `Remove ${labelText}` : 'Remove')}
+      label={removeButtonLabel ?? (labelText ? `Remove ${labelText}` : translateBuiltin('plocks.remove'))}
       testID={testID ? `${testID}-remove` : undefined}
     />
   ) : null;

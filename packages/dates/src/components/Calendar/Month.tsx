@@ -375,7 +375,9 @@ export const Month = factory<{ props: MonthProps; ref: View }>((props, ref) => {
 
               return (
                 <Day
-                  key={key}
+                  // The stock cells are fixed slots in a seven-column grid. Keep
+                  // caller-supplied children and props scoped to their date.
+                  key={getDayProps ? key : dayIndex}
                   ref={itemProps.ref}
                   date={date}
                   locale={locale}
@@ -393,10 +395,10 @@ export const Month = factory<{ props: MonthProps; ref: View }>((props, ref) => {
                   disabled={isDisabled}
                   onPress={interactive ? () => handleDayPress(date) : undefined}
                   size={size}
-                  onHoverIn={(event) => {
-                    if (canPreview) onDayHover?.(date);
+                  onHoverIn={canPreview ? (event) => {
+                    onDayHover?.(date);
                     customHoverIn?.(event);
-                  }}
+                  } : customHoverIn}
                   onFocus={(event) => {
                     itemProps.onFocus();
                     // Keyboard users get the same range preview as pointer users.

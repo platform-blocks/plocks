@@ -1,6 +1,5 @@
 import { router } from 'expo-router';
-import { Linking } from 'react-native';
-import { Card, Chip, Column, Flex, Text, Title } from '@plocks/ui';
+import { Card, Chip, Column, Flex, Link, Text, Title } from '@plocks/ui';
 
 import { DocsPage } from '../../components/DocsPage';
 import { DocsPageHeader } from '../../components/DocsPageHeader';
@@ -9,6 +8,7 @@ import {
   EXTENSIONS,
   EXTENSIONS_SUBTITLE,
   EXTENSIONS_TITLE,
+  extensionPath,
   type ExtensionEntry,
 } from '../../config/extensions';
 import { useBrowserTitle, formatPageTitle } from 'hooks/useBrowserTitle';
@@ -21,16 +21,15 @@ function PackageCards({ entries }: { entries: ExtensionEntry[] }) {
           key={extension.name}
           variant="elevated"
           p="lg"
-          onPress={() => extension.official
-            ? router.push(`/components?package=${encodeURIComponent(extension.name)}`)
-            : Linking.openURL(extension.npmUrl)}
-          accessibilityLabel={`Explore ${extension.name}`}
           style={{ flexBasis: 380, flexGrow: 1 }}
         >
           <Flex direction="column" gap="md" style={{ flex: 1 }}>
             <Column gap="sm">
               <Flex direction="row" align="center" gap="sm" wrap="wrap">
-                <Text variant="h4" fw="semibold">{extension.name}</Text>
+                <Link
+                  href={extension.official ? extensionPath(extension.name) : extension.npmUrl}
+                  onNavigate={extension.official ? () => router.push(extensionPath(extension.name)) : undefined}
+                >{extension.name}</Link>
                 <Chip size="sm" variant="light" color={extension.official ? 'primary' : 'gray'}>
                   {extension.official ? 'official' : 'community'}
                 </Chip>

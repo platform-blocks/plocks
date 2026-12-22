@@ -1,3 +1,4 @@
+import { useI18n } from '../../../core/i18n/I18nContext';
 import React from 'react';
 import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 
@@ -38,6 +39,7 @@ export function DataTableSkeleton<T>({
   hoverHighlight,
   enhanced,
 }: DataTableSkeletonProps<T>) {
+  const { t: translateBuiltin } = useI18n();
   const block = (style: ViewStyle, fill: string) => <View style={[styles.skeletonBlock, style, { backgroundColor: fill }]} />;
 
   if (!enhanced) {
@@ -45,8 +47,7 @@ export function DataTableSkeleton<T>({
       <TableTr>
         <TableTd style={styles.center}>
           <Text variant="p" c="muted">
-            Loading…
-          </Text>
+            {translateBuiltin('plocks.loading')}</Text>
         </TableTd>
       </TableTr>
     );
@@ -88,6 +89,7 @@ export interface DataTableEmptyRowProps {
 
 /** The body shown when there are no rows to display. */
 export function DataTableEmptyRow({ colors, emptyMessage, enhanced }: DataTableEmptyRowProps) {
+  const { t: translateBuiltin } = useI18n();
   if (!enhanced) {
     return (
       <TableTr>
@@ -111,7 +113,7 @@ export function DataTableEmptyRow({ colors, emptyMessage, enhanced }: DataTableE
             No Data Available
           </Text>
           <Text variant="p" c="muted" style={[styles.centerText, styles.emptyMessage]}>
-            {emptyMessage || 'There are no items to display. Try adjusting your filters or add some data.'}
+            {emptyMessage || translateBuiltin('plocks.there_are_no_items_to_display_try_adjusting_your_filters_or_add_some_data')}
           </Text>
         </View>
       </TableTd>
@@ -121,6 +123,7 @@ export function DataTableEmptyRow({ colors, emptyMessage, enhanced }: DataTableE
 
 /** The error panel that replaces the table body while `error` is set. */
 export function DataTableError({ message }: { message: string }) {
+  const { t: translateBuiltin } = useI18n();
   const theme = useTheme();
   return (
     <View
@@ -137,8 +140,7 @@ export function DataTableError({ message }: { message: string }) {
     >
       <Icon name="error" size={32} color={theme.colors.error[5]} decorative style={styles.errorIcon} />
       <Text variant="h6" c={theme.colors.error[7]} style={styles.errorTitle}>
-        Error Loading Data
-      </Text>
+        {translateBuiltin('plocks.error_loading_data')}</Text>
       <Text variant="p" c="muted" style={styles.centerText}>
         {message}
       </Text>

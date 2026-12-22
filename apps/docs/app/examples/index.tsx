@@ -1,6 +1,6 @@
-import { router } from 'expo-router';
-import { Linking } from 'react-native';
-import { hasDOM, Button, Card, Chip, Column, Flex, IconButton, Link, Popover, Text, Title } from '@plocks/ui';
+import { useRouter } from 'expo-router';
+import { Linking, Platform } from 'react-native';
+import { Button, Card, Chip, Column, Flex, IconButton, Link, Popover, Text, Title } from '@plocks/ui';
 import { QRCode } from '@plocks/qrcode';
 
 import { DocsPage } from '../../components/DocsPage';
@@ -15,11 +15,7 @@ import { useBrowserTitle, formatPageTitle } from 'hooks/useBrowserTitle';
 export default function ExamplesScreen() {
   useBrowserTitle(formatPageTitle(EXAMPLES_TITLE));
   const demosBundled = process.env.EXPO_PUBLIC_DEMOS_BUNDLED === 'true';
-  const openDemoPage = (slug: string) => {
-    const origin = hasDOM ? window.location.origin : SITE_URL;
-    const pathname = `/demos/${encodeURIComponent(slug)}/`;
-    Linking.openURL(`${origin}${pathname}`);
-  };
+  const router = useRouter();
 
   return (
     <DocsPage>
@@ -33,7 +29,9 @@ export default function ExamplesScreen() {
             const snackUrl = EXAMPLE_APPS_REPO_PUBLISHED
               ? buildAppSnackUrl(example.slug)
               : null;
-            const demoUrl = `${SITE_URL}/demos/${encodeURIComponent(example.slug)}/`;
+            const demoPath = `/demos/${encodeURIComponent(example.slug)}/`;
+            const demoUrl = SITE_URL + demoPath;
+            const demoHref = Platform.OS === 'web' ? demoPath : demoUrl;
             return (
               <Card
                 key={example.slug}
@@ -47,12 +45,12 @@ export default function ExamplesScreen() {
                     <Text c="secondary">{example.description}</Text>
                   </Column>
                   <Flex direction="row" gap="sm" wrap="wrap">
-                    <Button
-                      title="Live demo"
-                      size="sm"
-                      disabled={!demosBundled}
-                      onPress={() => openDemoPage(example.slug)}
-                    />
+                    {demosBundled && (
+                      <>
+                        <Link href={demoHref} target="_blank">Open {example.title} demo</Link>
+                        <Link href={`${demoHref}source.html`} target="_blank">View {example.title} source</Link>
+                      </>
+                    )}
                     {demosBundled && (
                       <Popover position="bottom-start" w={228}>
                         <Popover.Target>
@@ -130,12 +128,9 @@ export default function ExamplesScreen() {
                   </Flex>
                 </Column>
                 <Flex direction="row" gap="sm" wrap="wrap">
-                  <Button
-                    title="Open fullscreen"
-                    variant="light"
-                    size="sm"
-                    onPress={() => router.push(`/examples/${example.slug}`)}
-                  />
+                  <Link href={`/examples/${example.slug}`} onNavigate={() => router.push(`/examples/${example.slug}`)}>
+                    Open {example.title}
+                  </Link>
                   <IconButton
                     icon={<GithubIcon />}
                     variant="ghost"

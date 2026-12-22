@@ -42,6 +42,17 @@ describe('Calendar (react-native-web DOM)', () => {
     expect(within(grid).getAllByRole('gridcell')).toHaveLength(42);
   });
 
+  it('updates the existing grid slots when paging a standard month', () => {
+    const onChange = jest.fn();
+    renderMarch({ onChange });
+    const firstCell = screen.getAllByRole('gridcell')[0];
+    fireEvent.click(screen.getByRole('button', { name: 'Next month' }));
+    expect(screen.getAllByRole('gridcell')[0]).toBe(firstCell);
+    const nextDay = cell('Wednesday, April 1, 2026');
+    fireEvent.click(nextDay);
+    expect(onChange).toHaveBeenCalledWith(new Date(2026, 3, 1));
+  });
+
   it('marks the selected day with aria-selected and today with aria-current="date"', () => {
     const today = new Date();
     render(<Calendar value={today} />);

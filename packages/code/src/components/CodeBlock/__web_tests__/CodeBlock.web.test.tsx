@@ -27,6 +27,15 @@ describe('CodeBlock (react-native-web DOM)', () => {
     warn.mockRestore();
   });
 
+  it('renders unhighlighted web source as one selectable text node', () => {
+    const source = 'function read() {\n  return 1;\n}';
+    const { container } = render(<CodeBlock highlight={false} showCopyButton={false} showLineNumbers={false}>{source}</CodeBlock>);
+    const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+    const chunks: string[] = [];
+    while (walker.nextNode()) chunks.push(walker.currentNode.textContent ?? '');
+    expect(chunks).toContain(source);
+  });
+
   it('names the copy button, copies on click, and confirms with "Copied"', async () => {
     const onCopy = jest.fn();
     render(<CodeBlock onCopy={onCopy}>{'const answer = 42;'}</CodeBlock>);

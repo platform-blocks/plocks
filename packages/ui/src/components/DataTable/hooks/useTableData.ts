@@ -82,6 +82,8 @@ export function useTableData<T>({
 
     const filtered = filterData(data, activeFilters, columns, searchValue, rowFeatureToggle);
 
+    if (!rowFeatureToggle) return sortData(filtered, sortBy, columns);
+
     // Sort only rows permitting it; rows opting out keep their relative order after the sorted portion.
     const sortable: T[] = [];
     const fixed: T[] = [];
@@ -164,9 +166,10 @@ export function useTableData<T>({
   const flatRows = useMemo(() => {
     if (!groups) return processedData;
     const out: T[] = [];
-    groups.forEach((group) => {
-      if (isGroupExpanded(group.key)) out.push(...group.rows);
-    });
+    for (const group of groups) {
+      if (!isGroupExpanded(group.key)) continue;
+      for (const row of group.rows) out.push(row);
+    }
     return out;
   }, [groups, processedData, isGroupExpanded]);
 

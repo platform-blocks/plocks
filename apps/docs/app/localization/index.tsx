@@ -1,3 +1,4 @@
+import { BuiltinLocalizationPreview } from '../../components/BuiltinLocalizationPreview';
 import React from 'react';
 import { Text, useI18n, ToggleButton, ToggleGroup, Alert, Flex, Block } from '@plocks/ui';
 import { CodeBlock } from '@plocks/code';
@@ -43,6 +44,7 @@ function LocalizationContent() {
         <DocsPageHeader tx="localization.title" />
         <Text tx="localization.intro" c="muted" />
 
+        <BuiltinLocalizationPreview />
         <Flex direction="column" gap="xl">
           {LOCALIZATION_STEPS.map(({ key, fileName, snippet, highlightLines }) => (
             <React.Fragment key={key}>

@@ -1,12 +1,9 @@
-import componentsMeta from '../data/generated/components-meta.json';
-import hooksMeta from '../data/generated/hooks-meta.json';
+import catalog from './catalog.json';
 
-/** Counts of documented, user-facing entries in the generated catalog. */
-const entries = Object.values(componentsMeta);
-
+/** Generated from public package exports and docs metadata by catalog:sync. */
 export const CATALOG_COUNTS = {
-  uiComponents: entries.filter(entry => entry.packageName === '@plocks/ui').length,
-  components: entries.filter(entry => entry.packageName !== '@plocks/charts').length,
-  charts: entries.filter(entry => entry.packageName === '@plocks/charts').length,
-  hooks: Object.keys(hooksMeta).length,
+  uiComponents: catalog.uiComponentCount,
+  components: catalog.componentCount - catalog.chartEntryCount,
+  charts: catalog.chartTypeCount,
+  hooks: catalog.hookCount,
 } as const;

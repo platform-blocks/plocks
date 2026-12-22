@@ -1,13 +1,14 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { StyleSheet, ScrollView } from 'react-native';
+import { componentRoute } from '../utils/componentRoute';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { StyleSheet, ScrollView, type View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Text, Badge, Block, Button, Card, Chip, Flex, Loader, Tabs, useI18n, TableOfContents, Link, useBreakpoint, useDeviceInfo } from '@plocks/ui';
+import { Text, Badge, Block, Button, Card, Chip, Flex, Loader, Tabs, useI18n, TableOfContents, Link, hasDOM, isWeb, useBreakpoint, useDeviceInfo } from '@plocks/ui';
 import { Markdown } from '@plocks/code';
 import { GlobalChartsRoot } from '@plocks/charts';
 import { RouteLink } from '../components/RouteLink';
 import { getChartDoc, getRelatedCharts } from '../config/charts';
 import { DOCS_CHART_INTERACTION_CONFIG } from '../config/chartInteraction';
-import { useBrowserTitle, formatPageTitle } from '../hooks/useBrowserTitle';
+import { useBrowserTitle } from '../hooks/useBrowserTitle';
 import { useFragmentScroll } from '../hooks/useFragmentScroll';
 import { DemoRenderer } from '../components/DemoRenderer';
 import { DemoHeading } from '../components/DemoHeading';
@@ -18,16 +19,14 @@ import { DocsPageHeader } from '../components/DocsPageHeader';
 import { CopyPageMenu } from '../components/CopyPageMenu';
 import { ComponentResourceLinks } from '../components/ComponentResourceLinks';
 import { PackageInstallCommand } from '../components/PackageInstallCommand';
-import { normalizeDescriptionHeadings } from '../config/routeSeo';
+import { formatTitle, resolveRouteMeta, normalizeDescriptionHeadings } from '../config/routeSeo';
 import { SnackQRCode } from '../components/SnackQRCode';
 import {
   hasNewDemosArtifacts,
-  getNewDemos,
-  attachDemoCode,
+  type ComponentPageData,
+  type NewDemo,
   loadDemoComponentNew,
   getComponentMeta as getNewComponentMeta,
-  getComponentProps,
-  getComponentMarkdown,
   type ComponentMeta,
   type PlaygroundMeta,
   type RelatedHookMeta
@@ -35,11 +34,13 @@ import {
 import { ComponentPlayground } from '../components/playground/ComponentPlayground';
 import { getPlaygroundConfig, type ComponentPlaygroundConfig } from '../components/playground/registry';
 
-interface ComponentDetailScreenProps { component?: string }
+interface ComponentDetailScreenProps { component?: string; data?: ComponentPageData }
 
 interface DemoSectionProps {
-  demo: any;
-  preview: React.ReactNode;
+  demo: NewDemo;
+  eager: boolean;
+  isChart: boolean;
+  onReady: () => void;
   description?: string;
   /** Fragment id that deep-links to this demo. */
   anchorId: string;
@@ -48,7 +49,57 @@ interface DemoSectionProps {
 /** Matches the `opacity: 0.7` the page-level description is dimmed with. */
 const DEMO_DESCRIPTION_STYLE = { opacity: 0.7 };
 
-function DemoSection({ demo, preview, description, anchorId }: DemoSectionProps) {
+function DemoSection({ demo, eager, isChart, onReady, description, anchorId }: DemoSectionProps) {
+  const section = useRef<View>(null);
+  const [nearViewport, setNearViewport] = useState(false);
+  const active = eager || !isWeb || nearViewport;
+  const [Demo, setDemo] = useState<React.ComponentType | null>(null);
+
+  useEffect(() => {
+    if (active) return;
+    const element = section.current as unknown as Element | null;
+    if (!element || typeof IntersectionObserver === 'undefined') {
+      setNearViewport(true);
+      return;
+    }
+    // Start nearby examples before they enter the viewport and retain them after scrolling away.
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) {
+        React.startTransition(() => setNearViewport(true));
+      }
+    }, { rootMargin: '1000px 0px' });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [active]);
+
+  useEffect(() => {
+    if (!active) return;
+    let cancelled = false;
+    loadDemoComponentNew(demo.component, demo.id).then(component => {
+      if (cancelled || !component) return;
+      const mount = () => {
+        setDemo(() => component);
+        onReady();
+      };
+      if (eager || !isWeb) mount();
+      else React.startTransition(mount);
+    });
+    return () => { cancelled = true; };
+  }, [active, demo.component, demo.id, eager, onReady]);
+
+  let preview: React.ReactNode = (
+    <Flex direction="row" align="center" gap={8}>
+      {active && <Loader size="sm" />}
+      <Text variant="p" c="muted">Loading demo…</Text>
+    </Flex>
+  );
+  if (Demo) {
+    preview = isChart ? (
+      <GlobalChartsRoot style={{ width: '100%', alignItems: 'center' }} config={DOCS_CHART_INTERACTION_CONFIG}>
+        <Demo />
+      </GlobalChartsRoot>
+    ) : <Demo />;
+  }
   const sectionChildren: React.ReactNode[] = [];
 
   sectionChildren.push(
@@ -68,12 +119,12 @@ function DemoSection({ demo, preview, description, anchorId }: DemoSectionProps)
   }
 
   sectionChildren.push(
-    <DemoRenderer key="demo" demo={demo} preview={preview} />
+    <DemoRenderer key="demo" demo={demo} preview={preview} highlightCode={active} />
   );
 
   return (
     // No gap: the heading, description and demo card read as one unit.
-    <Block gap={0}>
+    <Block ref={section} gap={0}>
       {sectionChildren}
     </Block>
   );
@@ -85,7 +136,7 @@ interface ComponentContentProps {
   hasDemos: boolean;
   hasProps: boolean;
   componentProps: any[];
-  loadedDemoComponents: Record<string, React.ComponentType>;
+  onDemoReady: () => void;
   getLocalizedDescription: (demo: any) => string;
   playgroundMeta: PlaygroundMeta | null;
   playgroundConfig: ComponentPlaygroundConfig | null;
@@ -122,7 +173,7 @@ const ComponentContent = React.memo(function ComponentContent({
   hasDemos,
   hasProps,
   componentProps,
-  loadedDemoComponents,
+  onDemoReady,
   getLocalizedDescription,
   playgroundMeta,
   playgroundConfig,
@@ -147,77 +198,17 @@ const ComponentContent = React.memo(function ComponentContent({
     content: hasDemos ? (
       <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false}>
         <Block style={{ gap: 24 }}>
-          {effectiveDemos.map(demo => {
-            const DemoComp = loadedDemoComponents[demo.id];
-            // Runtime validation to prevent React from trying to render a non-component value
-            let preview: React.ReactNode;
-            if (DemoComp) {
-              const isCallable = typeof DemoComp === 'function';
-              if (!isCallable) {
-                // Dev-only diagnostic: log once per invalid demo id. Deliberately
-                // mutates a global dedup set during render — acceptable for a
-                // dev warning that must not spam on every re-render.
-                // eslint-disable-next-line react-hooks/immutability -- dev-only log-once diagnostic
-                if (!(globalThis as any).__demoInvalidLogged) (globalThis as any).__demoInvalidLogged = new Set();
-                const set = (globalThis as any).__demoInvalidLogged as Set<string>;
-                if (!set.has(demo.id)) {
-                  // eslint-disable-next-line react-hooks/immutability -- dev-only log-once diagnostic
-                  set.add(demo.id);
-                  // eslint-disable-next-line no-console
-                  console.error('[DemoLoader] Loaded demo is not a function component', {
-                    id: demo.id,
-                    type: typeof DemoComp,
-                    value: DemoComp
-                  });
-                }
-                preview = (
-                  <Text variant="p" c="error">
-                    Demo "{demo.id}" failed: not a component export.
-                  </Text>
-                );
-              } else {
-                try {
-                  const rendered = <DemoComp />;
-                  preview = newMeta?.category === 'charts'
-                    ? (
-                      <GlobalChartsRoot
-                        // Charts declare a fixed width, so the full-width root has to
-                        // centre them or every demo hugs the left edge of the card.
-                        style={{ width: '100%', alignItems: 'center' }}
-                        config={DOCS_CHART_INTERACTION_CONFIG}
-                      >
-                        {rendered}
-                      </GlobalChartsRoot>
-                    )
-                    : rendered;
-                } catch (err) {
-                  // eslint-disable-next-line no-console
-                  console.error('[DemoLoader] Error rendering demo', demo.id, err);
-                  preview = (
-                    <Text variant="p" c="error">
-                      Demo "{demo.id}" threw during render.
-                    </Text>
-                  );
-                }
-              }
-            } else {
-              preview = (
-                <Flex direction="row" align="center" gap={8}>
-                  <Loader size="sm" />
-                  <Text variant="p" c="muted">Loading demo…</Text>
-                </Flex>
-              );
-            }
-            return (
-              <DemoSection
-                key={demo.id}
-                demo={demo}
-                preview={preview}
-                description={getLocalizedDescription(demo)}
-                anchorId={demoAnchors[demo.id]}
-              />
-            );
-          })}
+          {effectiveDemos.map((demo, index) => (
+            <DemoSection
+              key={demo.fullId}
+              demo={demo}
+              eager={index === 0}
+              isChart={newMeta?.category === 'charts'}
+              onReady={onDemoReady}
+              description={getLocalizedDescription(demo)}
+              anchorId={demoAnchors[demo.id]}
+            />
+          ))}
         </Block>
       </ScrollView>
     ) : (
@@ -381,10 +372,14 @@ const ComponentContent = React.memo(function ComponentContent({
   );
 });
 
-export default function ComponentDetailScreen({ component = 'Unknown' }: ComponentDetailScreenProps) {
+export default function ComponentDetailScreen({ component = 'Unknown', data }: ComponentDetailScreenProps) {
   const router = useRouter();
+  const pageData = data;
   const { locale } = useI18n();
-  const [loadedDemoComponents, setLoadedDemoComponents] = useState<Record<string, React.ComponentType>>({});
+  const [previewRevision, setPreviewRevision] = useState(0);
+  const onDemoReady = useCallback(() => {
+    if (hasDOM && window.location.hash) setPreviewRevision(value => value + 1);
+  }, []);
   // Derived during render, not loaded in an effect. Demo metadata — title,
   // description, and source code — is available synchronously from the generated
   // artifacts, but routing it through an effect meant it was missing during
@@ -392,8 +387,8 @@ export default function ComponentDetailScreen({ component = 'Unknown' }: Compone
   // available for this component" and shipped none of the example prose or code.
   // Only the interactive preview component is genuinely async (see below).
   const newDemos = useMemo(
-    () => (component && hasNewDemosArtifacts() ? attachDemoCode(component, getNewDemos(component)) : []),
-    [component]
+    () => pageData?.demos ?? [],
+    [pageData]
   );
   // Track the active tab so only the Examples tab shows the TOC.
   const [activeTab, setActiveTab] = useState('demos');
@@ -424,33 +419,15 @@ export default function ComponentDetailScreen({ component = 'Unknown' }: Compone
     return demo.description;
   }, [locale]);
 
-  useBrowserTitle(formatPageTitle(component));
+  useBrowserTitle(formatTitle(resolveRouteMeta(componentRoute(component)).title));
 
-  // Hydrate the runnable demo components. This is the only genuinely async part
-  // of a demo, so it is all that remains in an effect — the text and code around
-  // it already rendered server-side. Streams in incrementally rather than
-  // blocking first paint on the whole set.
-  useEffect(() => {
-    if (!component) return;
-    let cancelled = false;
-    newDemos.forEach(async (d: any) => {
-      try {
-        const mod = await loadDemoComponentNew(component, d.id);
-        if (!cancelled && mod) {
-          setLoadedDemoComponents(prev => (prev[d.id] ? prev : { ...prev, [d.id]: mod as React.ComponentType }));
-        }
-      } catch {/* ignore individual demo load errors; already logged in loader */ }
-    });
-    return () => { cancelled = true; };
-  }, [component, newDemos]);
-
-  // Deep links: /ui/Button#full-width.
-  useFragmentScroll(component, loadedDemoComponents);
+  // A deep-linked heading may move as a nearby interactive preview mounts.
+  useFragmentScroll(component, previewRevision);
 
   const effectiveDemos = newDemos;
   const hasDemos = effectiveDemos.length > 0;
   // These lookups depend only on `component`; memoize so resize/locale renders don't re-run them.
-  const componentProps = useMemo(() => getComponentProps(component), [component]);
+  const componentProps = pageData?.props ?? [];
   const hasProps = componentProps.length > 0;
   const newMeta = useMemo(
     () => {
@@ -463,10 +440,7 @@ export default function ComponentDetailScreen({ component = 'Unknown' }: Compone
     },
     [component]
   );
-  const componentMarkdown = useMemo(
-    () => (hasNewDemosArtifacts() ? getComponentMarkdown(component) : null),
-    [component]
-  );
+  const componentMarkdown = pageData?.markdown ?? null;
   const playgroundMeta = newMeta?.playground || null;
   const playgroundConfig = useMemo(
     () => (playgroundMeta ? getPlaygroundConfig(playgroundMeta.id) : null),
@@ -477,7 +451,7 @@ export default function ComponentDetailScreen({ component = 'Unknown' }: Compone
   // previews is available synchronously, so the documentation is present in the
   // first (and prerendered) paint instead of behind a spinner.
 
-  if (!newMeta) {
+  if (!newMeta || !pageData) {
     return (
       <DocsPage>
         <Block style={styles.content}>
@@ -497,7 +471,7 @@ export default function ComponentDetailScreen({ component = 'Unknown' }: Compone
     hasDemos,
     hasProps,
     componentProps,
-    loadedDemoComponents,
+    onDemoReady,
     getLocalizedDescription,
     playgroundMeta,
     playgroundConfig,

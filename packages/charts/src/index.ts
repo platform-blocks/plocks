@@ -112,3 +112,8 @@ export * from './utils/colorScale';
 // Canonical tick generators live in ./utils/scales; disambiguate the duplicate
 // names still present in ./utils (removed once all charts migrate off them).
 export { generateLogTicks, generateTimeTicks } from './utils/scales';
+
+export { ChartAccessibility } from './core/ChartAccessibility';
+export type { ChartAccessibilityProps } from './core/ChartAccessibility';
+export type { ChartAccessibilityOptions, ChartDataRow } from './core/accessibilityData';
+export { decimate } from './utils/decimate';

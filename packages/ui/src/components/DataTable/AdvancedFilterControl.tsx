@@ -1,3 +1,4 @@
+import { useI18n } from '../../core/i18n/I18nContext';
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -49,31 +50,30 @@ function getDefaultOperator(filterType?: FilterType): Operator {
 }
 
 const NUMBER_OPERATORS: OperatorOption[] = [
-  { label: 'Equals', value: 'eq', icon: '=' },
-  { label: 'Not equals', value: 'ne', icon: '≠' },
-  { label: 'Greater than', value: 'gt', icon: '>' },
-  { label: 'Greater or equal', value: 'gte', icon: '≥' },
-  { label: 'Less than', value: 'lt', icon: '<' },
-  { label: 'Less or equal', value: 'lte', icon: '≤' },
+  { label: 'plocks.equals', value: 'eq', icon: '=' },
+  { label: 'plocks.not_equals', value: 'ne', icon: '≠' },
+  { label: 'plocks.greater_than', value: 'gt', icon: '>' },
+  { label: 'plocks.greater_or_equal', value: 'gte', icon: '≥' },
+  { label: 'plocks.less_than', value: 'lt', icon: '<' },
+  { label: 'plocks.less_or_equal', value: 'lte', icon: '≤' },
 ];
 
 const DATE_OPERATORS: OperatorOption[] = [
-  { label: 'Equals', value: 'eq', icon: '=' },
-  { label: 'After', value: 'gt', icon: '>' },
-  { label: 'Before', value: 'lt', icon: '<' },
-  { label: 'Contains', value: 'contains', icon: '∋' },
+  { label: 'plocks.equals', value: 'eq', icon: '=' },
+  { label: 'plocks.after', value: 'gt', icon: '>' },
+  { label: 'plocks.before', value: 'lt', icon: '<' },
+  { label: 'plocks.contains', value: 'contains', icon: '∋' },
 ];
 
 const TEXT_OPERATORS: OperatorOption[] = [
-  { label: 'Contains', value: 'contains', icon: '∋' },
-  { label: 'Equals', value: 'eq', icon: '=' },
-  { label: 'Starts with', value: 'startsWith', icon: 'A→' },
-  { label: 'Ends with', value: 'endsWith', icon: '→Z' },
-  { label: 'Not equals', value: 'ne', icon: '≠' },
+  { label: 'plocks.contains', value: 'contains', icon: '∋' },
+  { label: 'plocks.equals', value: 'eq', icon: '=' },
+  { label: 'plocks.starts_with', value: 'startsWith', icon: 'A→' },
+  { label: 'plocks.ends_with', value: 'endsWith', icon: '→Z' },
+  { label: 'plocks.not_equals', value: 'ne', icon: '≠' },
 ];
 
-const operatorOptions = (options: OperatorOption[]) =>
-  options.map((op) => ({ label: op.icon || op.label, value: op.value }));
+
 
 const stateFor = (filter: DataTableFilter | undefined, filterType?: FilterType): FilterState =>
   filter ? { operator: filter.operator, value: filter.value } : { operator: getDefaultOperator(filterType), value: '' };
@@ -89,6 +89,7 @@ export function AdvancedFilterControl<T>({
   showOperators = false,
   autoFocus = false,
 }: AdvancedFilterControlProps<T>) {
+  const { t: translateBuiltin } = useI18n();
   const theme = useTheme();
   const columnName = typeof column.header === 'string' ? column.header : undefined;
 
@@ -147,8 +148,8 @@ export function AdvancedFilterControl<T>({
         <Select
           size="xs"
           placeholder={placeholder}
-          accessibilityLabel="Operator"
-          options={operatorOptions(options)}
+          accessibilityLabel={translateBuiltin('plocks.operator')}
+          options={options.map(op => ({ label: translateBuiltin(op.label), value: op.value }))}
           value={filterState.operator}
           onChange={(value) => {
             const operator = (value ?? getDefaultOperator(column.filterType)) as Operator;
@@ -160,7 +161,7 @@ export function AdvancedFilterControl<T>({
       </View>
     ) : null;
 
-  const valueLabel = columnName ? `Filter ${columnName}` : 'Filter value';
+  const valueLabel = columnName ? translateBuiltin('plocks.filter_column', { name: columnName }) : translateBuiltin('plocks.filter_value');
 
   // Render different filter types
   const renderFilterInput = () => {
@@ -169,9 +170,9 @@ export function AdvancedFilterControl<T>({
         return (
           <Select
             size="xs"
-            placeholder="Select value..."
+            placeholder={translateBuiltin('plocks.select_value')}
             accessibilityLabel={valueLabel}
-            options={[{ label: 'Any', value: '' }, ...getAutoOptions()]}
+            options={[{ label: translateBuiltin('plocks.any'), value: '' }, ...getAutoOptions()]}
             value={filterState.value}
             onChange={commitSelect}
           />
@@ -181,10 +182,10 @@ export function AdvancedFilterControl<T>({
         return (
           <Select
             size="xs"
-            placeholder="Any"
+            placeholder={translateBuiltin('plocks.any')}
             accessibilityLabel={valueLabel}
             options={[
-              { label: 'Any', value: '' },
+              { label: translateBuiltin('plocks.any'), value: '' },
               { label: 'Yes', value: true },
               { label: 'No', value: false },
             ]}

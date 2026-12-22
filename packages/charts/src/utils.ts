@@ -11,8 +11,7 @@ export function getMultiSeriesDomain(
   series: LineChartSeries[],
   accessor: (d: ChartDataPoint) => number
 ): [number, number] {
-  const allData = series.filter(s => s.visible !== false).flatMap(s => s.data);
-  return getDataDomain(allData, accessor);
+  return finiteDomain(series.filter(s => s.visible !== false).map(s => s.data), accessor);
 }
 
 /**
@@ -156,15 +155,24 @@ export function getDataDomain(
   data: ChartDataPoint[],
   accessor: (d: ChartDataPoint) => number
 ): [number, number] {
-  if (data.length === 0) {
-    return [0, 1];
+  return finiteDomain([data], accessor);
+}
+
+function finiteDomain(
+  datasets: ChartDataPoint[][],
+  accessor: (point: ChartDataPoint) => number,
+): [number, number] {
+  let min = Infinity;
+  let max = -Infinity;
+  for (const points of datasets) {
+    for (const point of points) {
+      const value = accessor(point);
+      if (!Number.isFinite(value)) continue;
+      min = Math.min(min, value);
+      max = Math.max(max, value);
+    }
   }
-  
-  const values = data.map(accessor).filter(v => Number.isFinite(v));
-  if (values.length === 0) {
-    return [0, 1];
-  }
-  return [Math.min(...values), Math.max(...values)];
+  return min === Infinity ? [0, 1] : [min, max];
 }
 
 /**

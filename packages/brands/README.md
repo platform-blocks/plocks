@@ -2,6 +2,8 @@
 
 Brand logos and branded buttons for React Native and React Native Web. Install with `@plocks/ui` and `react-native-svg`.
 
+[Read the @plocks/brands documentation](https://plocks.dev/extensions/brands)
+
 ```sh
 npm install @plocks/ui @plocks/brands react-native-svg
 ```

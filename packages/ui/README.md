@@ -91,44 +91,44 @@ export function App() {
 Every name below links to its documentation page, with live examples and a full prop table.
 
 ### Layout
-[`AppShell`](https://plocks.dev/components/AppShell) · [`Block`](https://plocks.dev/components/Block) · [`Surface`](https://plocks.dev/components/Surface) · [`Flex`](https://plocks.dev/components/Flex) · [`Grid`](https://plocks.dev/components/Grid) · [`Masonry`](https://plocks.dev/components/Masonry) · [`Space`](https://plocks.dev/components/Space) · `Row` · `Column` · `KeyboardAwareLayout` · `BottomAppBar`
+[`AppShell`](https://plocks.dev/ui/AppShell) · [`Block`](https://plocks.dev/ui/Block) · [`Surface`](https://plocks.dev/ui/Surface) · [`Flex`](https://plocks.dev/ui/Flex) · [`Grid`](https://plocks.dev/ui/Grid) · [`Masonry`](https://plocks.dev/ui/Masonry) · [`Space`](https://plocks.dev/ui/Space) · `Row` · `Column` · `KeyboardAwareLayout` · `BottomAppBar`
 
 ### Typography
-[`Text`](https://plocks.dev/components/Text) · [`Title`](https://plocks.dev/components/Title) · [`Highlight`](https://plocks.dev/components/Highlight) · [`GradientText`](https://plocks.dev/components/GradientText) · [`ShimmerText`](https://plocks.dev/components/ShimmerText) · [`Blockquote`](https://plocks.dev/components/Blockquote) · [`Markdown`](https://plocks.dev/components/Markdown) · [`KeyCap`](https://plocks.dev/components/KeyCap)
+[`Text`](https://plocks.dev/ui/Text) · [`Title`](https://plocks.dev/ui/Title) · [`Highlight`](https://plocks.dev/ui/Highlight) · [`GradientText`](https://plocks.dev/ui/GradientText) · [`ShimmerText`](https://plocks.dev/ui/ShimmerText) · [`Blockquote`](https://plocks.dev/ui/Blockquote) · [`Markdown`](https://plocks.dev/code/Markdown) · [`KeyCap`](https://plocks.dev/ui/KeyCap)
 
 `Text` also ships semantic aliases: `H1`–`H6`, `P`, `Small`, `Strong`, `Bold`, `Italic`, `Underline`, `Code`, `Kbd`, `Mark`, `Cite`, `Sub`, `Sup`.
 
 ### Forms & inputs
-[`Button`](https://plocks.dev/components/Button) · [`BrandButton`](https://plocks.dev/components/BrandButton) · [`Input`](https://plocks.dev/components/Input) · [`TextArea`](https://plocks.dev/components/TextArea) · [`NumberInput`](https://plocks.dev/components/NumberInput) · [`PinInput`](https://plocks.dev/components/PinInput) · [`PhoneInput`](https://plocks.dev/components/PhoneInput) · [`Search`](https://plocks.dev/components/Search) · [`Select`](https://plocks.dev/components/Select) · [`AutoComplete`](https://plocks.dev/components/AutoComplete) · [`Checkbox`](https://plocks.dev/components/Checkbox) · [`Radio`](https://plocks.dev/components/Radio) · [`Switch`](https://plocks.dev/components/Switch) · [`Toggle`](https://plocks.dev/components/Toggle) · [`SegmentedControl`](https://plocks.dev/components/SegmentedControl) · [`Slider`](https://plocks.dev/components/Slider) · [`Knob`](https://plocks.dev/components/Knob) · [`Joystick`](https://plocks.dev/components/Joystick) · [`Rating`](https://plocks.dev/components/Rating) · [`FileInput`](https://plocks.dev/components/FileInput) · [`ColorInput`](https://plocks.dev/components/ColorInput) · [`ColorPicker`](https://plocks.dev/components/ColorPicker) · [`ColorSwatch`](https://plocks.dev/components/ColorSwatch) · [`ControlField`](https://plocks.dev/components/ControlField) · [`Form`](https://plocks.dev/components/Form)
+[`Button`](https://plocks.dev/ui/Button) · [`BrandButton`](https://plocks.dev/brands/BrandButton) · [`Input`](https://plocks.dev/ui/Input) · [`TextArea`](https://plocks.dev/ui/TextArea) · [`NumberInput`](https://plocks.dev/ui/NumberInput) · [`PinInput`](https://plocks.dev/ui/PinInput) · [`PhoneInput`](https://plocks.dev/ui/PhoneInput) · [`Search`](https://plocks.dev/ui/Search) · [`Select`](https://plocks.dev/ui/Select) · [`AutoComplete`](https://plocks.dev/ui/AutoComplete) · [`Checkbox`](https://plocks.dev/ui/Checkbox) · [`Radio`](https://plocks.dev/ui/Radio) · [`Switch`](https://plocks.dev/ui/Switch) · [`Toggle`](https://plocks.dev/ui/Toggle) · [`SegmentedControl`](https://plocks.dev/ui/SegmentedControl) · [`Slider`](https://plocks.dev/ui/Slider) · [`Knob`](https://plocks.dev/ui/Knob) · [`Joystick`](https://plocks.dev/ui/Joystick) · [`Rating`](https://plocks.dev/ui/Rating) · [`FileInput`](https://plocks.dev/ui/FileInput) · [`ColorInput`](https://plocks.dev/ui/ColorInput) · [`ColorPicker`](https://plocks.dev/ui/ColorPicker) · [`ColorSwatch`](https://plocks.dev/ui/ColorSwatch) · [`ControlField`](https://plocks.dev/ui/ControlField) · [`Form`](https://plocks.dev/ui/Form)
 
 `PasswordInput` (from `Input`), `RangeSlider` (from `Slider`), and `ToggleButton` / `ToggleGroup` / `ToggleBar` (from `Toggle`) are exported alongside their base components.
 
 ### Dates & time
-[`Calendar`](https://plocks.dev/components/Calendar) · [`MiniCalendar`](https://plocks.dev/components/MiniCalendar) · [`DatePicker`](https://plocks.dev/components/DatePicker) · [`DatePickerInput`](https://plocks.dev/components/DatePickerInput) · [`MonthPicker`](https://plocks.dev/components/MonthPicker) · [`MonthPickerInput`](https://plocks.dev/components/MonthPickerInput) · [`YearPicker`](https://plocks.dev/components/YearPicker) · [`YearPickerInput`](https://plocks.dev/components/YearPickerInput) · [`TimePicker`](https://plocks.dev/components/TimePicker) · [`TimePickerInput`](https://plocks.dev/components/TimePickerInput)
+[`Calendar`](https://plocks.dev/dates/Calendar) · [`MiniCalendar`](https://plocks.dev/dates/MiniCalendar) · [`DatePicker`](https://plocks.dev/dates/DatePicker) · [`DatePickerInput`](https://plocks.dev/dates/DatePickerInput) · [`MonthPicker`](https://plocks.dev/dates/MonthPicker) · [`MonthPickerInput`](https://plocks.dev/dates/MonthPickerInput) · [`YearPicker`](https://plocks.dev/dates/YearPicker) · [`YearPickerInput`](https://plocks.dev/dates/YearPickerInput) · [`TimePicker`](https://plocks.dev/dates/TimePicker) · [`TimePickerInput`](https://plocks.dev/dates/TimePickerInput)
 
 ### Navigation
-[`Tabs`](https://plocks.dev/components/Tabs) · [`Menu`](https://plocks.dev/components/Menu) · [`MenuItemButton`](https://plocks.dev/components/MenuItemButton) · [`Breadcrumbs`](https://plocks.dev/components/Breadcrumbs) · [`Pagination`](https://plocks.dev/components/Pagination) · [`Stepper`](https://plocks.dev/components/Stepper) · [`Link`](https://plocks.dev/components/Link) · [`TableOfContents`](https://plocks.dev/components/TableOfContents)
+[`Tabs`](https://plocks.dev/ui/Tabs) · [`Menu`](https://plocks.dev/ui/Menu) · [`MenuItemButton`](https://plocks.dev/ui/MenuItemButton) · [`Breadcrumbs`](https://plocks.dev/ui/Breadcrumbs) · [`Pagination`](https://plocks.dev/ui/Pagination) · [`Stepper`](https://plocks.dev/ui/Stepper) · [`Link`](https://plocks.dev/ui/Link) · [`TableOfContents`](https://plocks.dev/ui/TableOfContents)
 
 ### Data display
-[`DataTable`](https://plocks.dev/components/DataTable) · [`Table`](https://plocks.dev/components/Table) · [`DataList`](https://plocks.dev/components/DataList) · [`ListGroup`](https://plocks.dev/components/ListGroup) · [`Card`](https://plocks.dev/components/Card) · [`Avatar`](https://plocks.dev/components/Avatar) · [`Badge`](https://plocks.dev/components/Badge) · [`Indicator`](https://plocks.dev/components/Indicator) · [`Chip`](https://plocks.dev/components/Chip) · [`Timeline`](https://plocks.dev/components/Timeline) · [`Tree`](https://plocks.dev/components/Tree) · [`RollingNumber`](https://plocks.dev/components/RollingNumber) · [`Accordion`](https://plocks.dev/components/Accordion)
+[`DataTable`](https://plocks.dev/ui/DataTable) · [`Table`](https://plocks.dev/ui/Table) · [`DataList`](https://plocks.dev/ui/DataList) · [`ListGroup`](https://plocks.dev/ui/ListGroup) · [`Card`](https://plocks.dev/ui/Card) · [`Avatar`](https://plocks.dev/ui/Avatar) · [`Badge`](https://plocks.dev/ui/Badge) · [`Indicator`](https://plocks.dev/ui/Indicator) · [`Chip`](https://plocks.dev/ui/Chip) · [`Timeline`](https://plocks.dev/ui/Timeline) · [`Tree`](https://plocks.dev/ui/Tree) · [`RollingNumber`](https://plocks.dev/ui/RollingNumber) · [`Accordion`](https://plocks.dev/ui/Accordion)
 
 ### Feedback
-[`Alert`](https://plocks.dev/components/Alert) · [`Toast`](https://plocks.dev/components/Toast) · [`Progress`](https://plocks.dev/components/Progress) · [`Ring`](https://plocks.dev/components/Ring) · [`Skeleton`](https://plocks.dev/components/Skeleton) · [`Loader`](https://plocks.dev/components/Loader) · [`LoadingOverlay`](https://plocks.dev/components/LoadingOverlay) · `Gauge` · `Notice`
+[`Alert`](https://plocks.dev/ui/Alert) · [`Toast`](https://plocks.dev/ui/Toast) · [`Progress`](https://plocks.dev/ui/Progress) · [`Ring`](https://plocks.dev/ui/Ring) · [`Skeleton`](https://plocks.dev/ui/Skeleton) · [`Loader`](https://plocks.dev/ui/Loader) · [`LoadingOverlay`](https://plocks.dev/ui/LoadingOverlay) · `Gauge` · `Notice`
 
 ### Overlays
-[`Dialog`](https://plocks.dev/components/Dialog) · [`Tooltip`](https://plocks.dev/components/Tooltip) · [`Popover`](https://plocks.dev/components/Popover) · [`ContextMenu`](https://plocks.dev/components/ContextMenu) · [`Overlay`](https://plocks.dev/components/Overlay) · [`Spotlight`](https://plocks.dev/components/Spotlight) · `FloatingActions`
+[`Dialog`](https://plocks.dev/ui/Dialog) · [`Tooltip`](https://plocks.dev/ui/Tooltip) · [`Popover`](https://plocks.dev/ui/Popover) · [`ContextMenu`](https://plocks.dev/ui/ContextMenu) · [`Overlay`](https://plocks.dev/ui/Overlay) · [`Spotlight`](https://plocks.dev/spotlight/Spotlight) · `FloatingActions`
 
 ### Media
-[`Icon`](https://plocks.dev/components/Icon) · [`IconButton`](https://plocks.dev/components/IconButton) · [`BrandIcon`](https://plocks.dev/components/BrandIcon) · [`Image`](https://plocks.dev/components/Image) · [`Carousel`](https://plocks.dev/components/Carousel) · [`Lightbox`](https://plocks.dev/components/Lightbox) · [`Video`](https://plocks.dev/components/Video) · [`AudioPlayer`](https://plocks.dev/components/AudioPlayer) · [`Waveform`](https://plocks.dev/components/Waveform)
+[`Icon`](https://plocks.dev/ui/Icon) · [`IconButton`](https://plocks.dev/ui/IconButton) · [`BrandIcon`](https://plocks.dev/brands/BrandIcon) · [`Image`](https://plocks.dev/ui/Image) · [`Carousel`](https://plocks.dev/carousel/Carousel) · [`Lightbox`](https://plocks.dev/ui/Lightbox) · [`Video`](https://plocks.dev/media/Video) · [`AudioPlayer`](https://plocks.dev/media/AudioPlayer) · [`Waveform`](https://plocks.dev/ui/Waveform)
 
 ### Utilities
-[`Collapse`](https://plocks.dev/components/Collapse) · [`Divider`](https://plocks.dev/components/Divider) · [`CodeBlock`](https://plocks.dev/components/CodeBlock) · [`CopyButton`](https://plocks.dev/components/CopyButton) · [`QRCode`](https://plocks.dev/components/QRCode) · [`Spoiler`](https://plocks.dev/components/Spoiler)
+[`Collapse`](https://plocks.dev/ui/Collapse) · [`Divider`](https://plocks.dev/ui/Divider) · [`CodeBlock`](https://plocks.dev/code/CodeBlock) · [`CopyButton`](https://plocks.dev/ui/CopyButton) · [`QRCode`](https://plocks.dev/qrcode/QRCode) · [`Spoiler`](https://plocks.dev/ui/Spoiler)
 
 ### App store & marketplace badges
-Ready-made buttons and badges for App Store, Google Play, Microsoft Store, Amazon, Spotify, Apple Music, YouTube, Discord, GitHub, and 20+ more — see [`BrandButton`](https://plocks.dev/components/BrandButton) and [`BrandIcon`](https://plocks.dev/components/BrandIcon).
+Ready-made buttons and badges for App Store, Google Play, Microsoft Store, Amazon, Spotify, Apple Music, YouTube, Discord, GitHub, and 20+ more — see [`BrandButton`](https://plocks.dev/brands/BrandButton) and [`BrandIcon`](https://plocks.dev/brands/BrandIcon).
 
 ### Charts
-24 chart types (line, bar, area, pie, donut, candlestick, sankey, heatmap, and more) ship in the companion [`@plocks/charts`](https://www.npmjs.com/package/@plocks/charts) package — browse them at [plocks.dev/charts](https://plocks.dev/charts).
+29 chart types (line, bar, area, pie, donut, candlestick, sankey, heatmap, and more) ship in the companion [`@plocks/charts`](https://www.npmjs.com/package/@plocks/charts) package — browse them at [plocks.dev/charts](https://plocks.dev/charts/).
 
 ## Hooks
 
@@ -231,13 +231,13 @@ for an explicit choice — the same marker the providers set after hydration. Pa
 
 Full documentation, interactive examples, and component playground are available at [plocks.dev](https://plocks.dev).
 
-- [Getting started](https://plocks.dev/getting-started)
-- [Component gallery](https://plocks.dev/components)
-- [Charts](https://plocks.dev/charts)
-- [Hooks](https://plocks.dev/hooks)
-- [Accessibility](https://plocks.dev/accessibility)
-- [Localization](https://plocks.dev/localization)
-- [FAQ](https://plocks.dev/faq)
+- [Getting started](https://plocks.dev/getting-started/)
+- [Component gallery](https://plocks.dev/components/)
+- [Charts](https://plocks.dev/charts/)
+- [Hooks](https://plocks.dev/hooks/)
+- [Accessibility](https://plocks.dev/accessibility/)
+- [Localization](https://plocks.dev/localization/)
+- [FAQ](https://plocks.dev/faq/)
 - [llms.txt](https://plocks.dev/llms.txt) — Full API reference for LLMs and AI assistants
 
 ## Contributing

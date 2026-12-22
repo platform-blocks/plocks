@@ -2,11 +2,13 @@ import React, { useCallback, useMemo, useState } from 'react';
 import {
   Pressable,
   type NativeSyntheticEvent,
-  type TextInput,
+  TextInput,
   type TextInputSelectionChangeEventData
 } from 'react-native';
 import { a11yProps } from '../../core/accessibility/a11yProps';
 import { getNodeText } from '../../core/accessibility/useA11yId';
+import { useI18n } from '../../core/i18n/I18nContext';
+import { useTheme } from '../../core/theme/ThemeProvider';
 import { factory } from '../../core/factory/factory';
 import { isWeb } from '../../core/platform';
 import {
@@ -195,6 +197,7 @@ const defaultCountryPickerLabel = (countryName: string) => `Country: ${countryNa
  * formatted text and E.164 on change. `ref` points at the TextInput.
  */
 export const PhoneInput = factory<{ props: PhoneInputProps; ref: TextInput }>((props, ref) => {
+  const { t } = useI18n();
   const {
     value,
     defaultValue,
@@ -202,6 +205,11 @@ export const PhoneInput = factory<{ props: PhoneInputProps; ref: TextInput }>((p
     country,
     defaultCountry = 'US',
     onCountryChange,
+    withExtension = false,
+    extension,
+    defaultExtension = '',
+    onExtensionChange,
+    extensionLabel = t('plocks.phone_extension'),
     selectableCountry = false,
     autoDetect = false,
     showCountryCode = true,
@@ -215,6 +223,7 @@ export const PhoneInput = factory<{ props: PhoneInputProps; ref: TextInput }>((p
     ...base
   } = props;
 
+  const theme = useTheme();
   const [activeCountry, setActiveCountry] = useControllableState<PhoneCountryCode>({
     value: country === undefined ? undefined : resolvePhoneCountry(country),
     defaultValue: defaultCountry === undefined ? undefined : resolvePhoneCountry(defaultCountry),
@@ -222,6 +231,11 @@ export const PhoneInput = factory<{ props: PhoneInputProps; ref: TextInput }>((p
     onChange: onCountryChange
   });
 
+  const [extensionDigits, setExtension] = useControllableState({
+    value: extension === undefined ? undefined : onlyDigits(extension),
+    defaultValue: onlyDigits(defaultExtension),
+    onChange: onExtensionChange,
+  });
   const currentFormat = getPhoneFormat(activeCountry);
   const maskPattern = customMask || currentFormat.mask;
 
@@ -299,13 +313,14 @@ export const PhoneInput = factory<{ props: PhoneInputProps; ref: TextInput }>((p
   }, [showCountryCode, currentFormat.countryCode]);
 
   const commit = useCallback(
-    (national: string, forCountry: PhoneCountryCode, caret: number, activeMask: Mask) => {
+    (national: string, forCountry: PhoneCountryCode, caret: number, activeMask: Mask, nextExtension = extensionDigits) => {
       const format = getPhoneFormat(forCountry);
       const formattedNational = activeMask.applyMask(national).value;
       const prefix = showCountryCode ? format.countryCode : '';
       const formatted = [prefix, formattedNational].filter(Boolean).join(' ');
 
       const meta: PhoneChangeMeta = {
+        ...(withExtension ? { extension: nextExtension } : {}),
         country: forCountry,
         dialCode: format.countryCode,
         e164: toE164(national, format),
@@ -316,11 +331,15 @@ export const PhoneInput = factory<{ props: PhoneInputProps; ref: TextInput }>((p
       setSelection({ start: caret, end: caret });
       setNationalDigits(national, formatted, meta);
     },
-    [setNationalDigits, showCountryCode]
+    [setNationalDigits, showCountryCode, extensionDigits, withExtension]
   );
 
   const handleChangeText = useCallback(
-    (text: string) => {
+    (input: string) => {
+      const suffix = withExtension ? /(?:;ext=|ext\.?\s*|x\s*|#\s*)(\d+)\s*$/i.exec(input) : null;
+      const text = suffix ? input.slice(0, suffix.index).trimEnd() : input;
+      const nextExtension = suffix?.[1] ?? extensionDigits;
+      if (suffix) setExtension(nextExtension);
       // An explicit '+' means the user is entering an international number:
       // resolve the dial code rather than letting it eat national digit slots.
       if (text.trim().startsWith('+')) {
@@ -339,7 +358,7 @@ export const PhoneInput = factory<{ props: PhoneInputProps; ref: TextInput }>((p
           if (nextCountry !== activeCountry) {
             setActiveCountry(nextCountry);
           }
-          commit(national, nextCountry, nextMask.applyMask(national).value.length, nextMask);
+          commit(national, nextCountry, nextMask.applyMask(national).value.length, nextMask, nextExtension);
           return;
         }
 
@@ -355,9 +374,9 @@ export const PhoneInput = factory<{ props: PhoneInputProps; ref: TextInput }>((p
       }
 
       const result = mask.processInput(text, displayValue, caretAfterEdit(displayValue, text));
-      commit(result.unmaskedValue, activeCountry, result.cursorPosition, mask);
+      commit(result.unmaskedValue, activeCountry, result.cursorPosition, mask, nextExtension);
     },
-    [activeCountry, autoDetect, commit, displayValue, mask, maskFor, setActiveCountry]
+    [activeCountry, autoDetect, commit, displayValue, mask, maskFor, setActiveCountry, withExtension, extensionDigits, setExtension]
   );
 
   const handleCountrySelect = useCallback(
@@ -458,7 +477,24 @@ export const PhoneInput = factory<{ props: PhoneInputProps; ref: TextInput }>((p
       placeholder={effectivePlaceholder}
       size={size}
       startSection={startSectionContent}
-      endSection={endSection}
+      endSection={withExtension ? (
+        <Flex direction="row" align="center" gap="xs">
+          <TextInput
+            accessibilityLabel={extensionLabel}
+            placeholder={extensionLabel}
+            keyboardType="number-pad"
+            editable={!base.disabled && !base.readOnly}
+            value={extensionDigits}
+            style={{ width: 72, color: theme.text.primary }}
+            onChangeText={text => {
+              const next = onlyDigits(text);
+              setExtension(next);
+              commit(nationalDigits, activeCountry, selection?.start ?? displayValue.length, mask, next);
+            }}
+          />
+          {endSection}
+        </Flex>
+      ) : endSection}
       textInputProps={{
         keyboardType: 'phone-pad',
         autoComplete: 'tel',

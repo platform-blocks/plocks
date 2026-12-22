@@ -33,7 +33,7 @@ import { Spotlight, spotlight } from '@plocks/spotlight';
 spotlight.open();
 ```
 
-See [plocks.dev](https://plocks.dev/) for every component, prop and example.
+See the [@plocks/spotlight documentation](https://plocks.dev/extensions/spotlight) for installation, examples, and API reference.
 
 ## License
 

@@ -1,3 +1,4 @@
+import { publicPath } from '../../config/publicPaths';
 import { Linking, View } from 'react-native';
 import { useDeviceInfo, useBreakpoint, Text, Flex, Block, useI18n, Grid, GridItem, Link, IconButton } from '@plocks/ui';
 import { BrandIcon } from '@plocks/brands';
@@ -30,7 +31,7 @@ export function FooterContent() {
    * still route client-side.
    */
   const routeLink = (href: string) => ({
-    href,
+    href: publicPath(href),
     onNavigate: () => handleLinkPress(href, true),
   });
 

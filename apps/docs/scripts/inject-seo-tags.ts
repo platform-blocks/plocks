@@ -29,6 +29,8 @@ import {
   SITE_NAME,
   DEFAULT_OG_IMAGE,
 } from '../config/routeSeo';
+import components from '../data/generated/components-meta.json';
+import { componentRoute } from '../utils/componentRoute';
 import { TWITTER_HANDLE } from '../config/urls';
 
 const distDir = path.join(__dirname, '..', 'dist');
@@ -131,6 +133,15 @@ async function main(): Promise<void> {
     process.exit(1);
   }
 
+  // Expo emits both /ui/Button.html and /(reference)/ui/Button.html for
+  // generated route-group pages. Only the public canonical paths are published.
+  // Verify the mirrors exist before removing these generated aliases.
+  for (const alias of await glob('(reference)/**/*.html', { cwd: distDir })) {
+    const canonical = alias.replace(/^\(reference\)\//, '');
+    if (!fs.existsSync(path.join(distDir, canonical))) throw new Error(`Missing canonical export for ${alias}`);
+  }
+  fs.rmSync(path.join(distDir, '(reference)'), { recursive: true, force: true });
+
   // GitHub Pages SPA fallback (created before injection so it gets tags too).
   const indexPath = path.join(distDir, 'index.html');
   if (fs.existsSync(indexPath)) {
@@ -158,6 +169,7 @@ async function main(): Promise<void> {
   const titles = new Map<string, string[]>();
 
   for (const file of htmlFiles) {
+    if (file.startsWith('demos/')) continue;
     if (isSkippable(file) && !NOINDEX_FILES.has(file)) {
       skipped++;
       continue;
@@ -168,6 +180,7 @@ async function main(): Promise<void> {
       skipped++;
       continue;
     }
+    if (html.includes('<!--plocks-legacy-redirect-->')) continue;
     const next = injectInto(html, file);
     fs.writeFileSync(filePath, next, 'utf8');
     injected++;
@@ -177,6 +190,20 @@ async function main(): Promise<void> {
     if (!NOINDEX_FILES.has(file)) {
       titles.set(t, [...(titles.get(t) ?? []), file]);
     }
+  }
+
+  // Pages has no HTTP redirect rules. Serve a real, zero-delay redirect
+  // document for old bookmarks, package READMEs, and clients without JS.
+  const legacyDirectory = path.join(distDir, 'components');
+  fs.mkdirSync(legacyDirectory, { recursive: true });
+  for (const name of Object.keys(components)) {
+    const target = componentRoute(name);
+    if (!fs.existsSync(path.join(distDir, target.slice(1) + '.html'))) {
+      throw new Error(`Missing destination for /components/${name}: ${target}`);
+    }
+    const href = escapeAttr(target);
+    const html = `<!doctype html><html lang="en"><head><!--plocks-legacy-redirect--><meta charset="utf-8"><title>${escapeAttr(name)} documentation</title><link rel="canonical" href="${escapeAttr(canonicalUrl(target))}"><meta http-equiv="refresh" content="0;url=${href}"></head><body><a href="${href}">Open the ${escapeAttr(name)} documentation</a></body></html>`;
+    fs.writeFileSync(path.join(legacyDirectory, name + '.html'), html);
   }
 
   const dupes = [...titles.entries()].filter(([, files]) => files.length > 1);

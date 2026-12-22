@@ -1,3 +1,4 @@
+import { useI18n } from '../../core/i18n/I18nContext';
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -20,13 +21,15 @@ export const ActionBarDivider = factory<{ props: ActionBarDividerProps; ref: Vie
   return <View ref={ref} testID={testID} {...a11yProps({ role: 'separator', orientation: 'vertical' })} style={[{ width: 1, alignSelf: 'stretch', backgroundColor: theme.backgrounds.border, marginHorizontal: 4 }, spacing, style]} />;
 }, { displayName: 'ActionBar.Divider' });
 export const ActionBarCloseButton = factory<{ props: ActionBarCloseButtonProps; ref: View }>((all, ref) => {
-  const { styleProps, otherProps: { accessibilityLabel = 'Close', style, testID } } = extractStyleProps(all);
+  const { t: translateBuiltin } = useI18n();
+  const { styleProps, otherProps: { accessibilityLabel = translateBuiltin('plocks.close'), style, testID } } = extractStyleProps(all);
   const spacing = useStyleProps(styleProps);
   const close = useContext(CloseContext);
   return <IconButton ref={ref} icon="close" variant="ghost" size="sm" accessibilityLabel={accessibilityLabel} onPress={close} testID={testID} style={[spacing, style]} />;
 }, { displayName: 'ActionBar.CloseButton' });
 const Root = factory<{ props: ActionBarProps; ref: View }>((all, ref) => {
-  const { styleProps, otherProps: { children, opened, onClose, closeOnEscape = false, keepMounted = false, withinPortal = true, position = { bottom: 24 }, radius = 'md', shadow = 'md', withBorder = true, zIndex, transition = 'pop', transitionDuration: transitionDurationProp, 'aria-label': label = 'Actions', style, testID } } = extractStyleProps(all);
+  const { t: translateBuiltin } = useI18n();
+  const { styleProps, otherProps: { children, opened, onClose, closeOnEscape = false, keepMounted = false, withinPortal = true, position = { bottom: 24 }, radius = 'md', shadow = 'md', withBorder = true, zIndex, transition = 'pop', transitionDuration: transitionDurationProp, 'aria-label': label = translateBuiltin('plocks.actions'), style, testID } } = extractStyleProps(all);
   const spacing = useStyleProps(styleProps);
   const theme = useTheme();
   const duration = useTransitionDuration(transitionDurationProp, 200);

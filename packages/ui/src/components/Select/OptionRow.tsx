@@ -2,7 +2,7 @@ import React, { memo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import type { StyleProp, ViewStyle } from 'react-native';
 
-import type { ListNavigationOptionProps } from '../../core/accessibility/useListNavigation';
+import { a11yProps } from '../../core/accessibility/a11yProps';
 import { webProps, webStyle } from '../../core/platform';
 import { useTheme } from '../../core/theme/ThemeProvider';
 import { getControlSize } from '../../core/theme/tokens';
@@ -10,8 +10,7 @@ import type { SizeValue } from '../../core/theme/types';
 import { Icon } from '../Icon';
 
 export interface OptionRowProps {
-  /** `role="option"`, id and state from `useListNavigation().getOptionProps(i)`. */
-  optionProps: ListNavigationOptionProps;
+  id: string;
   /** Row label: plain text, or a node (e.g. a `Highlight`). */
   label: React.ReactNode;
   /** Muted second line. */
@@ -51,7 +50,7 @@ const preventDefault = (event: { preventDefault(): void }) => event.preventDefau
  * on the selected row, theme hover / pressed / active fills.
  */
 export const OptionRow = memo(function OptionRow({
-  optionProps,
+  id,
   label,
   description,
   selected,
@@ -77,8 +76,7 @@ export const OptionRow = memo(function OptionRow({
 
   return (
     <Pressable
-      {...optionProps}
-      aria-selected={selected}
+      {...a11yProps({ role: 'option', id, selected, disabled })}
       onPress={disabled ? undefined : () => onSelect(index)}
       disabled={disabled}
       onHoverIn={() => {
