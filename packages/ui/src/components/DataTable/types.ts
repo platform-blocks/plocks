@@ -5,6 +5,7 @@ import type { BaseProps } from '../../core/types/base';
 import type { TextProps } from '../Text';
 import type { PaginationProps } from '../Pagination';
 import type { TooltipPropValue } from '../Tooltip';
+import type { DataTableStore } from './store';
 
 /**
  * A cell / filter / aggregate value. Row shapes are consumer-defined, so the
@@ -146,6 +147,24 @@ export interface DataTableGroupHeaderInfo<T = DataTableValue> {
 }
 
 export interface DataTableProps<T = DataTableValue> extends BaseProps<ViewStyle> {
+  /**
+   * A store from `useDataTable`. The table then reads and writes its sorting,
+   * filters, search, pagination, selection, expanded rows, column visibility /
+   * order / widths / pins and grouping through it, so controls anywhere in the
+   * app can inspect and drive the table. It takes the place of the matching
+   * controlled props (`sortBy`, `filters`, `searchValue`, `selectedRows`,
+   * `expandedRows`, `columnOrder`, and `pagination` once the store has a page
+   * size); their change callbacks still fire. `initialHiddenColumns`,
+   * `initialExpandedRows` and the `id` persistence do not apply to store-held
+   * state: seed it with the store's `initialState` instead.
+   */
+  store?: DataTableStore<T>;
+  /**
+   * Render the built-in toolbar (search, filters, columns, export, bulk
+   * actions). Turn it off when the controls live elsewhere.
+   * @default true
+   */
+  withToolbar?: boolean;
   /** Stable id for user preference persistence */
   id?: string;
   /** Data rows */

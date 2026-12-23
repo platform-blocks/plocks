@@ -472,7 +472,7 @@ export const Lightbox = factory<{ props: LightboxModalProps; ref: View }>((props
     >
       <StatusBar hidden />
       <WindowDialog a11y={isWeb ? dialogA11y : null}>
-        <OverlayHost>
+        <OverlayHost layerId={layerId}>
           <LayerScope id={layerId}>
             <View
               ref={mergedDialogRef}

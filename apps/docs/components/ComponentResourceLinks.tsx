@@ -2,9 +2,9 @@ import React, { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { isWeb, DataList, Icon, Link, useTheme } from '@plocks/ui';
 import { BrandIcon } from '@plocks/brands';
-import { GITHUB_REPO } from '../config/urls';
 import { SITE_URL } from '../config/routeSeo';
 import type { ComponentMeta } from '../utils/demosLoader';
+import { componentSourcePath, githubBlobUrl } from '../utils/sourceLinks';
 
 interface ComponentResourceLinksProps {
   /** Component directory name, e.g. `Button` */
@@ -12,8 +12,6 @@ interface ComponentResourceLinksProps {
   /** Generated metadata for the component (may be missing source fields on stale artifacts) */
   meta?: ComponentMeta | null;
 }
-
-const GITHUB_BLOB = `${GITHUB_REPO}/blob/main`;
 
 /**
  * Site-relative on web (so it works on localhost, previews, and prod alike);
@@ -45,13 +43,12 @@ export const ComponentResourceLinks: React.FC<ComponentResourceLinksProps> = ({
     // package layout when the generated artifacts predate them.
     const isCharts = meta?.category === 'charts';
     const packageName = meta?.packageName || (isCharts ? '@plocks/charts' : '@plocks/ui');
-    const sourcePath = meta?.sourcePath
-      || `packages/${isCharts ? 'charts' : 'ui'}/src/components/${component}`;
+    const sourcePath = componentSourcePath(component, meta);
 
     return [
       {
         label: 'Source',
-        href: `${GITHUB_BLOB}/${sourcePath}`,
+        href: githubBlobUrl(sourcePath),
         text: 'View source code',
         icon: <BrandIcon brand="github" size="sm" invertInDarkMode />,
       },

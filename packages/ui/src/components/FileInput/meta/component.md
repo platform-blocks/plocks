@@ -90,6 +90,9 @@ props:
   - name: uploadSettings
     type: "{ url, method?, headers?, fieldName?, formData? }"
     description: Built-in multipart uploader (one request per file) used when there is no onUpload
+  - name: styles
+    type: StylesProp<FileInputStylesNames>
+    description: "Style overrides per named part (root, label, description, error, helperText, control, controlLabel, fileList, file) — an object, or a function of the theme and props; also settable for every instance through `theme.components.FileInput.styles`"
 examples:
   - basic
   - controlled

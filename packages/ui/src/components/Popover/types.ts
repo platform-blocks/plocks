@@ -32,7 +32,12 @@ export interface PopoverProps extends BaseProps {
   trigger?: 'click' | 'hover';
   /** Disable popover entirely */
   disabled?: boolean;
-  /** Close when clicking outside */
+  /**
+   * Close when pressing outside the dropdown and its target. On web the press
+   * is detected in the capture phase, so it still closes when the pressed
+   * element calls `stopPropagation()`.
+   * @default true
+   */
   closeOnClickOutside?: boolean;
   /**
    * Close when pressing Escape (web) or the Android back button. Only the

@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 
 import { useLatestCallback } from '../../../core/hooks/useLatestCallback';
+import { applyColumnFilter } from '../pipeline';
 import type { DataTableFilter, DataTableValue } from '../types';
 
 const NO_FILTERS: DataTableFilter[] = [];
@@ -45,12 +46,7 @@ export function useTableFilters({
 
   const updateFilter = useLatestCallback(
     (columnKey: string, value: DataTableValue, operator?: DataTableFilter['operator']) => {
-      const op: DataTableFilter['operator'] = operator || 'contains';
-      const apply = (prev: DataTableFilter[]) => {
-        const next = prev.filter((f) => f.column !== columnKey);
-        if (value !== '' && value !== null && value !== undefined) next.push({ column: columnKey, value, operator: op });
-        return next;
-      };
+      const apply = (prev: DataTableFilter[]) => applyColumnFilter(prev, columnKey, value, operator);
       if (onFilterChange) onFilterChange(apply(filters));
       else setInternalFilters(apply);
     }

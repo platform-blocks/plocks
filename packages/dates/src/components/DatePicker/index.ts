@@ -6,7 +6,6 @@ export { Day } from '../Calendar/Day';
 export { dateUtils, extractFirstDate } from './utils';
 export type {
   DatePickerProps,
-  DateTimePickerProps,
   CalendarType,
   CalendarValue,
   CalendarLevel,

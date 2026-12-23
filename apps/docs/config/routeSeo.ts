@@ -7,6 +7,7 @@ import { EXTENSIONS, extensionPath } from './extensions';
 import { FAQ_ITEMS } from './faq';
 import { componentMatchesPackage, componentRoute } from '../utils/componentRoute';
 import { CATALOG_COUNTS } from './catalogCounts';
+import { CHANGELOG_SUBTITLE, CHANGELOG_TITLE, changelogEntryTitle, findChangelogEntry } from './changelog';
 
 export { SITE_URL };
 export const SITE_NAME = 'plocks';
@@ -97,6 +98,10 @@ const STATIC_ROUTES: Record<string, RouteMeta> = {
     title: 'LLM Documentation',
     description:
       'plocks documentation as Markdown for language models — an llms.txt index, a full-text bundle, and a standalone Markdown file for every component, chart, hook, and guide.',
+  },
+  '/changelog': {
+    title: CHANGELOG_TITLE,
+    description: CHANGELOG_SUBTITLE,
   },
   '/faq': {
     title: 'FAQ',
@@ -337,6 +342,16 @@ function resolveRouteMetaUnclamped(rawPathname: string): RouteMeta {
     if (section === 'extensions') {
       const entry = EXTENSIONS.find(item => item.official && extensionPath(item.name) === pathname);
       if (entry) return { title: `${entry.name} for React Native and Expo`, description: stripMarkdown(entry.description) };
+    }
+
+    if (section === 'changelog') {
+      const entry = findChangelogEntry(decoded);
+      if (entry) {
+        return {
+          title: changelogEntryTitle(entry),
+          description: entry.summary || `What changed in plocks ${entry.title}.`,
+        };
+      }
     }
 
     if (section === 'charts' && chartsIndex[decoded]) {

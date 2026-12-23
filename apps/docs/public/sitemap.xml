@@ -81,12 +81,52 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://plocks.dev/changelog/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://plocks.dev/changelog/0-5-0</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://plocks.dev/changelog/0-4-0</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://plocks.dev/changelog/0-3-1</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://plocks.dev/changelog/0-3-0</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://plocks.dev/changelog/0-2-0</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://plocks.dev/changelog/0-1-0</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
     <loc>https://plocks.dev/extensions/charts</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://plocks.dev/extensions/dates</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://plocks.dev/extensions/schedule</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -126,192 +166,17 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://plocks.dev/demos/weather/</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://plocks.dev/demos/weather/source.html</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.5</priority>
-  </url>
-  <url>
-    <loc>https://plocks.dev/demos/music/</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://plocks.dev/demos/music/source.html</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.5</priority>
-  </url>
-  <url>
-    <loc>https://plocks.dev/demos/chatline/</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://plocks.dev/demos/chatline/source.html</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.5</priority>
-  </url>
-  <url>
-    <loc>https://plocks.dev/demos/frameleaf/</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://plocks.dev/demos/frameleaf/source.html</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.5</priority>
-  </url>
-  <url>
-    <loc>https://plocks.dev/demos/fish-dating/</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://plocks.dev/demos/fish-dating/source.html</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.5</priority>
-  </url>
-  <url>
-    <loc>https://plocks.dev/demos/guildline/</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://plocks.dev/demos/guildline/source.html</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.5</priority>
-  </url>
-  <url>
-    <loc>https://plocks.dev/demos/sproutfolio/</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://plocks.dev/demos/sproutfolio/source.html</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.5</priority>
-  </url>
-  <url>
-    <loc>https://plocks.dev/demos/townlist/</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://plocks.dev/demos/townlist/source.html</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.5</priority>
-  </url>
-  <url>
-    <loc>https://plocks.dev/demos/nightfall/</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://plocks.dev/demos/nightfall/source.html</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.5</priority>
-  </url>
-  <url>
-    <loc>https://plocks.dev/demos/postbox/</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://plocks.dev/demos/postbox/source.html</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.5</priority>
-  </url>
-  <url>
-    <loc>https://plocks.dev/demos/threadit/</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://plocks.dev/demos/threadit/source.html</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.5</priority>
-  </url>
-  <url>
-    <loc>https://plocks.dev/demos/solitaire/</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://plocks.dev/demos/solitaire/source.html</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.5</priority>
-  </url>
-  <url>
-    <loc>https://plocks.dev/demos/lettergrid/</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://plocks.dev/demos/lettergrid/source.html</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.5</priority>
-  </url>
-  <url>
-    <loc>https://plocks.dev/demos/calculator/</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://plocks.dev/demos/calculator/source.html</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.5</priority>
-  </url>
-  <url>
-    <loc>https://plocks.dev/demos/idea-grid/</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://plocks.dev/demos/idea-grid/source.html</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.5</priority>
-  </url>
-  <url>
-    <loc>https://plocks.dev/demos/e-reader/</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://plocks.dev/demos/e-reader/source.html</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.5</priority>
-  </url>
-  <url>
-    <loc>https://plocks.dev/demos/wordtrail/</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://plocks.dev/demos/wordtrail/source.html</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.5</priority>
-  </url>
-  <url>
-    <loc>https://plocks.dev/demos/daily-edition/</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://plocks.dev/demos/daily-edition/source.html</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.5</priority>
-  </url>
-  <url>
     <loc>https://plocks.dev/ui/Accordion</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://plocks.dev/ui/ActionBar</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://plocks.dev/schedule/AgendaView</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -471,12 +336,22 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://plocks.dev/ui/ColorWheel</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://plocks.dev/charts/ComboChart</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://plocks.dev/ui/ComboboxPopover</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://plocks.dev/ui/CompareSlider</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -516,6 +391,16 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://plocks.dev/dates/DateTimePicker</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://plocks.dev/schedule/DayView</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://plocks.dev/ui/Dialog</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
@@ -532,6 +417,21 @@
   </url>
   <url>
     <loc>https://plocks.dev/charts/DonutChart</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://plocks.dev/ui/DownloadTrigger</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://plocks.dev/ui/Drawer</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://plocks.dev/ui/Editable</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -557,6 +457,11 @@
   </url>
   <url>
     <loc>https://plocks.dev/ui/FileInput</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://plocks.dev/ui/FileSize</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -652,6 +557,11 @@
   </url>
   <url>
     <loc>https://plocks.dev/ui/Image</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://plocks.dev/ui/ImageCropper</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -786,12 +696,22 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://plocks.dev/schedule/MobileMonthView</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://plocks.dev/dates/MonthPicker</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://plocks.dev/dates/MonthPickerInput</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://plocks.dev/schedule/MonthView</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -832,6 +752,11 @@
   </url>
   <url>
     <loc>https://plocks.dev/charts/ParetoChart</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://plocks.dev/ui/Persona</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -931,6 +856,11 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://plocks.dev/schedule/Schedule</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://plocks.dev/ui/ScrollArea</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
@@ -1011,6 +941,11 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://plocks.dev/ui/Stat</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://plocks.dev/ui/Stepper</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
@@ -1066,6 +1001,11 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://plocks.dev/ui/Tilt</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://plocks.dev/dates/TimePicker</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
@@ -1077,6 +1017,11 @@
   </url>
   <url>
     <loc>https://plocks.dev/ui/Timeline</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://plocks.dev/ui/Timer</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -1106,12 +1051,22 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://plocks.dev/ui/Tour</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://plocks.dev/ui/Tree</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://plocks.dev/ui/TreeSelect</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://plocks.dev/charts/TreemapChart</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -1142,6 +1097,11 @@
   </url>
   <url>
     <loc>https://plocks.dev/dates/WeekPickerInput</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://plocks.dev/schedule/WeekView</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -1181,6 +1141,11 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://plocks.dev/hooks/useAppVisibility</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://plocks.dev/hooks/useBreakpoint</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
@@ -1201,7 +1166,27 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://plocks.dev/hooks/useCountdown</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://plocks.dev/hooks/useCounter</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://plocks.dev/hooks/useDebouncedCallback</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://plocks.dev/hooks/useDebouncedEffect</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://plocks.dev/hooks/useDebouncedState</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -1217,6 +1202,11 @@
   </url>
   <url>
     <loc>https://plocks.dev/hooks/useDeviceLocale</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://plocks.dev/hooks/useDidUpdate</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -1256,6 +1246,21 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://plocks.dev/hooks/useFocusReturn</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://plocks.dev/hooks/useFocusWithin</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://plocks.dev/hooks/useForm</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://plocks.dev/hooks/useGlobalHotkeys</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
@@ -1271,6 +1276,11 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://plocks.dev/hooks/useHoldRepeat</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://plocks.dev/hooks/useHotkeys</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
@@ -1282,6 +1292,21 @@
   </url>
   <url>
     <loc>https://plocks.dev/hooks/useI18n</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://plocks.dev/hooks/useIdle</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://plocks.dev/hooks/useInViewport</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://plocks.dev/hooks/useInterval</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -1311,7 +1336,17 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://plocks.dev/hooks/useListState</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://plocks.dev/hooks/useLongPress</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://plocks.dev/hooks/useMap</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -1332,6 +1367,21 @@
   </url>
   <url>
     <loc>https://plocks.dev/hooks/useModifierKeys</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://plocks.dev/hooks/useMounted</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://plocks.dev/hooks/useNetwork</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://plocks.dev/hooks/useOrientation</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -1361,6 +1411,16 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://plocks.dev/hooks/usePrevious</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://plocks.dev/hooks/useQueue</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://plocks.dev/hooks/useReducedMotion</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
@@ -1376,7 +1436,27 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://plocks.dev/hooks/useSelection</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://plocks.dev/hooks/useSet</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://plocks.dev/hooks/useSetState</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://plocks.dev/hooks/useSpotlightToggle</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://plocks.dev/hooks/useStateHistory</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -1401,12 +1481,57 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://plocks.dev/hooks/useThrottledCallback</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://plocks.dev/hooks/useThrottledEffect</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://plocks.dev/hooks/useThrottledState</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://plocks.dev/hooks/useThrottledValue</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://plocks.dev/hooks/useTilt</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://plocks.dev/hooks/useTimeout</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://plocks.dev/hooks/useTimer</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://plocks.dev/hooks/useTitleRegistration</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://plocks.dev/hooks/useToggle</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://plocks.dev/hooks/useToggleColorScheme</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://plocks.dev/hooks/useValidatedState</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>

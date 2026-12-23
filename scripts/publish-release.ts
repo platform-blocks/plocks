@@ -6,8 +6,8 @@ import { execFileSync } from 'node:child_process';
 const ROOT = path.resolve(__dirname, '..');
 // Publish the dependency first so npm can resolve peers as each package goes live.
 const PACKAGE_DIRS = [
-  'ui', 'ui-snack', 'charts', 'dates', 'code', 'media', 'carousel',
-  'spotlight', 'brands', 'qrcode', 'emoji-picker', 'create-plocks',
+  'ui', 'ui-snack', 'charts', 'dates', 'schedule', 'code', 'media', 'carousel',
+  'spotlight', 'brands', 'qrcode', 'emoji-picker', 'test-utils', 'create-plocks', 'mcp-server',
 ];
 
 const env = {

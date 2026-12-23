@@ -55,7 +55,15 @@ export const CardSection = factory<{ props: CardSectionProps; ref: View }>(
       : null;
 
     return (
-      <View ref={ref} {...rest} style={[escapeStyle, insidePadding, dividers, style]}>
+      <View
+        ref={ref}
+        {...rest}
+        style={
+          ctx?.sectionStyle
+            ? [escapeStyle, insidePadding, dividers, ctx.sectionStyle, style]
+            : [escapeStyle, insidePadding, dividers, style]
+        }
+      >
         {children}
       </View>
     );

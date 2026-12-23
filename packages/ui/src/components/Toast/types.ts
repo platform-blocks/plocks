@@ -40,6 +40,15 @@ export interface ToastSizeMetrics {
   closeButtonSize: number;
 }
 
+/**
+ * How a notification is presented. `toast` is the regular card (title, body,
+ * actions, close button) that stacks at a screen position. `snackbar` is a
+ * compact single-line bar with at most one action.
+ */
+export type ToastPresentation = 'toast' | 'snackbar';
+/** Edge of the toast the auto-close progress line is drawn along. */
+export type ToastAutoCloseProgressPosition = 'top' | 'bottom';
+
 export interface ToastAction {
   label: string;
   onPress: () => void;
@@ -88,7 +97,7 @@ export interface ToastProps extends BaseProps, BorderRadiusProps {
   children?: React.ReactNode;
   /** Icon to display */
   icon?: React.ReactNode;
-  /** Whether to show close button */
+  /** Whether to show close button. @default true (`false` for `presentation="snackbar"`) */
   withCloseButton?: boolean;
   /** Whether to show loading indicator */
   loading?: boolean;
@@ -129,6 +138,20 @@ export interface ToastProps extends BaseProps, BorderRadiusProps {
    * @default false
    */
   withAutoCloseProgress?: boolean;
+  /**
+   * Edge of the toast the auto-close progress line runs along.
+   * @default 'bottom'
+   */
+  autoCloseProgressPosition?: ToastAutoCloseProgressPosition;
+  /**
+   * `snackbar` renders the compact form: title and message share one truncated
+   * line, the minimum height shrinks, the `light` variant drops its accent
+   * stripe, the close button is off unless `withCloseButton` is set, and only
+   * one action is shown (`action`, else the first of `actions`) — pressing it
+   * also dismisses the snackbar.
+   * @default 'toast'
+   */
+  presentation?: ToastPresentation;
   /** Edge the toast enters from (animation direction) */
   position?: ToastDirection;
   /** Container style */
@@ -137,6 +160,11 @@ export interface ToastProps extends BaseProps, BorderRadiusProps {
   testID?: string;
   /** Action buttons */
   actions?: ToastAction[];
+  /**
+   * A single action button — the snackbar spelling of `actions`. On a regular
+   * toast it is shown after any `actions`.
+   */
+  action?: ToastAction;
   /** Whether toast can be dismissed by tapping */
   dismissOnTap?: boolean;
   /** Persist toast until manually dismissed */

@@ -20,6 +20,7 @@ props:
   onPressIn: Press-start handler; also makes the card pressable (`onPressOut` for press end)
   pressedStyle: Style while pressed — replaces the variant's built-in press feedback, e.g. `{ opacity: 0.7 }`
   disabled: Disables every press handler + dims to 50%
+  styles: Style overrides per named part (root, section) — an object, or a function of the theme and props; also settable for every instance through `theme.components.Card.styles`
 examples:
   - basic
   - variants

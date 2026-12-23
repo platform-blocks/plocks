@@ -3,14 +3,26 @@ import type { StyleProp, TextStyle, ViewStyle } from 'react-native';
 
 import type { ComponentSizeValue } from '../../core/theme/componentSize';
 import type { ShadowToken } from '../../core/theme/shadow';
+import type { StylesApiProps } from '../../core/theme/slotStyles';
 import type { BaseProps, ColorProp, RadiusValue } from '../../core/types/base';
 import type { PassthroughAccessibilityProps } from '../Button/types';
 import type { TextProps } from '../Text';
 
 export type BadgeVariant = 'filled' | 'outline' | 'light' | 'subtle' | 'gradient';
 
+/**
+ * Named parts of a Badge, for the `styles` prop and `theme.components.Badge.styles`.
+ *
+ * - `root` — the badge box (fill, border, padding, radius)
+ * - `label` — the label text
+ * - `startSection` — wrapper around `startSection`
+ * - `endSection` — wrapper around `endSection`
+ */
+export type BadgeStylesNames = 'root' | 'label' | 'startSection' | 'endSection';
+
 export interface BadgeProps
   extends BaseProps<ViewStyle>,
+    StylesApiProps<BadgeStylesNames, BadgeProps>,
     PassthroughAccessibilityProps {
   children: React.ReactNode;
   /** Size token (the badge renders well below a control of the same size), or height in px. */

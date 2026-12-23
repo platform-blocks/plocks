@@ -5,7 +5,7 @@ import { a11yProps } from '../../core/accessibility/a11yProps';
 import { isNative, webStyle } from '../../core/platform';
 import type { SizeValue } from '../../core/theme/sizes';
 import { useTheme } from '../../core/theme/ThemeProvider';
-import { getControlSize, stepDown } from '../../core/theme/tokens';
+import { getControlSize, resolveDisabledOpacity, stepDown } from '../../core/theme/tokens';
 import { Icon } from '../Icon/Icon';
 
 /** Minimum touch target: 24px on web (WCAG 2.2 target size), 44pt on native. */
@@ -75,7 +75,8 @@ export function RemoveButton({ size, color, onPress, disabled, label, testID }: 
               borderRadius: circle / 2,
               alignItems: 'center',
               justifyContent: 'center',
-              opacity: disabled ? 0.5 : 1,
+              // With `states.disabledOpacity` the host already fades as a whole.
+              opacity: disabled && resolveDisabledOpacity(theme) === undefined ? 0.5 : 1,
               backgroundColor: pressed
                 ? theme.backgrounds.pressed
                 : hovered

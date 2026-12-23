@@ -183,4 +183,26 @@ describe('AutoComplete (react-native-web DOM)', () => {
     expect((input as HTMLInputElement).value).toBe('');
     expect(onClear).toHaveBeenCalled();
   });
+
+  it('caps the selected values at maxDisplayedValues and counts the rest', () => {
+    render(<AutoComplete label="Fruit" data={fruits} multiSelect selectedValues={fruits} maxDisplayedValues={2} />);
+    expect(screen.getByText('Apple')).toBeTruthy();
+    expect(screen.getByText('Apricot')).toBeTruthy();
+    expect(screen.queryByText('Banana')).toBeNull();
+    expect(screen.getByText('+2')).toBeTruthy();
+    // The field is still one combobox, named by its label.
+    expect(screen.getByRole('combobox', { name: 'Fruit' })).toBeTruthy();
+  });
+
+  it('keeps the values on one scrolling line with wrapPills={false}', () => {
+    render(
+      <AutoComplete label="Fruit" data={fruits} multiSelect selectedValues={fruits} wrapPills={false} testID="ac" />
+    );
+    const scroller = screen.getByTestId('ac-pills-input');
+    expect(window.getComputedStyle(scroller).overflowX).toBe('auto');
+    expect(scroller.textContent).toContain('Blueberry');
+    const input = screen.getByRole('combobox', { name: 'Fruit' });
+    expect(scroller.contains(input)).toBe(false);
+    expect(window.getComputedStyle(scroller.parentElement as HTMLElement).flexWrap).toBe('nowrap');
+  });
 });

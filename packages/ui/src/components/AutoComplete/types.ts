@@ -1,8 +1,10 @@
 import type React from 'react';
 import type { StyleProp, TextInputProps, ViewStyle } from 'react-native';
 
+import type { StylesApiProps } from '../../core/theme/slotStyles';
 import type { FieldHandle } from '../../core/types/base';
 import type { PlacementType } from '../../core/utils/positioning-enhanced';
+import type { FieldStylesNames } from '../_internal/Field/Field';
 import type { TextFieldBaseProps } from '../_internal/Field/fieldProps';
 import type { ChipProps } from '../Chip/types';
 import type { TextProps } from '../Text';
@@ -39,7 +41,37 @@ type ForwardedTextInputProps = Pick<
   | 'caretHidden'
 >;
 
-export interface AutoCompleteProps extends Omit<TextFieldBaseProps, 'debounceMs'>, ForwardedTextInputProps {
+/**
+ * Named parts of an AutoComplete, for the `styles` prop and
+ * `theme.components.AutoComplete.styles`.
+ *
+ * - `root` — the outer wrapper (label, frame and messages)
+ * - `label` — the label text
+ * - `description` — the description text under the label
+ * - `error` — the error message text
+ * - `helperText` — the helper (or success) message text
+ * - `frame` — the bordered box around the input, the selected values and the buttons
+ * - `input` — the editable text
+ * - `startSection` — wrapper around `startSection`
+ * - `endSection` — wrapper around `endSection`, the clear button and the toggle
+ * - `pill` — one selected-value chip of a multi-select field (not applied to `renderSelectedValue` output)
+ * - `dropdown` — the floating suggestions surface
+ * - `option` — one suggestion row (not applied to `renderItem` output)
+ */
+export type AutoCompleteStylesNames =
+  | FieldStylesNames
+  | 'frame'
+  | 'input'
+  | 'startSection'
+  | 'endSection'
+  | 'pill'
+  | 'dropdown'
+  | 'option';
+
+export interface AutoCompleteProps
+  extends Omit<TextFieldBaseProps, 'debounceMs'>,
+    ForwardedTextInputProps,
+    StylesApiProps<AutoCompleteStylesNames, AutoCompleteProps> {
   /**
    * Test identifier, forwarded to the underlying text input (the field's
    * focusable element); the root gets `${testID}-root`.
@@ -154,6 +186,28 @@ export interface AutoCompleteProps extends Omit<TextFieldBaseProps, 'debounceMs'
 
   /** Additional props applied to the default Chip renderer for selected values */
   selectedValueChipProps?: Partial<ChipProps>;
+
+  /**
+   * Multi-select: show at most this many selected values, then a "+N" counter
+   * for the rest. The hidden values stay selected.
+   * @default Infinity
+   */
+  maxDisplayedValues?: number;
+
+  /**
+   * Multi-select: replaces the default "+N" counter shown once
+   * `maxDisplayedValues` is exceeded.
+   * @default `+N` text
+   */
+  maxDisplayedValuesContent?: React.ReactNode;
+
+  /**
+   * Multi-select: let selected values wrap onto more rows as they fill the
+   * field. `false` keeps them on one line that scrolls horizontally, so the
+   * field keeps its height.
+   * @default true
+   */
+  wrapPills?: boolean;
 
   /** Controls whether the input regains focus after selecting an option */
   refocusAfterSelect?: boolean;

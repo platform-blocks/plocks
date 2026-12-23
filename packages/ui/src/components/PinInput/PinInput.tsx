@@ -8,6 +8,7 @@ import { useLatestCallback } from '../../core/hooks/useLatestCallback';
 import { useThemedStyles } from '../../core/hooks/useThemedStyles';
 import { isWeb, webProps } from '../../core/platform';
 import { useKeyboardFocusOptional } from '../../core/providers/KeyboardManagerProvider';
+import { useSlotStyles } from '../../core/theme/slotStyles';
 import { useTheme } from '../../core/theme/ThemeProvider';
 import { getControlSize } from '../../core/theme/tokens';
 import type { FieldHandle } from '../../core/types/base';
@@ -18,7 +19,7 @@ import { Disclaimer } from '../_internal/Disclaimer/Disclaimer';
 import { Field, type FieldRenderProps } from '../_internal/Field/Field';
 import { getFieldFrameStyles } from '../_internal/Field/fieldFrameStyles';
 import { useGroupFocus } from '../Checkbox/useGroupFocus';
-import type { PinInputProps } from './types';
+import type { PinInputProps, PinInputStylesNames } from './types';
 
 const PLOCKS_INPUT_DATASET = { plocksInput: 'true' } as const;
 
@@ -80,9 +81,11 @@ export const PinInput = factory<{ props: PinInputProps; ref: FieldHandle }>((pro
     id,
     disclaimer,
     disclaimerProps,
+    styles: stylesProp,
   } = props;
 
   const theme = useTheme();
+  const slots = useSlotStyles<PinInputStylesNames, PinInputProps>('PinInput', stylesProp, props);
   const spacingStyles = useStyleProps(props);
   const layoutStyles = getLayoutStyles(props);
   const inputRefs = useRef<(TextInput | null)[]>([]);
@@ -286,12 +289,12 @@ export const PinInput = factory<{ props: PinInputProps; ref: FieldHandle }>((pro
     // carries the field's description / error / required / invalid wiring.
     const { id: groupId, 'aria-labelledby': labelledBy, 'aria-label': _groupLabel, ...cellWiring } = controlProps;
     return (
-      <View id={groupId} role="group" aria-labelledby={labelledBy} style={styles.row}>
+      <View id={groupId} role="group" aria-labelledby={labelledBy} style={slots.cells ? [styles.row, slots.cells] : styles.row}>
         {digits.map((digit, index) => {
           const focused = focusedIndex === index;
           const frame = getFieldFrameStyles(theme, size, variant, radius, invalid, focused, disabled, successState);
           return (
-            <View key={index} style={[frame.frame, styles.cell]}>
+            <View key={index} style={slots.cell ? [frame.frame, styles.cell, slots.cell] : [frame.frame, styles.cell]}>
               {focused && !disabled ? <View style={frame.focusRing} /> : null}
               <TextInput
                 ref={(node) => {
@@ -301,7 +304,7 @@ export const PinInput = factory<{ props: PinInputProps; ref: FieldHandle }>((pro
                 {...a11yProps({ label: cellLabel(index) })}
                 {...webProps({ dataSet: PLOCKS_INPUT_DATASET })}
                 testID={testID ? `${testID}-cell-${index}` : undefined}
-                style={[frame.input, styles.input]}
+                style={slots.input ? [frame.input, styles.input, slots.input] : [frame.input, styles.input]}
                 value={mask && digit ? maskChar : digit}
                 onChangeText={(text) => handleChangeText(text, index)}
                 onKeyPress={isWeb ? ({ nativeEvent }) => handleKeyPress(nativeEvent.key, index) : undefined}
@@ -349,6 +352,7 @@ export const PinInput = factory<{ props: PinInputProps; ref: FieldHandle }>((pro
       accessibilityLabel={accessibilityLabel}
       accessibilityHint={accessibilityHint}
       testID={testID}
+      styles={slots}
       style={[spacingStyles, layoutStyles, style]}
     >
       {(field: FieldRenderProps) => (

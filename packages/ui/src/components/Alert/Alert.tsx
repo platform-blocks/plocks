@@ -18,7 +18,7 @@ import { extractStyleProps, useStyleProps } from '../../core/utils/spacing';
 import { mergeSlotProps } from '../../core/utils/mergeSlotProps';
 import { Icon } from '../Icon';
 
-import type { AlertProps, AlertSeverity, AlertFactoryPayload } from './types';
+import type { AlertProps, AlertSeverity, AlertSize, AlertFactoryPayload } from './types';
 import type { ThemeColor } from '../../core/theme/resolveColors';
 
 /** Minimum close-button target: WCAG 2.2 target size on web, the platform guideline on native. */
@@ -30,6 +30,16 @@ const styles = StyleSheet.create({
   close: { minWidth: CLOSE_TARGET, minHeight: CLOSE_TARGET, alignItems: 'center', justifyContent: 'center' },
   closePressed: { opacity: 0.6 },
 });
+
+/** Per-size metrics. `md` is the baseline every Alert rendered with before `size` existed. */
+const SIZE_METRICS: Record<AlertSize, {
+  padding: SizeValue; gap: SizeValue; titleGap: SizeValue; icon: SizeValue;
+  title: SizeValue; body: SizeValue; lineHeight: number; iconOffset: number;
+}> = {
+  sm: { padding: 'sm', gap: 'xs', titleGap: 2, icon: 'sm', title: 'md', body: 'sm', lineHeight: 18, iconOffset: 1 },
+  md: { padding: 'md', gap: 'sm', titleGap: 'xs', icon: 'md', title: 'lg', body: 'md', lineHeight: 20, iconOffset: 2 },
+  lg: { padding: 'lg', gap: 'md', titleGap: 'xs', icon: 'lg', title: 'xl', body: 'lg', lineHeight: 26, iconOffset: 2 },
+};
 
 // Helper function to map severity to theme colors
 const getSeverityColor = (severity: AlertSeverity): ThemeColor => {
@@ -59,9 +69,9 @@ const isUrgent = (severity: AlertSeverity | undefined, color: ThemeColor | undef
 };
 
 // Helper function to get default icon for severity
-const getSeverityIcon = (severity: AlertSeverity): React.ReactNode => {
+const getSeverityIcon = (severity: AlertSeverity, size: SizeValue): React.ReactNode => {
   const name = semanticIcons[severity as SemanticIconRole] ?? semanticIcons.info;
-  return <Icon name={name} size="md" />;
+  return <Icon name={name} size={size} />;
 };
 
 type IconElementProps = { color?: string; size?: SizeValue };
@@ -80,6 +90,7 @@ function AlertBase(props: AlertProps, ref: React.Ref<View>) {
     closeButtonLabel,
     onClose,
     radius = 'md',
+    size = 'md',
     style,
     testID,
     titleProps,
@@ -95,6 +106,7 @@ function AlertBase(props: AlertProps, ref: React.Ref<View>) {
   // Determine final color - severity overrides color prop
   const finalColor = severity ? getSeverityColor(severity) : color;
   const urgent = isUrgent(severity, color);
+  const metrics = SIZE_METRICS[size] ?? SIZE_METRICS.md;
 
   // Determine final icon based on icon prop value
   const getFinalIcon = () => {
@@ -105,7 +117,7 @@ function AlertBase(props: AlertProps, ref: React.Ref<View>) {
 
     // If icon is a string, use it as an Icon name
     if (typeof icon === 'string') {
-      return <Icon name={icon} size="md" />;
+      return <Icon name={icon} size={metrics.icon} />;
     }
 
     // If icon is a React component, use it as-is
@@ -115,7 +127,7 @@ function AlertBase(props: AlertProps, ref: React.Ref<View>) {
 
     // If icon is null or undefined and severity exists, use default severity icon
     if ((icon === null || icon === undefined) && severity) {
-      return getSeverityIcon(severity);
+      return getSeverityIcon(severity, metrics.icon);
     }
 
     // If icon is null or undefined and no severity, show no icon
@@ -129,15 +141,15 @@ function AlertBase(props: AlertProps, ref: React.Ref<View>) {
   // and color scheme (text/icon use measured contrast, not fixed palette steps).
   const themed = useMemo(() => {
     const roles = resolveVariantRoles(theme, { variant, color: finalColor });
-    const gapSm = resolveSpacing(theme, 'sm');
-    const gapXs = resolveSpacing(theme, 'xs');
-    const iconSize = resolveIconSize(theme, 'md');
+    const gapSm = resolveSpacing(theme, metrics.gap);
+    const gapXs = resolveSpacing(theme, metrics.titleGap);
+    const iconSize = resolveIconSize(theme, metrics.icon);
     // The close target is larger than its icon; negative margins give the
     // difference back so the alert's layout doesn't grow.
     const targetInset = -(CLOSE_TARGET - iconSize) / 2;
     const root: ViewStyle = {
       borderRadius: resolveRadius(theme, radius),
-      padding: resolveSpacing(theme, 'md'),
+      padding: resolveSpacing(theme, metrics.padding),
       backgroundColor: roles.fill,
       borderColor: roles.border,
     };
@@ -145,11 +157,11 @@ function AlertBase(props: AlertProps, ref: React.Ref<View>) {
       roles,
       iconSize,
       root,
-      iconWrap: { marginEnd: gapSm, marginTop: 2 } as ViewStyle,
+      iconWrap: { marginEnd: gapSm, marginTop: metrics.iconOffset } as ViewStyle,
       titleGap: gapXs === 'auto' ? 0 : gapXs,
       close: { marginStart: gapSm, marginTop: targetInset, marginEnd: targetInset, marginBottom: targetInset } as ViewStyle,
     };
-  }, [theme, variant, finalColor, radius]);
+  }, [theme, variant, finalColor, radius, metrics]);
 
   const textColor = themed.roles.text;
   const iconColor = themed.roles.text;
@@ -175,7 +187,7 @@ function AlertBase(props: AlertProps, ref: React.Ref<View>) {
           {React.isValidElement<IconElementProps>(finalIcon)
             ? React.cloneElement(finalIcon, {
               color: iconColor,
-              size: 'md'
+              size: metrics.icon,
             })
             : finalIcon
           }
@@ -188,7 +200,7 @@ function AlertBase(props: AlertProps, ref: React.Ref<View>) {
           <Text
             {...mergeSlotProps(
               {
-                size: 'lg',
+                size: metrics.title,
                 fw: '600',
                 style: { color: textColor, marginBottom: children ? themed.titleGap : 0 },
               },
@@ -202,7 +214,7 @@ function AlertBase(props: AlertProps, ref: React.Ref<View>) {
         {children && (
           <Text
             {...mergeSlotProps(
-              { size: 'md', lh: 20, style: { color: textColor } },
+              { size: metrics.body, lh: metrics.lineHeight, style: { color: textColor } },
               bodyProps
             )}
           >

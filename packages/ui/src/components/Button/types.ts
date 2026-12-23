@@ -4,6 +4,7 @@ import type { LayoutChangeEvent, PressableProps, ViewStyle } from 'react-native'
 import type { BorderRadiusProps } from '../../core/theme/radius';
 import type { ShadowProps } from '../../core/theme/shadow';
 import type { SizeValue } from '../../core/theme/sizes';
+import type { StylesApiProps } from '../../core/theme/slotStyles';
 import type { BaseProps, ColorProp, PassthroughAccessibilityProps } from '../../core/types/base';
 import type { LayoutProps } from '../../core/utils/layout';
 import type { TextProps } from '../Text';
@@ -31,8 +32,20 @@ export type { PassthroughAccessibilityProps };
  */
 export type ButtonAccessibilityProps = Omit<PassthroughAccessibilityProps, 'accessibilityLabel' | 'accessibilityHint'>;
 
+/**
+ * Named parts of a Button, for the `styles` prop and `theme.components.Button.styles`.
+ *
+ * - `root` — the pressable (fill, border, padding, radius)
+ * - `label` — the label text
+ * - `startSection` — wrapper around `startSection`
+ * - `endSection` — wrapper around `endSection`
+ * - `loader` — the loader shown while `loading`
+ */
+export type ButtonStylesNames = 'root' | 'label' | 'startSection' | 'endSection' | 'loader';
+
 export interface ButtonProps
   extends BaseProps<ViewStyle>,
+    StylesApiProps<ButtonStylesNames, ButtonProps>,
     LayoutProps,
     BorderRadiusProps,
     ShadowProps,

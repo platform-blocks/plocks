@@ -1,5 +1,6 @@
 import { StyleSheet, type TextStyle, type ViewStyle } from 'react-native';
 import { createThemedStyles } from '../../core/hooks/useThemedStyles';
+import { webStyle } from '../../core/platform/webStyle';
 import { getControlSize, resolveFontSize, resolveSpacing } from '../../core/theme/tokens';
 import type { PlocksTheme, SizeValue } from '../../core/theme/types';
 
@@ -29,6 +30,9 @@ export const getTextAreaStyles = createThemedStyles((theme: PlocksTheme, size: S
       paddingBottom: 0,
     } as TextStyle,
     inputFill: { flexGrow: 1, flexShrink: 1, minHeight: 0 } as TextStyle,
+    // Under the text, inside the frame; the gap is one frame inset.
+    bottomSection: { marginTop: inset, ...webStyle({ cursor: 'text' }) } as ViewStyle,
+    bottomSectionDisabled: webStyle({ cursor: 'not-allowed' }) as ViewStyle,
     clearButton: { position: 'absolute', top: inset, end: inset, margin: 0 } as ViewStyle,
     counter: {
       color: theme.text.secondary,

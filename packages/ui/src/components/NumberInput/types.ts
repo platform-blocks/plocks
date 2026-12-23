@@ -1,9 +1,31 @@
 import type { TextInputProps as RNTextInputProps } from 'react-native';
 import type { TextFieldBaseProps } from '../_internal/Field/fieldProps';
-import type { ExtendedTextInputProps } from '../Input/types';
+import type { StylesApiProps } from '../../core/theme/slotStyles';
+import type { ExtendedTextInputProps, InputStylesNames } from '../Input/types';
 import type { NumberFormat, ThousandsGroupStyle } from './numberFormat';
 
-export interface NumberInputProps extends Omit<TextFieldBaseProps, 'value' | 'defaultValue' | 'onChangeText'> {
+/**
+ * Named parts of a NumberInput, for the `styles` prop and
+ * `theme.components.NumberInput.styles`. It renders an `Input`, so
+ * `theme.components.Input.styles` applies underneath.
+ *
+ * - `root` — the outer wrapper (label, frame and messages)
+ * - `label` — the label text
+ * - `description` — the description text under the label
+ * - `error` — the error message text
+ * - `helperText` — the helper (or success) message text
+ * - `frame` — the bordered box around the text input and its sections
+ * - `input` — the editable text
+ * - `startSection` — wrapper around the start section (and the − side button)
+ * - `endSection` — wrapper around the end section (and the step controls)
+ * - `controls` — the stacked up / down column (`withControls`)
+ * - `control` — each step button (stacked or side)
+ */
+export type NumberInputStylesNames = InputStylesNames | 'controls' | 'control';
+
+export interface NumberInputProps
+  extends Omit<TextFieldBaseProps, 'value' | 'defaultValue' | 'onChangeText'>,
+    StylesApiProps<NumberInputStylesNames, NumberInputProps> {
   /** Id of the TextInput; label/error ids derive from it. Generated when omitted. */
   id?: string;
 
@@ -52,6 +74,20 @@ export interface NumberInputProps extends Omit<TextFieldBaseProps, 'value' | 'de
 
   /** Multiplier applied to the step when using modifier keys */
   shiftMultiplier?: number;
+
+  /**
+   * Coarse step: Shift + ArrowUp / ArrowDown (or Shift while pressing a step
+   * button) and, on web, PageUp / PageDown.
+   * @default step * shiftMultiplier (10 * step)
+   */
+  largeStep?: number;
+
+  /**
+   * Fine step: Alt (Option) + ArrowUp / ArrowDown, or Alt while pressing a step
+   * button. Usually `step / 10`. Without it Alt steps by `step`.
+   * @default undefined
+   */
+  smallStep?: number;
   
   /** Number of decimal places */
   precision?: number;
@@ -86,7 +122,7 @@ export interface NumberInputProps extends Omit<TextFieldBaseProps, 'value' | 'de
   /** Interval or function controlling step-hold cadence */
   stepHoldInterval?: number | ((stepCount: number) => number);
 
-  /** ArrowUp / ArrowDown step the value (Shift multiplies by `shiftMultiplier`). Default true. */
+  /** ArrowUp / ArrowDown step the value (Shift: `largeStep`, Alt: `smallStep`; web PageUp / PageDown: `largeStep`). Default true. */
   withKeyboardEvents?: boolean;
   
   /** Show increment/decrement buttons */
@@ -94,6 +130,14 @@ export interface NumberInputProps extends Omit<TextFieldBaseProps, 'value' | 'de
 
   /** Render horizontal decrement/increment buttons flanking the input */
   withSideButtons?: boolean;
+
+  /**
+   * Where the `withControls` step buttons sit: `'right'` stacks them at the end
+   * of the field; `'sides'` puts − at the start and + at the end, sized for
+   * touch (and so shown on native regardless of `hideControlsOnMobile`).
+   * @default 'right'
+   */
+  controlsPosition?: 'right' | 'sides';
   
   /** Whether to hide step controls on mobile */
   hideControlsOnMobile?: boolean;

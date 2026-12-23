@@ -4,9 +4,18 @@ import type { PressableProps, StyleProp, ViewProps, ViewStyle } from 'react-nati
 import type { WebMouseEvent } from '../../core/platform/webProps';
 import type { BorderRadiusProps } from '../../core/theme/radius';
 import type { ShadowProps } from '../../core/theme/shadow';
+import type { StylesApiProps } from '../../core/theme/slotStyles';
 import type { PlocksTheme, SizeValue } from '../../core/theme/types';
 import type { BaseProps } from '../../core/types/base';
 import type { LayoutProps } from '../../core/utils/layout';
+
+/**
+ * Named parts of a Card, for the `styles` prop and `theme.components.Card.styles`.
+ *
+ * - `root` — the card surface (background, border, padding, radius, shadow)
+ * - `section` — every `Card.Section` inside the card
+ */
+export type CardStylesNames = 'root' | 'section';
 
 /**
  * Props for `Card`. Besides its own props, Card forwards every React Native
@@ -14,6 +23,7 @@ import type { LayoutProps } from '../../core/utils/layout';
  */
 export interface CardProps
   extends BaseProps<ViewStyle>,
+    StylesApiProps<CardStylesNames, CardProps>,
     LayoutProps,
     BorderRadiusProps,
     ShadowProps,

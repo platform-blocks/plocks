@@ -1,7 +1,10 @@
 import type React from 'react';
 import type { StyleProp, TextStyle, ViewStyle } from 'react-native';
+import type { StylesApiProps } from '../../core/theme/slotStyles';
 import type { BaseProps } from '../../core/types/base';
+import type { FieldStylesNames } from '../_internal/Field/Field';
 import type { ButtonProps } from '../Button/types';
+import type { UseFormReturn } from '../../form/types';
 import type { InputProps, ValidationRule } from '../Input/types';
 
 /**
@@ -9,6 +12,19 @@ import type { InputProps, ValidationRule } from '../Input/types';
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the bag holds whatever each field produces; `unknown` would force a cast in every onSubmit/validate handler
 export type FormValues = Record<string, any>;
+
+/**
+ * Named parts of a `Form.Field`, for the `styles` prop and
+ * `theme.components.FormField.styles`. They apply to the frame it draws when
+ * it has a `label`, `description`, `error` or `helperText`.
+ *
+ * - `root` — the outer wrapper
+ * - `label` — the label text
+ * - `description` — the description text under the label
+ * - `error` — the error message text
+ * - `helperText` — the helper text
+ */
+export type FormFieldStylesNames = FieldStylesNames;
 
 export type ValidationSchema<T extends FormValues = FormValues> = Partial<Record<Extract<keyof T, string>, ValidationRule[]>>;
 
@@ -72,28 +88,48 @@ export interface FormContextValue<T extends FormValues = FormValues> {
 
   /** Reset form */
   resetForm: () => void;
+
+  /**
+   * The `useForm` object the `Form` was given through its `form` prop, for
+   * custom fields (`form.getInputProps(path)`, `useFormField(form, path)`,
+   * list helpers, ...). `undefined` in a `Form` that manages its own state.
+   */
+  form?: UseFormReturn<T>;
 }
 
-export interface FormProps<T extends FormValues = FormValues> extends BaseProps<ViewStyle> {
-  /** Initial form values */
+export interface FormProps<T extends FormValues = FormValues, Submitted = T> extends BaseProps<ViewStyle> {
+  /**
+   * A form from `useForm(...)`. When given, the `Form` keeps no state of its
+   * own: `Form.Field` / `Form.Input` / `Form.Error` / `Form.Submit` bind to
+   * that form's store (each re-renders only when its own slice changes), field
+   * names may be nested paths (`user.address.city`, `items.0.name`), and
+   * `onSubmit` receives the validated (and `transformValues`-mapped) values.
+   * Initial values, validation and validation timing then come from the
+   * `useForm` options: `initialValues`, `validate`, `validateOnChange` and
+   * `validateOnBlur` on the `Form` are ignored (`validationSchema` and
+   * `Form.Field`'s `validation` still apply, on top of the hook's `validate`).
+   */
+  form?: UseFormReturn<T, Submitted>;
+
+  /** Initial form values. Ignored with `form` (use `useForm({ initialValues })`). */
   initialValues?: T;
 
   /** Form validation schema */
   validationSchema?: ValidationSchema<T>;
 
-  /** Submit handler */
-  onSubmit?: (values: T) => void | Promise<void>;
+  /** Submit handler: called with the values once they are valid. */
+  onSubmit?: (values: Submitted) => void | Promise<void>;
 
-  /** Validation handler */
+  /** Validation handler. Ignored with `form` (use `useForm({ validate })`). */
   validate?: (values: T) => Record<string, string> | Promise<Record<string, string>>;
 
   /** Whether form is disabled */
   disabled?: boolean;
 
-  /** Whether to validate on change */
+  /** Whether to validate on change. Ignored with `form` (use `useForm({ validateInputOnChange })`). */
   validateOnChange?: boolean;
 
-  /** Whether to validate on blur */
+  /** Whether to validate on blur. Ignored with `form` (use `useForm({ validateInputOnBlur })`). */
   validateOnBlur?: boolean;
 
   /** Children components */
@@ -116,8 +152,8 @@ export interface FormFieldDependency {
  *   around the children through the shared field frame, labelling a library
  *   input inside it that has no label of its own.
  */
-export interface FormFieldProps extends BaseProps<ViewStyle> {
-  /** Field name (binds the field to the enclosing `Form`). */
+export interface FormFieldProps extends BaseProps<ViewStyle>, StylesApiProps<FormFieldStylesNames, FormFieldProps> {
+  /** Field name (binds the field to the enclosing `Form`). With `<Form form={...}>` it may be a nested path (`user.address.city`, `items.0.name`). */
   name?: string;
 
   /** Field dependencies for conditional logic */

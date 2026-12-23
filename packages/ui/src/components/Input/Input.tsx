@@ -2,9 +2,10 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import type { TextInput } from 'react-native';
 import { factory } from '../../core/factory/factory';
 import { isIOS } from '../../core/platform';
+import { useSlotStyles } from '../../core/theme/slotStyles';
 import { TextInputBase } from './InputBase';
 import { PasswordToggle } from './PasswordToggle';
-import type { ExtendedTextInputProps, InputProps, ValidationRule } from './types';
+import type { ExtendedTextInputProps, InputProps, InputStylesNames, ValidationRule } from './types';
 import { validateValue } from './validation';
 
 type InputType = NonNullable<InputProps['type']>;
@@ -145,8 +146,11 @@ export const Input = factory<{
       selectionColor,
       showSoftInputOnFocus,
       editable,
+      styles,
       ...baseProps
     } = props;
+
+    const slots = useSlotStyles<InputStylesNames, InputProps>('Input', styles, props);
 
     const [showPassword, setShowPassword] = useState(false);
     const [currentLines, setCurrentLines] = useState(minLines);
@@ -260,6 +264,7 @@ export const Input = factory<{
         {...baseProps}
         ref={ref}
         inputRef={inputRef}
+        styles={slots}
         size={size}
         value={value}
         defaultValue={defaultValue}

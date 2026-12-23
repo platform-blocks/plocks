@@ -3,7 +3,9 @@ import type { StyleProp, ViewStyle } from 'react-native';
 
 import type { AdjustableProps } from '../../core/accessibility/useAdjustable';
 import type { ThemeColor } from '../../core/theme/resolveColors';
+import type { StylesApiProps } from '../../core/theme/slotStyles';
 import type { PlocksTheme, SizeValue } from '../../core/theme/types';
+import type { FieldStylesNames } from '../_internal/Field/Field';
 import type { FieldBaseProps } from '../_internal/Field/fieldProps';
 import type { TextProps } from '../Text';
 
@@ -17,6 +19,14 @@ import type { TextProps } from '../Text';
  * - `unstyled` — no track or thumb chrome; consumer styles via `trackStyle` / `thumbStyle`
  */
 export type SliderVariant = 'default' | 'filled' | 'outline' | 'minimal' | 'segmented' | 'unstyled';
+
+/**
+ * Thumb look, independent of the slider `variant`.
+ * - `default` — whatever the slider `variant` draws
+ * - `filled` — the thumb takes the active track color, with no contrasting ring
+ * - `white` — a white knob with a hairline border and a soft shadow
+ */
+export type SliderThumbVariant = 'default' | 'filled' | 'white';
 
 export interface SliderTick {
   /** Tick value. */
@@ -55,7 +65,10 @@ export interface SliderBaseProps extends Omit<FieldBaseProps, 'variant' | 'keybo
    */
   inverted?: boolean;
 
-  /** Inactive track color. */
+  /**
+   * Inactive track color.
+   * @default theme.backgrounds.track, else theme.backgrounds.borderStrong
+   */
   trackColor?: ThemeColor;
   /** Active track color. */
   activeTrackColor?: ThemeColor;
@@ -73,6 +86,20 @@ export interface SliderBaseProps extends Omit<FieldBaseProps, 'variant' | 'keybo
 
   /** Visual variant of the slider track + thumb. Defaults to `'default'`. */
   variant?: SliderVariant;
+
+  /**
+   * Thumb look, layered over `variant`: `'filled'` drops the contrasting ring so
+   * the thumb is one block of the active color, `'white'` is a white knob with a
+   * subtle border and shadow.
+   * @default 'default'
+   */
+  thumbVariant?: SliderThumbVariant;
+  /**
+   * Show a translucent ring around the thumb while it is dragged or focused.
+   * It grows in, or appears at once under reduced motion.
+   * @default false
+   */
+  withThumbHalo?: boolean;
 
   /** Additional styling for the inactive track. */
   trackStyle?: StyleProp<ViewStyle>;
@@ -130,7 +157,36 @@ export interface SliderBaseProps extends Omit<FieldBaseProps, 'variant' | 'keybo
   id?: string;
 }
 
-export interface SliderProps extends SliderBaseProps {
+/**
+ * Named parts of a Slider / RangeSlider, for the `styles` prop and
+ * `theme.components.Slider.styles` (`theme.components.RangeSlider.styles` for
+ * the range slider). The matching style props (`trackStyle`, `thumbStyle`, …)
+ * win over these.
+ *
+ * - `root` — the outer wrapper (label, track and messages)
+ * - `label` — the label text
+ * - `description` — the description text under the label
+ * - `error` — the error message text
+ * - `helperText` — the helper (or success) message text
+ * - `track` — the inactive track
+ * - `activeTrack` — the filled part of the track
+ * - `thumb` — the thumb (both thumbs of a range slider)
+ * - `tick` — inactive tick marks
+ * - `activeTick` — active tick marks
+ * - `tickLabel` — tick label text
+ * - `valueLabel` — the value bubble wrapper
+ */
+export type SliderStylesNames =
+  | FieldStylesNames
+  | 'track'
+  | 'activeTrack'
+  | 'thumb'
+  | 'tick'
+  | 'activeTick'
+  | 'tickLabel'
+  | 'valueLabel';
+
+export interface SliderProps extends SliderBaseProps, StylesApiProps<SliderStylesNames, SliderProps> {
   /** Value (controlled). */
   value?: number;
   /** Initial value (uncontrolled). */
@@ -143,7 +199,7 @@ export interface SliderProps extends SliderBaseProps {
   valueLabel?: ((value: number) => string) | null;
 }
 
-export interface RangeSliderProps extends SliderBaseProps {
+export interface RangeSliderProps extends SliderBaseProps, StylesApiProps<SliderStylesNames, RangeSliderProps> {
   /** Range value `[start, end]` (controlled). */
   value?: [number, number];
   /** Initial range (uncontrolled). Default `[min, max]`. */
@@ -212,6 +268,12 @@ export interface SliderThumbProps {
   thumbStyle?: StyleProp<ViewStyle>;
   thumbSize: number;
   variant?: SliderVariant;
+  thumbVariant?: SliderThumbVariant;
+  /** Draw the halo while dragging or `focused`. */
+  withHalo?: boolean;
+  focused?: boolean;
+  /** Halo color for a `white` thumb (the active track color). */
+  haloColor?: string;
   /** Adjustable props from `useAdjustable` plus the field wiring. */
   a11y?: AdjustableProps;
   onFocus?: () => void;

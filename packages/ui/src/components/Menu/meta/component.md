@@ -59,6 +59,10 @@ examples:
   - submenu
   - context
   - positioning
+  - item-description
+  - empty
+  - load-more
+  - scroll-area
 ---
 
 The Menu component provides a dropdown interface for navigation links, actions, and contextual options.

@@ -74,7 +74,7 @@ interface HeaderCellProps<T> {
   headerTextProps?: Omit<TextProps, 'children'>;
 }
 
-function HeaderCell<T>({
+function HeaderCellInner<T>({
   shared,
   column,
   colIdx,
@@ -333,6 +333,13 @@ function HeaderCell<T>({
   );
 }
 
+/**
+ * Memoized: a header cell carries a menu and a filter popover, so it is skipped
+ * by header-row renders that only concern another cell (the select-all
+ * checkbox, another column's open filter).
+ */
+const HeaderCell = React.memo(HeaderCellInner) as typeof HeaderCellInner;
+
 export interface DataTableHeaderRowProps<T> extends Omit<HeaderCellProps<T>, 'column' | 'colIdx' | 'filterOpen' | 'isFirst' | 'isLast'> {
   openFilterColumn: string | null;
   selection: { isAllSelected: boolean; isIndeterminate: boolean; toggleAll: () => void };
@@ -341,7 +348,8 @@ export interface DataTableHeaderRowProps<T> extends Omit<HeaderCellProps<T>, 'co
 /** The column header row: select-all, expand spacer, one header per column, actions spacer. */
 function DataTableHeaderRowInner<T>(props: DataTableHeaderRowProps<T>) {
   const { t: translateBuiltin } = useI18n();
-  const { shared, openFilterColumn, selection } = props;
+  const { openFilterColumn, selection, ...cellProps } = props;
+  const { shared } = cellProps;
   const { colors, columns } = shared;
   const helperStyle = [styles.noBottomBorder, shared.columnDividerStyle(-1), { backgroundColor: colors.headerBg }];
 
@@ -374,7 +382,7 @@ function DataTableHeaderRowInner<T>(props: DataTableHeaderRowProps<T>) {
       {columns.map((column, colIdx) => (
         <HeaderCell
           key={column.key}
-          {...props}
+          {...cellProps}
           column={column}
           colIdx={colIdx}
           filterOpen={openFilterColumn === column.key}
@@ -408,7 +416,7 @@ export interface DataTableFilterRowProps<T> {
  * column layout (helper cells + one cell per visible column + trailing actions
  * spacer) so the inline controls stay aligned.
  */
-export function DataTableFilterRow<T>({ shared, data, ariaRowIndex, onCommit }: DataTableFilterRowProps<T>) {
+function DataTableFilterRowInner<T>({ shared, data, ariaRowIndex, onCommit }: DataTableFilterRowProps<T>) {
   const { colors, columns } = shared;
   const helperStyle = [styles.noBottomBorder, shared.columnDividerStyle(-1), { backgroundColor: colors.headerBg }];
   const cellRole = a11yProps({ role: shared.grid ? 'gridcell' : 'cell' });
@@ -452,6 +460,8 @@ export function DataTableFilterRow<T>({ shared, data, ariaRowIndex, onCommit }: 
     </TableTr>
   );
 }
+
+export const DataTableFilterRow = React.memo(DataTableFilterRowInner) as typeof DataTableFilterRowInner;
 
 const styles = StyleSheet.create({
   controls: {

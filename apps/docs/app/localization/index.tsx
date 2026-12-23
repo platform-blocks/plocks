@@ -5,6 +5,7 @@ import { CodeBlock } from '@plocks/code';
 import { useBrowserTitle, formatPageTitle } from 'hooks/useBrowserTitle';
 import { DocsPage } from 'components';
 import { DocsPageHeader } from '../../components/DocsPageHeader';
+import { GUIDE_SOURCE_PATHS } from '../../utils/sourceLinks';
 import { LOCALIZATION_DEMO_LOCALES, LOCALIZATION_STEPS } from '../../config/localization';
 
 /**
@@ -39,7 +40,7 @@ function LocaleSwitcher() {
 
 function LocalizationContent() {
   return (
-    <DocsPage>
+    <DocsPage editPath={GUIDE_SOURCE_PATHS['/localization']}>
       <Block gap="md" mb="lg">
         <DocsPageHeader tx="localization.title" />
         <Text tx="localization.intro" c="muted" />

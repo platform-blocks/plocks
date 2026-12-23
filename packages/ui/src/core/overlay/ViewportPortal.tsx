@@ -8,7 +8,7 @@ import { useLatestCallback } from '../hooks/useLatestCallback';
 import { isWeb, webStyle } from '../platform';
 import { pointerEventsStyles } from '../platform/pointerEvents';
 import { useOptionalOverlayApi } from '../providers/OverlayProvider';
-import type { OverlayConfig } from '../providers/OverlayProvider';
+import type { OverlayApiValue, OverlayConfig } from '../providers/OverlayProvider';
 import type { LayerDismissReason } from './layerStack';
 import { LayerScope, useLayer, useParentLayerId } from './useLayer';
 
@@ -27,6 +27,13 @@ export interface ViewportPortalProps {
   closeOnEscape?: boolean;
   /** Called when Escape / back asks the layer to close. */
   onDismiss?: (reason: LayerDismissReason) => void;
+  /**
+   * Render through this overlay host instead of the nearest OverlayProvider,
+   * e.g. the topmost open modal's (`getTopOverlayHost()`), so the layer shows
+   * above that modal. When it changes, the layer moves to the new host and
+   * its content remounts. @default the nearest OverlayProvider
+   */
+  host?: OverlayApiValue | null;
 }
 
 const FILL: ViewStyle = { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 };
@@ -47,8 +54,10 @@ export function ViewportPortal({
   zIndex,
   closeOnEscape = false,
   onDismiss,
+  host,
 }: ViewportPortalProps) {
-  const api = useOptionalOverlayApi();
+  const contextApi = useOptionalOverlayApi();
+  const api = host ?? contextApi;
   const parentLayerId = useParentLayerId();
   const overlayIdRef = useRef<string | null>(null);
   const apiRef = useRef(api);
@@ -56,14 +65,13 @@ export function ViewportPortal({
   const portaled = withinPortal && !!api;
 
   useIsomorphicLayoutEffect(() => {
-    apiRef.current = api;
-    if (!portaled || !api) {
-      if (overlayIdRef.current) {
-        apiRef.current?.closeOverlay(overlayIdRef.current);
-        overlayIdRef.current = null;
-      }
-      return;
+    // Leaving the portal, or moving to another host: close where it was opened.
+    if (overlayIdRef.current && (!portaled || apiRef.current !== api)) {
+      apiRef.current?.closeOverlay(overlayIdRef.current);
+      overlayIdRef.current = null;
     }
+    apiRef.current = api;
+    if (!portaled || !api) return;
     const config: Omit<OverlayConfig, 'id'> = {
       content: children,
       fill: true,

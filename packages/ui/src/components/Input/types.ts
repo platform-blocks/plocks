@@ -1,6 +1,8 @@
 import type React from 'react';
 import type { KeyboardTypeOptions, TextInput, TextInputProps as RNTextInputProps, ViewProps } from 'react-native';
 import type { WebKeyboardEvent } from '../../core/platform/webProps';
+import type { StylesApiProps } from '../../core/theme/slotStyles';
+import type { FieldStylesNames } from '../_internal/Field/Field';
 import type { FieldVariant, TextFieldBaseProps } from '../_internal/Field/fieldProps';
 
 /** Values a validation rule compares against (`minLength`: number, `pattern`: RegExp or source string). */
@@ -52,8 +54,26 @@ export type ExtendedTextInputProps = Omit<RNTextInputProps, keyof TextFieldBaseP
   onKeyUp?: (event: WebKeyboardEvent) => void;
 };
 
+/**
+ * Named parts of a text field, for the `styles` prop and
+ * `theme.components.Input.styles`.
+ *
+ * - `root` — the outer wrapper (label, frame and messages)
+ * - `label` — the label text
+ * - `description` — the description text under the label
+ * - `error` — the error message text
+ * - `helperText` — the helper (or success) message text
+ * - `frame` — the bordered box around the text input and its sections
+ * - `input` — the editable text
+ * - `startSection` — wrapper around `startSection`
+ * - `endSection` — wrapper around `endSection` and the clear button
+ */
+export type InputStylesNames = FieldStylesNames | 'frame' | 'input' | 'startSection' | 'endSection';
+
 /** Props of the shared text-field shell (`TextInputBase`) that Input, NumberInput, PhoneInput and Search render. */
-export interface TextInputBaseProps extends TextFieldBaseProps {
+export interface TextInputBaseProps
+  extends TextFieldBaseProps,
+    StylesApiProps<InputStylesNames, TextInputBaseProps> {
   /** Flex factor for an input placed beside buttons or icons. */
   flex?: number;
   /** Color of the editable text. */
@@ -74,7 +94,9 @@ export interface TextInputBaseProps extends TextFieldBaseProps {
   containerProps?: Omit<ViewProps, 'style' | 'testID' | 'children'>;
 }
 
-export interface InputProps extends TextInputBaseProps {
+export interface InputProps
+  extends Omit<TextInputBaseProps, 'styles'>,
+    StylesApiProps<InputStylesNames, InputProps> {
   /** Input type - determines styling and behavior */
   type?:
     | 'text'

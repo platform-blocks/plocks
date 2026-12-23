@@ -12,7 +12,7 @@ const ROW: ViewStyle = { flexDirection: 'row', alignItems: 'center' };
 
 /**
  * Overlapping avatars. With `limit`, the rest collapse into a `+N` avatar
- * (named "N more" for screen readers).
+ * (named "N more" for screen readers), or into whatever `renderSurplus` returns.
  */
 export const AvatarGroup = factory<{ props: AvatarGroupProps; ref: View }>((props, ref) => {
   const {
@@ -24,6 +24,7 @@ export const AvatarGroup = factory<{ props: AvatarGroupProps; ref: View }>((prop
     bordered = true,
     surplusTooltip,
     surplusLabel,
+    renderSurplus,
     testID,
     ...rest
   } = props;
@@ -45,12 +46,16 @@ export const AvatarGroup = factory<{ props: AvatarGroupProps; ref: View }>((prop
   const surplus =
     remainingCount > 0 ? (
       <View style={wrapperStyle(visibleChildren.length)}>
-        <Avatar
-          fallback={`+${remainingCount}`}
-          bg={theme.text.secondary}
-          size={size}
-          accessibilityLabel={surplusLabel ?? `${remainingCount} more`}
-        />
+        {renderSurplus ? (
+          renderSurplus(remainingCount, childrenArray.slice(visibleChildren.length))
+        ) : (
+          <Avatar
+            fallback={`+${remainingCount}`}
+            bg={theme.text.secondary}
+            size={size}
+            accessibilityLabel={surplusLabel ?? `${remainingCount} more`}
+          />
+        )}
       </View>
     ) : null;
 

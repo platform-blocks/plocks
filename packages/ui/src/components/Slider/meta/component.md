@@ -48,6 +48,7 @@ props:
   showTicks: Render automatic tick marks based on step
   ticks: Custom tick definitions
   restrictToTicks: Snap value changes to tick positions
+  styles: Style overrides per named part (root, label, description, error, helperText, track, activeTrack, thumb, tick, activeTick, tickLabel, valueLabel) — an object, or a function of the theme and props; also settable for every instance through `theme.components.Slider.styles`
 examples:
   - Basic horizontal slider
   - Range slider with two thumbs

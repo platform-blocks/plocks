@@ -1,5 +1,5 @@
 import React from 'react';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import { OverlayProvider } from '../../../core/providers/OverlayProvider';
@@ -63,6 +63,35 @@ describe('ColorPicker (sheet path)', () => {
     // Case-insensitive match against the (lower-case) current value.
     expect(screen.getByRole('radio', { name: '#45B7D1', checked: true })).toBeTruthy();
     expect(screen.getByRole('radio', { name: '#FF6B6B', checked: false })).toBeTruthy();
+  });
+
+  describe('swatchesPerRow', () => {
+    const gridWidth = (ui: React.ReactElement) => {
+      const view = renderPicker(ui);
+      fireEvent.press(screen.getByRole('button', { name: 'Select a color' }));
+      const { width } = StyleSheet.flatten(screen.getByTestId('picker-swatches').props.style);
+      view.unmount();
+      return width;
+    };
+    // 28px swatches with a 7px gap.
+    const widthOf = (perRow: number) => perRow * 28 + (perRow - 1) * 7;
+
+    it('lays out five swatches per row by default', () => {
+      expect(gridWidth(<ColorPicker testID="picker" />)).toBe(widthOf(5));
+    });
+
+    it('sizes the grid to swatchesPerRow', () => {
+      expect(gridWidth(<ColorPicker testID="picker" swatchesPerRow={3} />)).toBe(widthOf(3));
+    });
+
+    it('still honors columns, and prefers swatchesPerRow over it', () => {
+      expect(gridWidth(<ColorPicker testID="picker" columns={4} />)).toBe(widthOf(4));
+      expect(gridWidth(<ColorPicker testID="picker" columns={4} swatchesPerRow={2} />)).toBe(widthOf(2));
+    });
+
+    it('falls back to the default for a nonsensical count', () => {
+      expect(gridWidth(<ColorPicker testID="picker" swatchesPerRow={0} />)).toBe(widthOf(5));
+    });
   });
 
   it('selects a swatch, reports the normalized hex and closes', () => {

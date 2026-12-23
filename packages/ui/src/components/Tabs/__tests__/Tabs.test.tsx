@@ -126,4 +126,84 @@ describe('Tabs', () => {
     expect(getByText('Saved')).toBeTruthy();
     expect(getByText('3')).toBeTruthy();
   });
+
+  describe('inset variant', () => {
+    const flat = (node: any) => StyleSheet.flatten(node.props.style) || {};
+
+    it('slides a surface pill under the active tab inside a tinted track', () => {
+      const { getAllByRole, getByTestId, UNSAFE_root } = render(
+        <Tabs variant="inset" items={createItems()} autoPersist={false} />
+      );
+      const [first, second] = getAllByRole('tab');
+      emitLayout(first, { x: 4, y: 4, width: 120, height: 40 });
+      emitLayout(second, { x: 124, y: 4, width: 150, height: 40 });
+
+      const track = flat(
+        UNSAFE_root.findAll((node: any) => typeof node.type === 'string' && node.props.role === 'tablist')[0]
+      );
+      expect(track.backgroundColor).toBeTruthy();
+      expect(track.borderRadius).toBeGreaterThan(0);
+      expect(track.padding).toBe(4);
+
+      fireEvent.press(second);
+      const pill = flat(getByTestId('tabs-indicator', { includeHiddenElements: true }));
+      expect(pill).toMatchObject({ position: 'absolute', left: 124, width: 150, top: 4, height: 40 });
+      expect(pill.backgroundColor).not.toBe(track.backgroundColor);
+      expect(getAllByRole('tab')[1].props['aria-selected'] ?? getAllByRole('tab')[1].props.accessibilityState?.selected).toBe(true);
+    });
+
+    it('tracks the vertical axis when orientation is vertical', () => {
+      const { getAllByRole, getByTestId } = render(
+        <Tabs variant="inset" orientation="vertical" items={createItems()} defaultValue="properties" autoPersist={false} />
+      );
+      const [first, second] = getAllByRole('tab');
+      emitLayout(first, { x: 4, y: 4, width: 140, height: 40 });
+      emitLayout(second, { x: 4, y: 44, width: 140, height: 40 });
+      const pill = flat(getByTestId('tabs-indicator', { includeHiddenElements: true }));
+      expect(pill).toMatchObject({ top: 44, height: 40, left: 4, width: 140 });
+    });
+  });
+
+  describe('contained variant', () => {
+    const flat = (node: any) => StyleSheet.flatten(node.props.style) || {};
+
+    it('frames tabs and panel together and merges the active tab with the panel', () => {
+      const { getAllByRole, getByTestId, queryByTestId, getByText } = render(
+        <Tabs variant="contained" items={createItems()} autoPersist={false} testID="tabs" />
+      );
+      const frame = flat(getByTestId('tabs'));
+      expect(frame).toMatchObject({ borderWidth: 1, overflow: 'hidden' });
+      expect(frame.borderRadius).toBeGreaterThan(0);
+
+      const [active, inactive] = getAllByRole('tab').map(flat);
+      // The inactive tab draws the divider under it; the active one paints it
+      // in the panel's surface color, so tab and panel read as one shape.
+      expect(inactive.borderBottomWidth).toBe(1);
+      expect(inactive.borderBottomColor).toBe(frame.borderColor);
+      expect(active.borderBottomColor).toBe(active.backgroundColor);
+      expect(active.borderBottomColor).not.toBe(frame.borderColor);
+
+      const filler = flat(getByTestId('tabs-filler', { includeHiddenElements: true }));
+      expect(filler).toMatchObject({ flexGrow: 1, borderBottomWidth: 1 });
+      expect(queryByTestId('tabs-indicator', { includeHiddenElements: true })).toBeNull();
+      expect(getByText('Examples content')).toBeTruthy();
+    });
+
+    it('moves the shared edge to the side facing the panel when vertical', () => {
+      const { getAllByRole, getByTestId } = render(
+        <Tabs variant="contained" orientation="vertical" items={createItems()} autoPersist={false} />
+      );
+      const [active, inactive] = getAllByRole('tab').map(flat);
+      expect(inactive.borderEndWidth).toBe(1);
+      expect(inactive.borderBottomWidth).toBe(1);
+      expect(active.borderEndColor).toBe(active.backgroundColor);
+      expect(flat(getByTestId('tabs-filler', { includeHiddenElements: true })).borderEndWidth).toBe(1);
+    });
+
+    it('keeps the default variant free of the frame and filler', () => {
+      const { getByTestId, queryByTestId } = render(<Tabs items={createItems()} autoPersist={false} testID="tabs" />);
+      expect(flat(getByTestId('tabs')).borderWidth).toBeUndefined();
+      expect(queryByTestId('tabs-filler', { includeHiddenElements: true })).toBeNull();
+    });
+  });
 });

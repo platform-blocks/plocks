@@ -2,7 +2,7 @@ import { useI18n } from '../../core/i18n/I18nContext';
 import React, { useCallback, useId, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View, type ViewStyle } from 'react-native';
 
-import { factory } from '../../core/factory/factory';
+import { factory, withStatics } from '../../core/factory/factory';
 import { useLatestCallback } from '../../core/hooks/useLatestCallback';
 import { isWeb } from '../../core/platform/flags';
 import { useTheme } from '../../core/theme/ThemeProvider';
@@ -13,6 +13,12 @@ import { resolveOptionalModule } from '../../utils/optionalModule';
 import { Pagination } from '../Pagination';
 import { Table } from '../Table';
 import { AdvancedFilterControl } from './AdvancedFilterControl';
+import {
+  DataTableColumnVisibilityToggle,
+  DataTableExportButton,
+  DataTableGlobalFilter,
+  DataTableSelectionBar,
+} from './blocks';
 import { downloadCsv } from './exportCsv';
 import { useColumnLayout } from './hooks/useColumnLayout';
 import { useColumnReorder } from './hooks/useColumnReorder';
@@ -34,16 +40,15 @@ import {
   sideBorderStyle,
   useDataTableColors,
 } from './parts/shared';
+import { buildExport, type RowPipelineInput } from './pipeline';
+import { useDataTableStoreBridge } from './useDataTable';
 import {
-  buildCsv,
   DEFAULT_COLUMN_WIDTH,
   EXPAND_COL_WIDTH,
-  filterData,
   getColumnFilterType,
   getValue,
   nextSort,
   SELECT_COL_WIDTH,
-  sortData,
 } from './utils';
 import type { DataTableColumn, DataTableFilter, DataTableProps, DataTableRowId } from './types';
 
@@ -92,9 +97,13 @@ const DEFAULT_PAGE_SIZES = [10, 25, 50, 100];
 const DEFAULT_VIRTUAL_HEIGHT = 420;
 const COMPACT_TOOLBAR_WIDTH = 700;
 
-function DataTableInner<T>(props: DataTableProps<T>, ref: React.ForwardedRef<View>) {
+function DataTableInner<T>(rawProps: DataTableProps<T>, ref: React.ForwardedRef<View>) {
   const { t: translateBuiltin } = useI18n();
+  // With a `store`, its state arrives here as the controlled props below.
+  const { props, control } = useDataTableStoreBridge(rawProps);
   const {
+    store: _store,
+    withToolbar = true,
     id,
     data,
     columns,
@@ -212,6 +221,7 @@ function DataTableInner<T>(props: DataTableProps<T>, ref: React.ForwardedRef<Vie
     onColumnVisibilityChange,
     columnOrder,
     onColumnOrderChange,
+    control: control?.columnLayout,
   });
   const { visibleColumns, columnWidths } = layout;
 
@@ -230,6 +240,8 @@ function DataTableInner<T>(props: DataTableProps<T>, ref: React.ForwardedRef<Vie
     groupBy,
     groupingActive,
     groupsDefaultExpanded,
+    toggledGroupsControl: control?.toggledGroups,
+    computeFullRows: control?.getFullRows as ((input: RowPipelineInput<T>) => T[]) | undefined,
   });
   const { fullRows, processedData, totalFiltered, groups, flatRows } = tableData;
 
@@ -376,9 +388,10 @@ function DataTableInner<T>(props: DataTableProps<T>, ref: React.ForwardedRef<Vie
     [getColumnFilter, data, updateFilter, clearFilter]
   );
 
+  const { setHiddenColumns } = layout;
   const hideColumn = useCallback(
-    (columnKey: string) => layout.setHiddenColumns((hidden) => (hidden.includes(columnKey) ? hidden : [...hidden, columnKey])),
-    [layout]
+    (columnKey: string) => setHiddenColumns((hidden) => (hidden.includes(columnKey) ? hidden : [...hidden, columnKey])),
+    [setHiddenColumns]
   );
 
   // --- Export ----------------------------------------------------------------------
@@ -386,10 +399,16 @@ function DataTableInner<T>(props: DataTableProps<T>, ref: React.ForwardedRef<Vie
   // web it downloads a file; `onExport` receives the CSV instead (the only path
   // on native).
   const handleExport = useLatestCallback(() => {
-    const rows = manualPagination
-      ? data
-      : sortData(filterData(data, activeFilters, columns, searchValue, rowFeatureToggle), sortBy, columns);
-    const csv = buildCsv(rows, visibleColumns);
+    const { csv, rows } = buildExport({
+      data,
+      columns,
+      visibleColumns,
+      activeFilters,
+      searchValue,
+      sortBy,
+      rowFeatureToggle,
+      manualPagination,
+    });
     if (onExport) onExport(csv, rows);
     else downloadCsv(csv, exportFileName);
   });
@@ -547,6 +566,21 @@ function DataTableInner<T>(props: DataTableProps<T>, ref: React.ForwardedRef<Vie
     [colors, density, visibleColumns, selectable, expandableRowRender, rowActions, actionsColumnWidth, columnDividerStyle, grid]
   );
 
+  // One toggle per group key, kept across renders so a group-header row only
+  // re-renders (and re-aggregates its rows) when the group itself changes.
+  const { toggleGroup } = tableData;
+  const groupToggles = useMemo(() => {
+    const cache = new Map<string, () => void>();
+    return (key: string) => {
+      let toggle = cache.get(key);
+      if (!toggle) {
+        toggle = () => toggleGroup(key);
+        cache.set(key, toggle);
+      }
+      return toggle;
+    };
+  }, [toggleGroup]);
+
   const bodyRows = useMemo(() => {
     if (virtual) return null;
     if (!groupingActive || !groups) {
@@ -561,7 +595,7 @@ function DataTableInner<T>(props: DataTableProps<T>, ref: React.ForwardedRef<Vie
     let flatIndex = 0;
     groups.forEach((group) => {
       const expanded = tableData.isGroupExpanded(group.key);
-      const toggle = () => tableData.toggleGroup(group.key);
+      const toggle = groupToggles(group.key);
       const label = renderGroupHeader
         ? renderGroupHeader({ value: group.value, rows: group.rows, count: group.rows.length, expanded, toggle })
         : `${group.value == null || group.value === 'undefined' ? '—' : String(group.value)} (${group.rows.length})`;
@@ -592,6 +626,7 @@ function DataTableInner<T>(props: DataTableProps<T>, ref: React.ForwardedRef<Vie
     allRowIds,
     renderRow,
     tableData,
+    groupToggles,
     renderGroupHeader,
     aggregateRowProps,
   ]);
@@ -657,7 +692,7 @@ function DataTableInner<T>(props: DataTableProps<T>, ref: React.ForwardedRef<Vie
 
   const rootStyle = [styles.root, fullWidth ? styles.fullWidth : null, resolveStyleProps(styleProps, theme), style];
 
-  const toolbar = (
+  const toolbar = !withToolbar ? null : (
     <DataTableToolbar<T>
       colors={colors}
       compact={toolbarCompact}
@@ -685,34 +720,46 @@ function DataTableInner<T>(props: DataTableProps<T>, ref: React.ForwardedRef<Vie
     />
   );
 
-  const paginationFooter = pagination && onPaginationChange && !groupingActive ? (
-    <View
-      style={[
-        styles.paginationBar,
-        {
-          paddingHorizontal: resolveSpacing(theme, 'md'),
-          paddingVertical: resolveSpacing(theme, 'md'),
-          borderTopColor: colors.hairline,
-        },
-      ]}
-    >
-      <Pagination
-        value={pagination.page}
-        total={Math.max(1, Math.ceil(totalFiltered / pagination.pageSize))}
-        onChange={(page) => onPaginationChange({ ...pagination, page })}
-        showTotal
-        totalItems={totalFiltered}
-        pageSize={pagination.pageSize}
-        showSizeChanger={showRowsPerPageControl}
-        pageSizeOptions={rowsPerPageOptions}
-        onPageSizeChange={(size) => {
-          if (size === pagination.pageSize) return;
-          onPaginationChange({ ...pagination, page: 1, pageSize: size });
-        }}
-        {...paginationProps}
-      />
-    </View>
-  ) : null;
+  // Memoized so the footer is skipped by changes that leave the page alone
+  // (selection, expansion, column widths, cell focus, editing).
+  const pagePadding = resolveSpacing(theme, 'md');
+  const paginationFooter = useMemo(
+    () => pagination && onPaginationChange && !groupingActive ? (
+      <View
+        style={[
+          styles.paginationBar,
+          { paddingHorizontal: pagePadding, paddingVertical: pagePadding, borderTopColor: colors.hairline },
+        ]}
+      >
+        <Pagination
+          value={pagination.page}
+          total={Math.max(1, Math.ceil(totalFiltered / pagination.pageSize))}
+          onChange={(page) => onPaginationChange({ ...pagination, page })}
+          showTotal
+          totalItems={totalFiltered}
+          pageSize={pagination.pageSize}
+          showSizeChanger={showRowsPerPageControl}
+          pageSizeOptions={rowsPerPageOptions}
+          onPageSizeChange={(size) => {
+            if (size === pagination.pageSize) return;
+            onPaginationChange({ ...pagination, page: 1, pageSize: size });
+          }}
+          {...paginationProps}
+        />
+      </View>
+    ) : null,
+    [
+      pagination,
+      onPaginationChange,
+      groupingActive,
+      pagePadding,
+      colors.hairline,
+      totalFiltered,
+      showRowsPerPageControl,
+      rowsPerPageOptions,
+      paginationProps,
+    ]
+  );
 
   if (loading) {
     return (
@@ -849,15 +896,27 @@ const DataTableBase = factory<{ props: DataTableProps<unknown>; ref: View }>(Dat
   displayName: 'DataTable',
 });
 
+type DataTableComponent = (<T>(
+  props: DataTableProps<T> & VisibilityProps & React.RefAttributes<View>
+) => React.ReactElement | null) & { displayName?: string };
+
 /**
  * Feature-rich data table: sorting, filtering, search, pagination (client or
  * server), selection, inline editing, expandable rows, grouping & aggregates,
  * pinned / resizable / reorderable columns, CSV export and virtualization.
  * Forwards its ref to the root `View`.
+ *
+ * Pass a `store` from `useDataTable` to drive the table from outside; the
+ * `DataTable.GlobalFilter`, `DataTable.ColumnVisibilityToggle`,
+ * `DataTable.ExportButton` and `DataTable.SelectionBar` blocks work from the
+ * same store.
  */
-export const DataTable = DataTableBase as unknown as (<T>(
-  props: DataTableProps<T> & VisibilityProps & React.RefAttributes<View>
-) => React.ReactElement | null) & { displayName?: string };
+export const DataTable = withStatics(DataTableBase as unknown as DataTableComponent, {
+  GlobalFilter: DataTableGlobalFilter,
+  ColumnVisibilityToggle: DataTableColumnVisibilityToggle,
+  ExportButton: DataTableExportButton,
+  SelectionBar: DataTableSelectionBar,
+});
 
 const styles = StyleSheet.create({
   fill: {

@@ -133,4 +133,30 @@ describe('Tabs (react-native-web DOM)', () => {
     expect(screen.queryByRole('tabpanel')).toBeNull();
     expect(screen.getAllByRole('tab')[0].getAttribute('aria-controls')).toBeNull();
   });
+
+  it.each(['inset', 'contained'] as const)('%s keeps the tabs pattern and arrow-key navigation', (variant) => {
+    const onChange = jest.fn();
+    renderTabs({ variant, onChange });
+    const tabs = screen.getAllByRole('tab');
+    // The filler / pill are decorative: three tabs, one tab stop.
+    expect(tabs.map((t) => t.getAttribute('tabindex'))).toEqual(['0', '-1', '-1']);
+    expect(screen.getByRole('tabpanel').getAttribute('aria-labelledby')).toBe(tabs[0].id);
+
+    act(() => tabs[0].focus());
+    fireEvent.keyDown(tabs[0], { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(screen.getAllByRole('tab')[1]);
+    expect(onChange).toHaveBeenLastCalledWith('two');
+    fireEvent.keyDown(document.activeElement!, { key: 'Home' });
+    expect(onChange).toHaveBeenLastCalledWith('one');
+  });
+
+  it.each(['inset', 'contained'] as const)('%s uses the vertical arrow keys when vertical', (variant) => {
+    const onChange = jest.fn();
+    renderTabs({ variant, orientation: 'vertical', onChange });
+    expect(screen.getByRole('tablist').getAttribute('aria-orientation')).toBe('vertical');
+    const tabs = screen.getAllByRole('tab');
+    act(() => tabs[0].focus());
+    fireEvent.keyDown(tabs[0], { key: 'ArrowDown' });
+    expect(onChange).toHaveBeenLastCalledWith('two');
+  });
 });

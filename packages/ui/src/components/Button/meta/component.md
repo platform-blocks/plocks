@@ -18,6 +18,7 @@ props:
   fullWidth: Stretch to fill the parent container (buttons size to their content by default)
   labelProps: Override props applied to the inner label `<Text>` (style, fw, ff, size, c)
   tooltip: Wraps the button in a Tooltip
+  styles: Style overrides per named part (root, label, startSection, endSection, loader) — an object, or a function of the theme and props; also settable for every instance through `theme.components.Button.styles`
 examples:
   - basic
   - variants

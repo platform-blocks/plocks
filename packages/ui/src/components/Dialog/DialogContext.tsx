@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useCallback, ReactNode, useMemo, useEffect } from 'react';
-import { DialogConfig, DialogContextValue } from './types';
+import { DialogCloseOptions, DialogConfig, DialogContextValue } from './types';
 import { devError } from '../../core/utils/logger';
 
 // Split contexts for API vs state to minimize re-renders
@@ -7,6 +7,27 @@ const DialogApiContext = createContext<Pick<DialogContextValue, 'openDialog' | '
 const DialogsStateContext = createContext<DialogConfig[] | null>(null);
 
 type DialogApi = Pick<DialogContextValue, 'openDialog' | 'closeDialog' | 'removeDialog' | 'closeAllDialogs'>;
+
+/** Stacking settings of the nearest `DialogProvider`, read by `Dialog` and `DialogRenderer`. */
+interface DialogStackConfig {
+  maxStackDepth: number;
+  withStackTransform: boolean;
+  /** Puts a dialog whose guarded close was refused back to open. */
+  cancelClose: (id: string) => void;
+}
+
+const DEFAULT_STACK_CONFIG: DialogStackConfig = {
+  maxStackDepth: 3,
+  withStackTransform: false,
+  cancelClose: () => {},
+};
+
+const DialogStackConfigContext = createContext<DialogStackConfig>(DEFAULT_STACK_CONFIG);
+
+/** Library-internal: the nearest `DialogProvider`'s stacking settings (defaults without one). */
+export function useDialogStackConfig(): DialogStackConfig {
+  return useContext(DialogStackConfigContext);
+}
 
 let dialogApiRef: DialogApi | null = null;
 let dialogsStateRef: DialogConfig[] = [];
@@ -47,12 +68,12 @@ const dialogBridge: DialogContextValue = {
     enqueueDialogOperation(api => api.openDialog(payload));
     return id;
   },
-  closeDialog: (id: string) => {
+  closeDialog: (id: string, options?: DialogCloseOptions) => {
     if (dialogApiRef) {
-      dialogApiRef.closeDialog(id);
+      dialogApiRef.closeDialog(id, options);
       return;
     }
-    enqueueDialogOperation(api => api.closeDialog(id));
+    enqueueDialogOperation(api => api.closeDialog(id, options));
   },
   removeDialog: (id: string) => {
     if (dialogApiRef) {
@@ -72,7 +93,7 @@ const dialogBridge: DialogContextValue = {
 
 const dialogApiBridge: DialogApi = {
   openDialog: (config) => dialogBridge.openDialog(config),
-  closeDialog: (id) => dialogBridge.closeDialog(id),
+  closeDialog: (id, options) => dialogBridge.closeDialog(id, options),
   removeDialog: (id) => dialogBridge.removeDialog(id),
   closeAllDialogs: () => dialogBridge.closeAllDialogs(),
 };
@@ -109,7 +130,24 @@ export function onDialogsRequested(listener: DialogRequestListener) {
   };
 }
 
-export function DialogProvider({ children }: { children: ReactNode }) {
+export interface DialogProviderProps {
+  children: ReactNode;
+  /**
+   * Keep dialogs that are covered by a later one mounted and visible behind
+   * it, each scaled down and nudged up a step (modal and bottom-sheet
+   * variants). Off, only the topmost dialog renders, as before.
+   * @default false
+   */
+  withStackTransform?: boolean;
+  /**
+   * With `withStackTransform`: how many stacked dialogs stay visible, the top
+   * one included. Deeper ones stay mounted but hidden.
+   * @default 3
+   */
+  maxStackDepth?: number;
+}
+
+export function DialogProvider({ children, withStackTransform = false, maxStackDepth = 3 }: DialogProviderProps) {
   const [dialogs, setDialogs] = useState<DialogConfig[]>([]);
 
   const openDialog = useCallback((config: Omit<DialogConfig, 'id'> & { id?: string }) => {
@@ -126,13 +164,26 @@ export function DialogProvider({ children }: { children: ReactNode }) {
     return id;
   }, []);
 
-  const closeDialog = useCallback((id: string) => {
+  const closeDialog = useCallback((id: string, options?: DialogCloseOptions) => {
     setDialogs(prev => prev.map(dialog => 
       dialog.id === id 
-        ? { ...dialog, isClosing: true }
+        ? { ...dialog, isClosing: true, closeGuarded: options?.guarded === true }
         : dialog
     ));
   }, []);
+
+  const cancelClose = useCallback((id: string) => {
+    setDialogs(prev => prev.map(dialog =>
+      dialog.id === id && dialog.isClosing
+        ? { ...dialog, isClosing: false, closeGuarded: false }
+        : dialog
+    ));
+  }, []);
+
+  const stackConfig = useMemo<DialogStackConfig>(
+    () => ({ maxStackDepth, withStackTransform, cancelClose }),
+    [maxStackDepth, withStackTransform, cancelClose]
+  );
 
   const removeDialog = useCallback((id: string) => {
     setDialogs(prev => {
@@ -182,7 +233,9 @@ export function DialogProvider({ children }: { children: ReactNode }) {
   return (
     <DialogApiContext.Provider value={apiValue}>
       <DialogsStateContext.Provider value={dialogs}>
-        {children}
+        <DialogStackConfigContext.Provider value={stackConfig}>
+          {children}
+        </DialogStackConfigContext.Provider>
       </DialogsStateContext.Provider>
     </DialogApiContext.Provider>
   );

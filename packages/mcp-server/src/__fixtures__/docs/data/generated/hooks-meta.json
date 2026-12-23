@@ -1,0 +1,48 @@
+{
+  "useToggle": {
+    "title": "useToggle",
+    "category": "state",
+    "order": 10,
+    "tags": [
+      "toggle",
+      "boolean"
+    ],
+    "status": "stable",
+    "since": "0.5.0",
+    "hidden": false,
+    "name": "useToggle",
+    "description": "Switch between two or more values in order, as a boolean toggle by default."
+  },
+  "useDisclosure": {
+    "title": "useDisclosure",
+    "category": "state",
+    "order": 20,
+    "tags": [
+      "open-close",
+      "modal"
+    ],
+    "status": "stable",
+    "since": "0.1.0",
+    "hidden": false,
+    "name": "useDisclosure",
+    "description": "Manage boolean open/close state with `open`, `close`, and `toggle` handlers."
+  },
+  "useBreakpoint": {
+    "title": "useBreakpoint",
+    "category": "layout",
+    "order": 10,
+    "tags": [
+      "responsive"
+    ],
+    "since": "0.1.0",
+    "name": "useBreakpoint",
+    "description": "Read the current breakpoint."
+  },
+  "useInternal": {
+    "title": "useInternal",
+    "category": "state",
+    "hidden": true,
+    "name": "useInternal",
+    "description": "Hidden."
+  }
+}

@@ -1,2 +1,2 @@
 export { ColorInput } from './ColorInput';
-export type { ColorInputProps } from './types';
+export type { ColorInputProps, ColorInputStylesNames } from './types';

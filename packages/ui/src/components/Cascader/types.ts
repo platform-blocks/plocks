@@ -1,8 +1,27 @@
 import type React from 'react';
+import type { StylesApiProps } from '../../core/theme/slotStyles';
+import type { FieldStylesNames } from '../_internal/Field/Field';
 import type { FieldBaseProps } from '../_internal/Field/fieldProps';
 import type { PlacementType } from '../../core/utils/positioning-enhanced';
 export interface CascaderOption { value: string; label?: string; children?: CascaderOption[]; disabled?: boolean }
-export interface CascaderProps extends FieldBaseProps {
+/**
+ * Named parts of a Cascader, for the `styles` prop and
+ * `theme.components.Cascader.styles`.
+ *
+ * - `root` — the outer wrapper (label, trigger and messages)
+ * - `label` — the label text
+ * - `description` — the description text under the label
+ * - `error` — the error message text
+ * - `helperText` — the helper (or success) message text
+ * - `frame` — the bordered trigger box
+ * - `input` — the selected path / placeholder text
+ * - `startSection` — wrapper around `startSection`
+ * - `endSection` — wrapper around the chevron
+ * - `dropdown` — the floating options surface
+ * - `option` — one option row (in a column or in the search results)
+ */
+export type CascaderStylesNames = FieldStylesNames | 'frame' | 'input' | 'startSection' | 'endSection' | 'dropdown' | 'option';
+export interface CascaderProps extends FieldBaseProps, StylesApiProps<CascaderStylesNames, CascaderProps> {
   data: CascaderOption[]; value?: string[] | null; defaultValue?: string[] | null; onChange?: (path: string[] | null, options: CascaderOption[]) => void;
   placeholder?: string; changeOnSelect?: boolean; allowDeselect?: boolean; closeOnSelect?: boolean;
   expandTrigger?: 'click' | 'hover';

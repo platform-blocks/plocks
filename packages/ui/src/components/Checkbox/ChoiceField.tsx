@@ -7,12 +7,14 @@ import { getNodeText } from '../../core/accessibility/useA11yId';
 import { useFieldA11y, type FieldA11yIds } from '../../core/accessibility/useFieldA11y';
 import { useThemedStyles } from '../../core/hooks/useThemedStyles';
 import { isIOS, isNative, webStyle } from '../../core/platform';
-import { getControlSize } from '../../core/theme/tokens';
+import type { SlotStyles } from '../../core/theme/slotStyles';
+import { getControlSize, resolveDisabledOpacity } from '../../core/theme/tokens';
 import { mergeSlotProps } from '../../core/utils/mergeSlotProps';
 import type { SizeValue } from '../../core/theme/types';
 import type { TextProps } from '../Text';
 import { FieldHeader } from '../_internal/FieldHeader';
 import { useDisclaimer, type DisclaimerSupport } from '../_internal/Disclaimer/disclaimerUtils';
+import { useFieldContext } from '../_internal/Field/Field';
 
 /**
  * Where a choice control's label sits. `left` / `right` are logical — they
@@ -20,6 +22,18 @@ import { useDisclaimer, type DisclaimerSupport } from '../_internal/Disclaimer/d
  * left in RTL).
  */
 export type ChoiceLabelPosition = 'left' | 'right' | 'top' | 'bottom';
+
+/**
+ * Named parts of the `ChoiceField` frame, shared by Checkbox, Switch and Radio.
+ *
+ * - `root` — the outer wrapper (control, label block and footer)
+ * - `body` — the row (or column) holding the control and its label block
+ * - `label` — the label text
+ * - `description` — the description text under the label
+ * - `error` — the error message text
+ * - `helperText` — the helper (or success) message text
+ */
+export type ChoiceFieldStylesNames = 'root' | 'body' | 'label' | 'description' | 'error' | 'helperText';
 
 /** What the control rendered inside a `ChoiceField` receives. */
 export interface ChoiceFieldRenderProps {
@@ -81,6 +95,12 @@ export interface ChoiceFieldProps extends DisclaimerSupport {
    * label that sits after the control (usually the control's width + `gap`).
    */
   footerInset?: number;
+  /**
+   * Resolved part styles (the owning control's `useSlotStyles` result).
+   * `style` wins over `styles.root`; `labelProps` / `descriptionProps` win
+   * over `styles.label` / `styles.description`. Other keys are ignored.
+   */
+  styles?: SlotStyles<ChoiceFieldStylesNames>;
   style?: StyleProp<ViewStyle>;
   children: (field: ChoiceFieldRenderProps) => React.ReactNode;
 }
@@ -141,6 +161,7 @@ export function ChoiceField({
   stackedAlign = 'center',
   gap = 8,
   footerInset = 0,
+  styles: slots,
   style,
   disclaimer,
   disclaimerProps,
@@ -179,10 +200,17 @@ export function ChoiceField({
         error: { color: theme.colors.error[5], fontSize: footerFontSize, fontFamily: theme.fontFamily } as TextStyle,
         helper: { color: theme.text.muted, fontSize: footerFontSize, fontFamily: theme.fontFamily } as TextStyle,
         success: { color: theme.colors.success[5], fontSize: footerFontSize, fontFamily: theme.fontFamily } as TextStyle,
+        // `theme.states.disabledOpacity`: the whole field fades and keeps its colors.
+        disabledFade: resolveDisabledOpacity(theme),
       };
     },
     [size, align, stackedAlign, gap]
   );
+  // Inside a disabled field (a Radio in a disabled RadioGroup) that field
+  // already fades: only the outermost disabled field carries the opacity.
+  const parentField = useFieldContext();
+  const keepsColors = styles.disabledFade !== undefined;
+  const fades = disabled && keepsColors && !parentField?.disabled;
 
   // Live regions are Android/web only: on iOS, speak a newly shown error.
   const errorText = showError && isIOS ? getNodeText(error) : '';
@@ -203,11 +231,17 @@ export function ChoiceField({
       description={description}
       required={required}
       withAsterisk={withAsterisk ?? required}
-      disabled={disabled}
+      disabled={keepsColors ? false : disabled}
       error={invalid}
       size={size}
-      labelProps={choice ? mergeSlotProps({ fw: '400' }, labelProps) : labelProps}
-      descriptionProps={descriptionProps}
+      labelProps={
+        choice || slots?.label
+          ? mergeSlotProps({ ...(choice ? { fw: '400' as const } : null), ...(slots?.label ? { style: slots.label } : null) }, labelProps)
+          : labelProps
+      }
+      descriptionProps={
+        slots?.description ? mergeSlotProps({ style: slots.description }, descriptionProps) : descriptionProps
+      }
       labelId={hasContent(label) ? ids.label : undefined}
       descriptionId={hasContent(description) ? ids.description : undefined}
       marginBottom={0}
@@ -249,11 +283,21 @@ export function ChoiceField({
   const footer = showError ? (
     // `accessible` groups the message into one native node (ignored on web).
     <View {...errorProps} accessible style={footerStyle}>
-      <RNText style={styles.error}>{error}</RNText>
+      <RNText style={slots?.error ? [styles.error, slots.error] : styles.error}>{error}</RNText>
     </View>
   ) : showHelper ? (
     <View id={helperProps.id} style={footerStyle}>
-      <RNText style={showSuccessMessage ? styles.success : styles.helper}>{showSuccessMessage ? success : helperText}</RNText>
+      <RNText
+        style={
+          slots?.helperText
+            ? [showSuccessMessage ? styles.success : styles.helper, slots.helperText]
+            : showSuccessMessage
+              ? styles.success
+              : styles.helper
+        }
+      >
+        {showSuccessMessage ? success : helperText}
+      </RNText>
     </View>
   ) : null;
 
@@ -261,8 +305,8 @@ export function ChoiceField({
   const disclaimerNode = renderDisclaimer();
 
   return (
-    <View style={style}>
-      <View style={stacked ? styles.column : styles.row}>
+    <View style={slots?.root || fades ? [fades ? { opacity: styles.disabledFade } : null, slots?.root, style] : style}>
+      <View style={slots?.body ? [stacked ? styles.column : styles.row, slots.body] : stacked ? styles.column : styles.row}>
         {labelFirst ? header : null}
         {control}
         {labelFirst ? null : header}

@@ -1,4 +1,5 @@
 export { MenuCheckboxItem, MenuRadioGroup, MenuRadioItem } from './MenuChoiceItems';
+export { MenuEmpty, MenuLoadMore, MenuScrollArea } from './MenuParts';
 export { Menu, MenuItem, MenuLabel, MenuDivider, MenuDropdown, MenuSub, useMenuContext } from './Menu';
 export { useMenuStyles, getMenuStyles } from './styles';
 export type {
@@ -12,5 +13,8 @@ export type {
   MenuCheckboxItemProps,
   MenuRadioGroupProps,
   MenuRadioItemProps,
+  MenuEmptyProps,
+  MenuLoadMoreProps,
+  MenuScrollAreaProps,
 } from './types';
 export type { MenuStyleOptions } from './styles';

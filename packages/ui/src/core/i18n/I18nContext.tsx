@@ -64,6 +64,52 @@ function resolveKey(dict: TranslationDictionary | undefined, key: string): Trans
   return undefined;
 }
 
+const pluralRules = new Map<string, Intl.PluralRules | null>();
+
+/**
+ * CLDR plural category of `count` in `locale` ("one", "few", "other"…).
+ * Without `Intl.PluralRules` (some Hermes builds) it is "one" for exactly 1
+ * and "other" for everything else.
+ */
+export function pluralCategory(locale: string, count: number): string {
+  let rules = pluralRules.get(locale);
+  if (rules === undefined) {
+    try {
+      rules = typeof Intl !== 'undefined' && typeof Intl.PluralRules === 'function' ? new Intl.PluralRules(locale) : null;
+    } catch {
+      rules = null; // not a locale this runtime knows
+    }
+    pluralRules.set(locale, rules);
+  }
+  return rules ? rules.select(count) : count === 1 ? 'one' : 'other';
+}
+
+/**
+ * Looks `key` up in one dictionary. With a numeric `count` the plural form is
+ * tried first: `key_<category>` for the dictionary's locale, then `key_other`,
+ * then the bare `key`.
+ */
+function resolveEntry(dict: TranslationDictionary | undefined, locale: string, key: string, params?: TranslationParams): TranslationEntry | undefined {
+  if (!dict) return undefined;
+  const count = params?.count;
+  if (typeof count === 'number' && Number.isFinite(count)) {
+    const plural = resolveKey(dict, `${key}_${pluralCategory(locale, count)}`) ?? resolveKey(dict, `${key}_other`);
+    if (plural !== undefined) return plural;
+  }
+  return resolveKey(dict, key);
+}
+
+const render = (entry: TranslationEntry, params?: TranslationParams) =>
+  typeof entry === 'function' ? entry(params || {}) : interpolate(entry, params);
+
+const hasPluralDefault = (key: string) => `${key}_other` in DEFAULT_COMPONENT_MESSAGES;
+
+/** Built-in English copy for `key`, used when nothing else translates it. `undefined` for an unknown key. */
+function translateDefault(key: string, params?: TranslationParams): string | undefined {
+  const entry = resolveEntry(DEFAULT_COMPONENT_MESSAGES, 'en', key, params);
+  return entry === undefined ? undefined : render(entry, params);
+}
+
 export interface I18nProviderProps {
   initial?: Partial<I18nConfig>;
   children: React.ReactNode;
@@ -94,21 +140,19 @@ export const I18nProvider: React.FC<I18nProviderProps> = ({ initial, children })
   }
 
   const t = useCallback((key: string, params?: TranslationParams) => {
-    const current = resources[locale]?.translation;
-    const fallback = resources[fallbackLocale]?.translation;
-    let entry = resolveKey(current, key) ?? resolveKey(fallback, key) ?? resolveKey(DEFAULT_COMPONENT_MESSAGES, key);
-    if (entry === undefined) {
-      onMissingKey(key, locale);
-      return key; // return key as last resort
-    }
-    if (typeof entry === 'function') return entry(params || {});
-    return interpolate(entry, params);
+    const entry = resolveEntry(resources[locale]?.translation, locale, key, params)
+      ?? resolveEntry(resources[fallbackLocale]?.translation, fallbackLocale, key, params);
+    if (entry !== undefined) return render(entry, params);
+    const builtin = translateDefault(key, params);
+    if (builtin !== undefined) return builtin;
+    onMissingKey(key, locale);
+    return key; // return key as last resort
   }, [locale, resources, fallbackLocale, onMissingKey]);
 
   const formatNumber = useCallback((value: number, opts?: Intl.NumberFormatOptions) => new Intl.NumberFormat(locale, opts).format(value), [locale]);
   const formatDate = useCallback((value: Date, opts?: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, opts).format(value), [locale]);
   const relativeTime = useCallback((value: number, unit: Intl.RelativeTimeFormatUnit, opts?: Intl.RelativeTimeFormatOptions) => formatRelativeTime(locale, value, unit, opts), [locale]);
-  const hasKey = useCallback((key: string) => !!resolveKey(resources[locale]?.translation, key) || !!resolveKey(resources[fallbackLocale]?.translation, key) || key in DEFAULT_COMPONENT_MESSAGES, [locale, resources, fallbackLocale]);
+  const hasKey = useCallback((key: string) => !!resolveKey(resources[locale]?.translation, key) || !!resolveKey(resources[fallbackLocale]?.translation, key) || key in DEFAULT_COMPONENT_MESSAGES || hasPluralDefault(key), [locale, resources, fallbackLocale]);
 
   const value = useMemo<I18nContextValue>(() => ({ locale, setLocale, t, formatNumber, formatDate, formatRelativeTime: relativeTime, hasKey }), [locale, t, formatNumber, formatDate, relativeTime, hasKey]);
 
@@ -130,11 +174,11 @@ const FALLBACK_I18N: I18nContextValue = {
   setLocale: () => {
     warnOnce('i18n.setLocale', 'setLocale() has no effect without an I18nProvider (mounted by PlocksProvider).');
   },
-  t: (key, params) => interpolate(resolveKey(DEFAULT_COMPONENT_MESSAGES, key) as string ?? key, params),
+  t: (key, params) => translateDefault(key, params) ?? interpolate(key, params),
   formatNumber: (value, opts) => new Intl.NumberFormat(defaultConfig.locale, opts).format(value),
   formatDate: (value, opts) => new Intl.DateTimeFormat(defaultConfig.locale, opts).format(value),
   formatRelativeTime: (value, unit, opts) => formatRelativeTime(defaultConfig.locale, value, unit, opts),
-  hasKey: (key) => key in DEFAULT_COMPONENT_MESSAGES,
+  hasKey: (key) => key in DEFAULT_COMPONENT_MESSAGES || hasPluralDefault(key),
 };
 
 /** The active i18n context, or an English pass-through when no provider is mounted. */

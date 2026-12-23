@@ -8,6 +8,7 @@ import { factory } from '../../core/factory';
 import { useReducedMotion } from '../../core/motion/useReducedMotion';
 import { themeColorForFirstPaint } from '../../core/theme/cssVariableTheme';
 import type { ShadowToken } from '../../core/theme/shadow';
+import { useSlotStyles } from '../../core/theme/slotStyles';
 import { useTheme } from '../../core/theme/ThemeProvider';
 import { getControlSize, resolveRadius, resolveShadow } from '../../core/theme/tokens';
 import { resolveGradientStops, type VariantRoles } from '../../core/theme/variantRoles';
@@ -34,7 +35,7 @@ import {
   resolveRoleColor,
   splitButtonLayoutStyles,
 } from './styles';
-import type { ButtonProps } from './types';
+import type { ButtonProps, ButtonStylesNames } from './types';
 import { useFocusRing } from './useFocusRing';
 
 const { LinearGradient: OptionalLinearGradient, hasLinearGradient } = resolveLinearGradient();
@@ -105,10 +106,12 @@ export const Button = factory<{ props: ButtonProps; ref: View }>((allProps, ref)
     accessibilityLabel: accessibilityLabelProp,
     accessibilityHint: accessibilityHintProp,
     labelProps,
+    styles: stylesProp,
     ...rest
   } = otherProps;
 
   const theme = useTheme();
+  const slots = useSlotStyles<ButtonStylesNames, ButtonProps>('Button', stylesProp, allProps);
   const reducedMotion = useReducedMotion();
   // An accent `color` with no `variant` means a filled button in that color;
   // without either the button stays neutral. An explicit `variant` always wins.
@@ -236,21 +239,21 @@ export const Button = factory<{ props: ButtonProps; ref: View }>((allProps, ref)
   );
 
   // The Button's defaults, with `labelProps` merged over them (weight/ff/color/style).
-  const textProps = useMemo(
-    () =>
-      mergeSlotProps(
-        {
-          size,
-          fw: '600' as const,
-          ta: 'center' as const,
-          c: renderedTextColor,
-          selectable: false,
-          style: getButtonLabelStyle(theme, size, effectiveVariant),
-        },
-        labelProps,
-      ),
-    [size, renderedTextColor, labelProps, theme, effectiveVariant],
-  );
+  const labelSlotStyle = slots.label;
+  const textProps = useMemo(() => {
+    const labelStyle = getButtonLabelStyle(theme, size, effectiveVariant);
+    return mergeSlotProps(
+      {
+        size,
+        fw: '600' as const,
+        ta: 'center' as const,
+        c: renderedTextColor,
+        selectable: false,
+        style: labelSlotStyle ? [labelStyle, labelSlotStyle] : labelStyle,
+      },
+      labelProps,
+    );
+  }, [size, renderedTextColor, labelProps, theme, effectiveVariant, labelSlotStyle]);
 
   // Wraps primitives (and arrays of them) in the label Text; elements pass through.
   const renderLabel = (content: React.ReactNode): React.ReactNode => {
@@ -353,7 +356,7 @@ export const Button = factory<{ props: ButtonProps; ref: View }>((allProps, ref)
   if (loading) {
     content = (
       <>
-        <Loader size={size} color={renderedTextColor} style={!isIconButton ? { marginEnd: iconSpacing } : undefined} />
+        <Loader size={size} color={renderedTextColor} style={slots.loader ? [!isIconButton ? { marginEnd: iconSpacing } : undefined, slots.loader] : !isIconButton ? { marginEnd: iconSpacing } : undefined} />
         {!isIconButton && renderLabel(displayContent)}
       </>
     );
@@ -363,11 +366,11 @@ export const Button = factory<{ props: ButtonProps; ref: View }>((allProps, ref)
     content = (
       <>
         {startSection ? (
-          <View style={{ marginEnd: iconSpacing }}>{withInheritedColor(startSection, renderedTextColor)}</View>
+          <View style={slots.startSection ? [{ marginEnd: iconSpacing }, slots.startSection] : { marginEnd: iconSpacing }}>{withInheritedColor(startSection, renderedTextColor)}</View>
         ) : null}
         {renderLabel(displayContent)}
         {endSection ? (
-          <View style={{ marginStart: iconSpacing }}>{withInheritedColor(endSection, renderedTextColor)}</View>
+          <View style={slots.endSection ? [{ marginStart: iconSpacing }, slots.endSection] : { marginStart: iconSpacing }}>{withInheritedColor(endSection, renderedTextColor)}</View>
         ) : null}
       </>
     );
@@ -386,6 +389,7 @@ export const Button = factory<{ props: ButtonProps; ref: View }>((allProps, ref)
           loadingFreezeStyle,
           pressed && !isInteractionDisabled ? getButtonPressedStyle(effectiveVariant) : null,
           focusRingStyle,
+          slots.root,
           pressableStyleRest,
         ]}
         onPress={handlePress}

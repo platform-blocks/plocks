@@ -8,6 +8,7 @@ import type { ThemeColor } from '../../core/theme/resolveColors';
 import type { PlocksTheme, SizeValue } from '../../core/theme/types';
 import type { BaseProps, RadiusValue } from '../../core/types/base';
 import type { TextProps } from '../Text';
+import type { AccordionController } from './useAccordion';
 
 /**
  * Single logical panel within an `Accordion`.
@@ -140,6 +141,13 @@ export interface AccordionProps extends BaseProps<ViewStyle> {
    * Applies to every item in the accordion.
    */
   titleProps?: Omit<TextProps, 'children'>;
+  /**
+   * Controller from `useAccordion()`, for expanding and collapsing items from
+   * outside the accordion (`expandAll`, `collapseAll`, `toggle`, `expand`,
+   * `collapse`, `getExpandedItems`). Works controlled or uncontrolled.
+   * @default undefined
+   */
+  controller?: AccordionController;
   /**
    * Explicit persistence key. If omitted, an automatic hash key will be generated when uncontrolled.
    */

@@ -199,6 +199,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { label: 'Theme designer', route: '/theming', icon: 'palette', order: 1, searchable: true, description: 'Build and export your light and dark theme' },
       { label: 'Localization', route: '/localization', icon: 'globe', order: 1, searchable: true },
       { label: 'FAQ', route: '/faq', icon: 'question', order: 1, bottom: true, searchable: true },
+      { label: 'Changelog', route: '/changelog', icon: 'clock', order: 1, searchable: true, description: 'Release notes for every plocks version — what was added, what was fixed, and how to upgrade' },
       { label: 'LLM docs', route: '/llms', icon: 'markdown', order: 1, searchable: true, description: 'Documentation as Markdown for language models — llms.txt, llms-full.txt, and per-page files' },
       { label: 'Contributing', route: '/contribute', icon: 'code', order: 2, searchable: true, description: 'Repo layout, local setup, and what it takes to land a component, a demo, or a docs page' },
     ]

@@ -1,2 +1,2 @@
 export { Rating } from './Rating';
-export type { RatingProps, RatingIcon } from './types';
+export type { RatingProps, RatingIcon, RatingStylesNames } from './types';

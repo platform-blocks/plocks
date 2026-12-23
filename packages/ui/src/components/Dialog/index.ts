@@ -11,3 +11,9 @@ export type {
   DialogVariant,
 } from './types';
 export type { UseSimpleDialogOptions } from './hooks/useSimpleDialog';
+export type { DialogCloseOptions } from './types';
+export type { DialogProviderProps } from './DialogContext';
+export { useDialogCloseGuard } from './closeGuard';
+export type { DialogCloseReason, DialogCloseGuard } from './closeGuard';
+export type { DialogSnapPoint } from './snapPoints';
+export type { DialogFooterProps } from './shared';

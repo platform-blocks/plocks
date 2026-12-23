@@ -95,6 +95,28 @@ describe('Tooltip (react-native-web DOM)', () => {
     expect(screen.queryByRole('tooltip')).toBeNull();
   });
 
+  it('events lets each trigger be turned off independently', async () => {
+    const { unmount } = render(<Copy events={{ focus: false }} />);
+    let trigger = screen.getByRole('button', { name: 'Copy' });
+    act(() => trigger.focus());
+    await settle();
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    fireEvent.mouseEnter(trigger);
+    await settle();
+    expect(screen.getByRole('tooltip')).toBeTruthy();
+    unmount();
+
+    render(<Copy events={{ hover: false, touch: false }} />);
+    trigger = screen.getByRole('button', { name: 'Copy' });
+    fireEvent.mouseEnter(trigger);
+    fireEvent.click(trigger);
+    await settle();
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    act(() => trigger.focus());
+    await settle();
+    expect(screen.getByRole('tooltip')).toBeTruthy();
+  });
+
   it('by default ignores the pointer and closes as soon as it leaves the trigger', async () => {
     render(<Copy />);
     const trigger = screen.getByRole('button', { name: 'Copy' });

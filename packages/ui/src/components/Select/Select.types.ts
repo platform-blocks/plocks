@@ -1,6 +1,8 @@
 import type React from 'react';
 
+import type { StylesApiProps } from '../../core/theme/slotStyles';
 import type { FieldHandle } from '../../core/types/base';
+import type { FieldStylesNames } from '../_internal/Field/Field';
 import type { FieldBaseProps, TextFieldBaseProps } from '../_internal/Field/fieldProps';
 
 /**
@@ -28,6 +30,23 @@ export interface SelectOption<T = any> {
 export type SelectHandle = FieldHandle;
 
 /**
+ * Named parts of a Select, for the `styles` prop and
+ * `theme.components.Select.styles`.
+ *
+ * - `root` — the outer wrapper (label, trigger and messages)
+ * - `label` — the label text
+ * - `description` — the description text under the label
+ * - `error` — the error message text
+ * - `helperText` — the helper (or success) message text
+ * - `frame` — the bordered trigger box
+ * - `input` — the selected value / placeholder text
+ * - `startSection` — wrapper around `startSection`
+ * - `endSection` — wrapper around the chevron
+ * - `dropdown` — the floating options surface
+ */
+export type SelectStylesNames = FieldStylesNames | 'frame' | 'input' | 'startSection' | 'endSection' | 'dropdown';
+
+/**
  * Props accepted by the Select component. A form field: label, description,
  * error and helper text are linked to the trigger through the shared `Field`
  * frame.
@@ -35,6 +54,7 @@ export type SelectHandle = FieldHandle;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export interface SelectProps<T = any>
   extends FieldBaseProps,
+    StylesApiProps<SelectStylesNames, SelectProps<T>>,
     Pick<
       TextFieldBaseProps,
       'placeholderTextColor' | 'clearButtonLabel' | 'onClear' | 'startSection' | 'startSectionProps'

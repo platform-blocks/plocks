@@ -24,8 +24,12 @@ import { ListGroup, ListGroupBody } from '../ListGroup';
 import { MenuItemButton } from '../MenuItemButton';
 import type { MenuItemButtonProps } from '../MenuItemButton';
 import { factory, withStatics } from '../../core/factory';
+import { useI18n } from '../../core/i18n/I18nContext';
 import { mergeSlotProps } from '../../core/utils/mergeSlotProps';
 import { useStyleProps } from '../../core/utils/spacing';
+import { useTheme } from '../../core/theme/ThemeProvider';
+import { getControlSize } from '../../core/theme/tokens';
+import { resolveVariantRoles } from '../../core/theme/variantRoles';
 import { useMergedRef } from '../../core/utils/mergeRefs';
 import { warnOnce } from '../../core/utils/logger';
 import { hasDOM, isNative, isWeb, webProps } from '../../core/platform';
@@ -51,6 +55,8 @@ import type {
 } from './types';
 import { useMenuStyles } from './styles';
 import { MenuCheckboxItem, MenuRadioGroup, MenuRadioItem } from './MenuChoiceItems';
+import { MenuEmpty, MenuLoadMore, MenuScrollArea } from './MenuParts';
+import { MenuEndReachedContext, useMenuEndReached } from './MenuScrollContext';
 
 import { MenuContext, useMenuContext } from './MenuContext';
 import type { MenuContextValue } from './MenuContext';
@@ -219,7 +225,11 @@ export function MenuList({
     []
   );
   const focusItemAt = useCallback((index: number) => {
-    focusElement(itemsRef.current[index]);
+    const item = itemsRef.current[index];
+    focusElement(item);
+    // Focus is moved without scrolling (so opening a menu never jumps the
+    // page); an item past the edge of a scrolling menu is brought in here.
+    item?.scrollIntoView?.({ block: 'nearest' });
   }, []);
 
   const { handleKeyDown: handleRovingKeyDown } = useRovingFocus({
@@ -290,10 +300,16 @@ export function MenuList({
     [collectItems, handleRovingKeyDown, onNavigateBack, onNavigateHorizontal, onTabOut, rtl]
   );
 
+  // Native: tells a Menu.LoadMore at the bottom when the list is scrolled to it.
+  const endReached = useMenuEndReached();
+
   const body = scrollable ? (
-    <ScrollView style={{ maxHeight, width: '100%' }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-      <ListGroupBody>{children}</ListGroupBody>
-    </ScrollView>
+    <MenuEndReachedContext.Provider value={endReached.value}>
+      <ScrollView style={{ maxHeight, width: '100%' }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled"
+        {...endReached.scrollProps}>
+        <ListGroupBody>{children}</ListGroupBody>
+      </ScrollView>
+    </MenuEndReachedContext.Provider>
   ) : (
     <View style={{ maxHeight, width: '100%', overflow: 'hidden' }}>
       <ListGroupBody>{children}</ListGroupBody>
@@ -327,6 +343,7 @@ export function MenuList({
 // ---------------------------------------------------------------------------
 
 function MenuBase(props: MenuProps, ref: Ref<View>) {
+  const { t } = useI18n();
   const {
     opened: controlledOpened,
     defaultOpened = false,
@@ -525,7 +542,7 @@ function MenuBase(props: MenuProps, ref: Ref<View>) {
       triggerOverrides.onLongPress = chain(childProps.onLongPress, (event: GestureResponderEvent) => {
         openAtPoint(event.nativeEvent.pageX, event.nativeEvent.pageY, 'first');
       });
-      triggerOverrides.accessibilityActions = [{ name: 'longpress', label: 'Open menu' }];
+      triggerOverrides.accessibilityActions = [{ name: 'longpress', label: t('plocks.open_menu') }];
       triggerOverrides.onAccessibilityAction = chain(childProps.onAccessibilityAction, (event: AccessibilityActionEvent) => {
         if (event.nativeEvent.actionName === 'longpress') openAtTrigger();
       });
@@ -621,6 +638,7 @@ function MenuItemBase(props: MenuItemProps, ref: Ref<View>) {
     disabled = false,
     startSection,
     endSection,
+    description,
     color = 'default',
     closeMenuOnClick = true,
     testID,
@@ -629,6 +647,8 @@ function MenuItemBase(props: MenuItemProps, ref: Ref<View>) {
   } = props;
 
   const { closeMenu } = useMenuContext();
+  const theme = useTheme();
+  const hasDescription = description != null && description !== false && description !== '';
 
   const handlePress = useCallback(() => {
     if (disabled) return;
@@ -649,7 +669,20 @@ function MenuItemBase(props: MenuItemProps, ref: Ref<View>) {
       {...spacingProps}
       {...menuItemA11y({ disabled })}
     >
-      {children}
+      {hasDescription ? (
+        // Two lines in the label slot. Both are the item's text, so the
+        // description is read (and matched by typeahead) after the label.
+        <View style={ITEM_TEXT}>
+          <Text
+            size={getControlSize(theme, 'sm').fontSize}
+            fw="500"
+            c={disabled ? theme.text.disabled : color === 'default' ? theme.text.primary : resolveVariantRoles(theme, { variant: 'outline', color }).text}
+          >
+            {children}
+          </Text>
+          <Text size="xs" c={disabled ? theme.text.disabled : 'muted'}>{description}</Text>
+        </View>
+      ) : children}
     </MenuItemButton>
   );
 }
@@ -677,6 +710,8 @@ function MenuDividerBase(props: MenuDividerProps, ref: Ref<View>) {
 
   return <View ref={ref} role="separator" style={[styles.divider, spacingStyles, style]} testID={testID} />;
 }
+
+const ITEM_TEXT: ViewStyle = { flex: 1, minWidth: 0 };
 
 /** A declaration only: Menu reads its props and renders the items in the dropdown. */
 function MenuDropdownBase(_props: MenuDropdownProps, _ref: Ref<View>) {
@@ -854,7 +889,11 @@ export const MenuSub = factory<{ props: MenuSubProps; ref: View }>(MenuSubBase, 
 
 const MenuRoot = factory<MenuFactoryPayload>(MenuBase, { displayName: 'Menu' });
 
-/** Dropdown menu of actions. Compound members: `Menu.Item`, `Menu.Label`, `Menu.Divider`, `Menu.Dropdown`, `Menu.Sub`. */
+/**
+ * Dropdown menu of actions. Compound members: `Menu.Item`, `Menu.Label`,
+ * `Menu.Divider`, `Menu.Dropdown`, `Menu.Sub`, the choice items, and
+ * `Menu.Empty` / `Menu.LoadMore` / `Menu.ScrollArea` for long or async lists.
+ */
 export const Menu = withStatics(MenuRoot, {
   Item: MenuItem,
   Label: MenuLabel,
@@ -864,4 +903,7 @@ export const Menu = withStatics(MenuRoot, {
   CheckboxItem: MenuCheckboxItem,
   RadioGroup: MenuRadioGroup,
   RadioItem: MenuRadioItem,
+  Empty: MenuEmpty,
+  LoadMore: MenuLoadMore,
+  ScrollArea: MenuScrollArea,
 });

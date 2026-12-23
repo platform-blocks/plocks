@@ -16,15 +16,18 @@ export interface PickerActionsProps {
   summary?: string;
   onClear?: () => void;
   clearLabel?: string;
+  /** Shows a Cancel button before Done (the `applyOnSubmit` footer). */
+  onCancel?: () => void;
+  cancelLabel?: string;
   onDone: () => void;
   doneLabel?: string;
 }
 
 /**
  * Internal: the footer of the picker panels — a live summary on the start
- * side, Clear / Done on the end side.
+ * side, Clear / (Cancel) / Done on the end side.
  */
-export function PickerActions({ summary, onClear, clearLabel, onDone, doneLabel }: PickerActionsProps) {
+export function PickerActions({ summary, onClear, clearLabel, onCancel, cancelLabel, onDone, doneLabel }: PickerActionsProps) {
   const { t } = useI18n();
   const styles = useThemedStyles((theme) => {
     const gap = resolveSpacing(theme, 'md') as number;
@@ -62,8 +65,13 @@ export function PickerActions({ summary, onClear, clearLabel, onDone, doneLabel 
             {clearLabel ?? t('plocks.clear')}
           </Button>
         ) : null}
+        {onCancel ? (
+          <Button size="sm" variant="default" onPress={onCancel}>
+            {cancelLabel ?? t('plocks.cancel')}
+          </Button>
+        ) : null}
         <Button size="sm" variant="filled" onPress={onDone}>
-          {doneLabel ?? t('plocks.done')}
+          {doneLabel ?? t(onCancel ? 'plocks.apply' : 'plocks.done')}
         </Button>
       </View>
     </View>

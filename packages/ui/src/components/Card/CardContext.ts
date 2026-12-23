@@ -1,5 +1,7 @@
 import { createContext } from 'react';
 
+import type { SlotStyle } from '../../core/theme/slotStyles';
+
 /**
  * Context shared from `<Card>` to its `Card.Section` children. The section
  * needs the parent's resolved padding (so it can negate it via negative
@@ -13,6 +15,8 @@ export interface CardContextValue {
   withBorder: boolean;
   /** Resolved border color from the theme (or the parent's `borderColor` override). */
   borderColor: string;
+  /** The Card's `styles.section`, applied to every section under its own `style`. */
+  sectionStyle?: SlotStyle;
 }
 
 export const CardContext = createContext<CardContextValue | null>(null);

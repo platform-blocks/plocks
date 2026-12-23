@@ -5,13 +5,13 @@ import { factory } from '../../core/factory/factory';
 import { useThemedStyles } from '../../core/hooks/useThemedStyles';
 import { resolveFontSize } from '../../core/theme/tokens';
 import { Text } from '../Text';
-import { useFormFieldContext, useOptionalFormContext } from './FormContext';
+import { useFormFieldContext, useInternalFormContext, useStoreFieldError } from './FormContext';
 import type { FormErrorProps } from './types';
 
 /** The error message of a form field (`error`, else the form's error for `name`), announced when it appears. */
 export const FormError = factory<{ props: FormErrorProps; ref: RNText }>(
   ({ name: nameProp, error, style, testID }, ref) => {
-    const formContext = useOptionalFormContext();
+    const formContext = useInternalFormContext();
     const fieldContext = useFormFieldContext();
     const name = nameProp ?? fieldContext?.name;
     const styles = useThemedStyles(
@@ -21,7 +21,9 @@ export const FormError = factory<{ props: FormErrorProps; ref: RNText }>(
       []
     );
 
-    const errorMessage = error || (formContext && name ? formContext.errors[name] : undefined);
+    const storeError = useStoreFieldError(formContext?.store, name);
+    const formError = formContext?.store ? storeError : formContext && name ? formContext.errors[name] : undefined;
+    const errorMessage = error || formError;
     if (!errorMessage) {
       return null;
     }

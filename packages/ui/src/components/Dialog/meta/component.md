@@ -23,6 +23,19 @@ props:
   titleProps: Override props applied to the title `<Text>` (style, fw, ff, size, c)
   autoFocus: Where focus lands on open (it always moves in) — the dialog itself by default, `true` for the first focusable field (web), or a ref to focus that element on any platform
   trapFocus: Keep Tab focus inside the dialog (web, default true); focus is always restored on close
+  footer: Content pinned to the bottom edge while the body scrolls (or a `Dialog.Footer` child); clears the bottom safe-area inset and the keyboard
+  stickyHeader: Keep the title bar pinned while the body scrolls (default true)
+  stickyFooter: Keep the footer pinned while the body scrolls (default true)
+  scrollable: Put a modal or fullscreen body in the scroll view from the start, so a footer added while open does not remount it (default false)
+  onBeforeClose: Close guard run before every user-initiated close with the reason; return or resolve false to keep the dialog open
+  fullScreenBelow: Render as the fullscreen variant below a theme breakpoint or px width
+  snapPoints: Bottom-sheet resting heights (fractions, px, '50%', 'content')
+  activeSnapPoint: Controlled index into `snapPoints`
+  defaultActiveSnapPoint: Index into `snapPoints` the sheet opens at (default 0)
+  onActiveSnapPointChange: Called with the index when the sheet settles on another snap point
+  withHandle: Show the bottom-sheet drag handle (default whenever the sheet can be dragged)
+  handlePosition: "'inside' | 'outside' — handle in the sheet's top edge or floating above it"
+  withStackTransform: Keep the dialog visible, scaled and offset, behind dialogs opened on top of it (default false)
 examples:
   - basic
   - confirmation
@@ -31,6 +44,11 @@ examples:
   - bottomsheet-scroll
   - title-customization
   - padding
+  - close-guard
+  - footer
+  - snap-points
+  - stacking
+  - fullscreen-below
 ---
 
 The Dialog component presents content above the app, supporting focus trapping, scroll locking, and multiple presentation styles (modal, confirmation, bottom sheet).

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLatestCallback } from '../../core/hooks/useLatestCallback';
 import { useControllableState } from '../../hooks/useControllableState/useControllableState';
 
-import type { TreeNode, TreeRenderNode, TreeRow } from './types';
+import type { TreeNode, TreeRenderNode, TreeRow, TreeScrollHandler, TreeScrollToOptions } from './types';
 import {
   buildDescendantMap,
   buildInitialExpanded,
@@ -65,6 +65,26 @@ export interface TreeStateResult {
   setNodeExpanded: (node: TreeNode, expanded: boolean) => void;
   childrenFor: (node: TreeNode) => TreeNode[] | undefined;
   isBranch: (node: TreeNode) => boolean;
+  /**
+   * Ids from the root down to the node, ending in the node itself — the
+   * breadcrumb of a node. `[]` when the id is unknown (including a lazy node
+   * whose branch has not loaded). Stable identity.
+   */
+  getNodePath: (id: string) => string[];
+  /**
+   * Opens every branch above the node, then asks the registered scroll handler
+   * to bring its row into view — after the commit that makes the row visible,
+   * when it was not already. Unknown ids are ignored. Under controlled
+   * expansion the request waits for the parent to apply `onExpandedIdsChange`.
+   * Stable identity.
+   */
+  scrollTo: (id: string, options?: TreeScrollToOptions) => void;
+  /**
+   * Registers the view's way of scrolling to a row (`Tree` does this itself).
+   * A custom view built on this hook passes its own; `null` unregisters.
+   * Stable identity.
+   */
+  setScrollHandler: (handler: TreeScrollHandler | null) => void;
 }
 
 /**
@@ -347,6 +367,48 @@ export function useTreeState(options: UseTreeStateOptions): TreeStateResult {
 
   const matchedIds = filter.matched;
 
+  const getNodePath = useLatestCallback((id: string): string[] => {
+    if (parentMap[id] === undefined && !data.some(node => node.id === id)) return [];
+    return [...ancestorIds(parentMap, id).reverse(), id];
+  });
+
+  // `scrollTo` may have to wait a commit: the row only enters `rowIndexById`
+  // once its ancestors are open. The request is parked here and flushed by the
+  // effect below as soon as the row exists.
+  const scrollHandler = useRef<TreeScrollHandler | null>(null);
+  const pendingScroll = useRef<{ id: string; options?: TreeScrollToOptions } | null>(null);
+  const setScrollHandler = useCallback((handler: TreeScrollHandler | null) => {
+    scrollHandler.current = handler;
+  }, []);
+  const flushScroll = useLatestCallback(() => {
+    const pending = pendingScroll.current;
+    if (!pending || !scrollHandler.current) return;
+    const index = rowIndexById.get(pending.id);
+    if (index === undefined) return;
+    pendingScroll.current = null;
+    scrollHandler.current(pending.id, index, pending.options);
+  });
+  const scrollTo = useLatestCallback((id: string, options?: TreeScrollToOptions) => {
+    const path = getNodePath(id) ?? [];
+    if (!path.length) return;
+    const ancestors = path.slice(0, -1);
+    pendingScroll.current = { id, options };
+    if (ancestors.some(ancestor => !expandedSet.has(ancestor))) {
+      setExpandedList(prev => {
+        const missing = ancestors.filter(ancestor => !prev.includes(ancestor));
+        return missing.length ? [...prev, ...missing] : prev;
+      });
+    }
+    // Already visible: nothing to wait for.
+    flushScroll();
+  });
+  useEffect(() => {
+    flushScroll();
+  }, [rowIndexById, flushScroll]);
+  useEffect(() => () => {
+    pendingScroll.current = null;
+  }, []);
+
   return useMemo<TreeStateResult>(
     () => ({
       expandedIds: expandedList,
@@ -366,6 +428,9 @@ export function useTreeState(options: UseTreeStateOptions): TreeStateResult {
       setNodeExpanded,
       childrenFor,
       isBranch,
+      getNodePath: getNodePath as TreeStateResult['getNodePath'],
+      scrollTo: scrollTo as TreeStateResult['scrollTo'],
+      setScrollHandler,
     }),
     [
       expandedList,
@@ -385,6 +450,9 @@ export function useTreeState(options: UseTreeStateOptions): TreeStateResult {
       setNodeExpanded,
       childrenFor,
       isBranch,
+      getNodePath,
+      scrollTo,
+      setScrollHandler,
     ]
   );
 }

@@ -2,6 +2,8 @@ import type React from 'react';
 import type { View } from 'react-native';
 
 import type { SizeValue } from '../../core/theme/types';
+import type { StylesApiProps } from '../../core/theme/slotStyles';
+import type { ChoiceFieldStylesNames } from '../Checkbox/ChoiceField';
 import type { FieldBaseProps } from '../_internal/Field/fieldProps';
 import type { ExternalIconComponent } from '../Icon/types';
 
@@ -12,12 +14,29 @@ import type { ExternalIconComponent } from '../Icon/types';
 export type RatingIcon = string | ExternalIconComponent | React.ReactElement;
 
 /**
+ * Named parts of a Rating, for the `styles` prop and
+ * `theme.components.Rating.styles`.
+ *
+ * - `root` — the outer wrapper (label, stars and footer)
+ * - `body` — the row (or column) holding the stars and the label block
+ * - `label` — the label text
+ * - `description` — the description text under the label
+ * - `error` — the error message text
+ * - `helperText` — the helper (or success) message text
+ * - `control` — the row of stars (the focusable control)
+ * - `item` — the wrapper of one star
+ */
+export type RatingStylesNames = ChoiceFieldStylesNames | 'control' | 'item';
+
+/**
  * Props for `Rating`.
  *
  * `style`, spacing and layout props apply to the root (label + stars +
  * footer); `ref` and `testID` go to the row of stars — the control itself.
  */
-export interface RatingProps extends Omit<FieldBaseProps, 'variant' | 'keyboardFocusId' | 'radius' | 'size'> {
+export interface RatingProps
+  extends Omit<FieldBaseProps, 'variant' | 'keyboardFocusId' | 'radius' | 'size'>,
+    StylesApiProps<RatingStylesNames, RatingProps> {
   /** Current rating value (controlled). */
   value?: number;
 

@@ -1,3 +1,3 @@
 export { Chip } from './Chip';
-export type { ChipProps, ChipVariant } from './types';
+export type { ChipProps, ChipStylesNames, ChipVariant } from './types';
 export { Chip as default } from './Chip';

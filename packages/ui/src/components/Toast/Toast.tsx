@@ -137,7 +137,7 @@ const SCALE_SCALE_FROM = 0.85;
 const EXIT_DURATION_RATIO = 0.6;
 /** Max tilt while dragging a toast sideways. */
 const SWIPE_ROTATION = 6;
-/** Thickness of the auto-close progress line along the bottom edge. */
+/** Thickness of the auto-close progress line. */
 const AUTO_CLOSE_PROGRESS_HEIGHT = 3;
 const SWIPE_FLING_DURATION = 180;
 
@@ -195,7 +195,7 @@ function ToastBase(props: ToastProps, ref: React.Ref<View>) {
     title,
     children,
     icon,
-    withCloseButton = true,
+    withCloseButton: withCloseButtonProp,
     loading = false,
     closeButtonLabel = 'Close notification',
     onClose,
@@ -206,11 +206,14 @@ function ToastBase(props: ToastProps, ref: React.Ref<View>) {
     autoHide = 4000,
     paused = false,
     withAutoCloseProgress = false,
+    autoCloseProgressPosition = 'bottom',
+    presentation = 'toast',
     position = 'top',
     style,
     testID,
     radius,
     actions,
+    action,
     dismissOnTap = false,
     persistent = false,
     animationConfig,
@@ -222,6 +225,17 @@ function ToastBase(props: ToastProps, ref: React.Ref<View>) {
     bodyProps,
     ...rest
   } = props;
+
+  const snackbar = presentation === 'snackbar';
+  const withCloseButton = withCloseButtonProp ?? !snackbar;
+  // A snackbar carries one action; a toast shows `actions` then `action`.
+  const shownActions = useMemo(() => {
+    if (snackbar) {
+      const single = action ?? actions?.[0];
+      return single ? [single] : [];
+    }
+    return action ? [...(actions ?? []), action] : actions ?? [];
+  }, [snackbar, action, actions]);
 
   const { styleProps, otherProps } = extractStyleProps(rest);
   const spacingStyles = useStyleProps(styleProps);
@@ -634,7 +648,16 @@ function ToastBase(props: ToastProps, ref: React.Ref<View>) {
       padding,
       flexDirection: 'row',
       alignItems: 'center',
-      ...(isAndroid
+      ...(snackbar
+        ? {
+          // One line of text plus its action: the bar hugs that, with a floor
+          // that keeps it a comfortable target.
+          minHeight: Math.max(40, metrics.minHeight - 12),
+          paddingVertical: Math.max(4, Math.round(padding / 2)),
+          width: '100%',
+          maxWidth: 400,
+        }
+        : isAndroid
         ? {
           minHeight: metrics.minHeight - 4,
           maxHeight: metrics.minHeight * 2,
@@ -680,8 +703,7 @@ function ToastBase(props: ToastProps, ref: React.Ref<View>) {
             // through the border, since the shadow barely registers there.
             borderWidth: 1,
             borderColor: surface.border,
-            borderStartWidth: 4,
-            borderStartColor: colorConfig[5]
+            ...(snackbar ? null : { borderStartWidth: 4, borderStartColor: colorConfig[5] }),
           };
       }
     } else {
@@ -707,8 +729,7 @@ function ToastBase(props: ToastProps, ref: React.Ref<View>) {
             backgroundColor: surface.background,
             borderWidth: 1,
             borderColor: surface.border,
-            borderStartWidth: 4,
-            borderStartColor: customColor
+            ...(snackbar ? null : { borderStartWidth: 4, borderStartColor: customColor }),
           };
       }
     }
@@ -838,7 +859,30 @@ function ToastBase(props: ToastProps, ref: React.Ref<View>) {
 
       {/* Content */}
       <View style={isAndroid ? ANDROID_CONTENT : FLEX_1}>
-        {title && (
+        {snackbar && (title || children) ? (
+          // Single line: the title leads the message inline and both truncate together.
+          <Text
+            {...mergeSlotProps(
+              {
+                size: metrics.bodySize,
+                lh: metrics.bodyLineHeight,
+                numberOfLines: 1,
+                selectable,
+                style: { color: textColor, ...(isAndroid ? { includeFontPadding: false } : null) },
+              },
+              bodyProps
+            )}
+          >
+            {title ? (
+              <Text {...mergeSlotProps({ size: metrics.bodySize, fw: '600', style: { color: textColor } }, titleProps)}>
+                {children ? `${title} ` : title}
+              </Text>
+            ) : null}
+            {children}
+          </Text>
+        ) : null}
+
+        {!snackbar && title && (
           <Text
             {...mergeSlotProps(
               {
@@ -859,7 +903,7 @@ function ToastBase(props: ToastProps, ref: React.Ref<View>) {
           </Text>
         )}
 
-        {children && (
+        {!snackbar && children && (
           <Text
             {...mergeSlotProps(
               {
@@ -881,16 +925,17 @@ function ToastBase(props: ToastProps, ref: React.Ref<View>) {
       </View>
 
       {/* Action buttons */}
-      {actions && actions.length > 0 && (
+      {shownActions.length > 0 && (
         <View style={{
           flexDirection: 'row',
           marginStart: metrics.gap,
           gap: Math.max(2, Math.round(metrics.gap / 2))
         }}>
-          {actions.map((action) => (
+          {shownActions.map((item) => (
             <Pressable
-              key={action.label}
-              onPress={action.onPress}
+              key={item.label}
+              // A snackbar has no close button by default, so its action answers it.
+              onPress={snackbar ? () => { item.onPress(); requestClose(); } : item.onPress}
               style={({ pressed }) => [
                 {
                   paddingHorizontal: metrics.actionPaddingHorizontal,
@@ -899,23 +944,23 @@ function ToastBase(props: ToastProps, ref: React.Ref<View>) {
                   minHeight: isWeb ? 24 : 32,
                   justifyContent: 'center',
                   borderRadius: 4,
-                  backgroundColor: action.color || withAlpha(variant === 'filled' ? textColor : iconColor, 0.15),
+                  backgroundColor: item.color || withAlpha(variant === 'filled' ? textColor : iconColor, 0.15),
                 },
                 pressed ? PRESSED : null,
               ]}
               hitSlop={isWeb ? undefined : 6}
               role="button"
-              aria-label={action.label}
+              aria-label={item.label}
             >
               <Text
                 selectable={selectable}
                 style={{
                   fontSize: metrics.actionFontSize,
                   fontWeight: '600',
-                  color: action.color || textColor,
+                  color: item.color || textColor,
                 }}
               >
-                {action.label}
+                {item.label}
               </Text>
             </Pressable>
           ))}
@@ -953,13 +998,13 @@ function ToastBase(props: ToastProps, ref: React.Ref<View>) {
           testID={testID ? `${testID}-progress` : undefined}
           style={{
             position: 'absolute',
-            bottom: 0,
             start: 0,
             end: 0,
             height: AUTO_CLOSE_PROGRESS_HEIGHT,
             overflow: 'hidden',
-            borderBottomStartRadius: borderRadius,
-            borderBottomEndRadius: borderRadius,
+            ...(autoCloseProgressPosition === 'top'
+              ? { top: 0, borderTopStartRadius: borderRadius, borderTopEndRadius: borderRadius }
+              : { bottom: 0, borderBottomStartRadius: borderRadius, borderBottomEndRadius: borderRadius }),
           }}
         >
           <Animated.View

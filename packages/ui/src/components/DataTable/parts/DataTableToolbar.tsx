@@ -6,14 +6,20 @@ import { a11yProps } from '../../../core/accessibility/a11yProps';
 import { useTheme } from '../../../core/theme/ThemeProvider';
 import { resolveRadius, resolveSpacing } from '../../../core/theme/tokens';
 import { Button } from '../../Button';
-import { Checkbox } from '../../Checkbox';
 import { Flex } from '../../Flex';
 import { Icon } from '../../Icon';
-import { Input } from '../../Input';
 import { Popover } from '../../Popover';
 import { Text } from '../../Text';
 import type { DataTableBulkAction, DataTableColumn, DataTableFilter, DataTableRowId } from '../types';
 import type { DataTableColors } from './shared';
+import {
+  ToolbarBulkActions,
+  ToolbarColumnsButton,
+  ToolbarColumnsPanel,
+  ToolbarExportButton,
+  ToolbarSearch,
+  ToolbarSelectedCount,
+} from './ToolbarControls';
 
 export interface DataTableToolbarProps<T> {
   colors: DataTableColors;
@@ -41,8 +47,7 @@ export interface DataTableToolbarProps<T> {
   onResetColumns: () => void;
 }
 
-/** Search remains visible; secondary controls adapt to the table's own width. */
-export function DataTableToolbar<T>({
+function DataTableToolbarInner<T>({
   colors, compact, data, columns, selectedRows, bulkActions, searchable, searchPlaceholder,
   searchValue, onSearchChange, activeFilters, getColumnFilter, onClearFilters,
   onRemoveFilter, renderFilterControl, editMode, onEditModeChange, exportable,
@@ -56,34 +61,18 @@ export function DataTableToolbar<T>({
   };
   const filterableColumns = columns.filter((column) => column.filterable);
   const hasSecondaryActions = !!onEditModeChange || exportable || showColumnVisibilityManager;
-  const visibleCount = columns.length - columns.filter((column) => hiddenSet.has(column.key)).length;
 
   const columnsContent = (
-    <View style={styles.columnsBody}>
-      <View style={styles.columnsHeading}>
-        <Text variant="small" fw="semibold">{translateBuiltin('plocks.columns')}</Text>
-        <Button size="xs" variant="ghost" onPress={onResetColumns}>{translateBuiltin('plocks.reset_columns')}</Button>
-      </View>
-      <ScrollView style={styles.columnsList}>
-        {columns.map((column) => {
-          const checked = !hiddenSet.has(column.key);
-          return (
-            <Checkbox
-              key={column.key}
-              label={column.header}
-              checked={checked}
-              disabled={checked && visibleCount <= 1}
-              onChange={() => setHiddenColumns((previous) =>
-                previous.includes(column.key)
-                  ? previous.filter((key) => key !== column.key)
-                  : [...previous, column.key]
-              )}
-              style={styles.columnsCheckbox}
-            />
-          );
-        })}
-      </ScrollView>
-    </View>
+    <ToolbarColumnsPanel<T>
+      columns={columns}
+      hiddenSet={hiddenSet}
+      onReset={onResetColumns}
+      onToggleColumn={(columnKey) => setHiddenColumns((previous) =>
+        previous.includes(columnKey)
+          ? previous.filter((key) => key !== columnKey)
+          : [...previous, columnKey]
+      )}
+    />
   );
 
   const filtersControl = filterableColumns.length > 0 ? (
@@ -140,39 +129,24 @@ export function DataTableToolbar<T>({
       {editMode ? translateBuiltin('plocks.exit_edit') : translateBuiltin('plocks.edit')}
     </Button>
   ) : null;
-  const exportControl = exportable ? (
-    <Button variant="outline" size="sm" startSection={<Icon name="download" size={14} decorative />}
-      onPress={onExport} accessibilityLabel={translateBuiltin('plocks.export_as_csv')}>
-      {translateBuiltin('plocks.export')}</Button>
-  ) : null;
+  const exportControl = exportable ? <ToolbarExportButton onExport={onExport} /> : null;
 
   return (
     <View style={[styles.toolbar, compact && styles.toolbarCompact, { padding: space('md'), borderBottomColor: colors.hairline }]}>
       {searchable && (
-        <Input
+        <ToolbarSearch
           placeholder={searchPlaceholder}
           value={searchValue}
-          onChangeText={onSearchChange}
-          startSection={<Icon name="search" size={16} decorative />}
-          size="sm"
-          accessibilityLabel={translateBuiltin('plocks.search')}
+          onChange={onSearchChange}
           style={[styles.searchInput, compact && styles.searchInputCompact]}
         />
       )}
       <View style={[styles.actions, compact && styles.actionsCompact]}>
-        {selectedRows.length > 0 && <Text variant="small" c="muted">{translateBuiltin('plocks.selected', { count: selectedRows.length })}</Text>}
+        {selectedRows.length > 0 && <ToolbarSelectedCount count={selectedRows.length} />}
         {filtersControl}
         {!compact && editControl}
         {!compact && exportControl}
-        {!compact && showColumnVisibilityManager && (
-          <Popover position="bottom-end" offset={{ mainAxis: 8 }} w={280} trapFocus>
-            <Popover.Target>
-              <Button variant="outline" size="sm" startSection={<Icon name="eye" size={14} decorative />}>
-                {translateBuiltin('plocks.columns')}</Button>
-            </Popover.Target>
-            <Popover.Dropdown>{columnsContent}</Popover.Dropdown>
-          </Popover>
-        )}
+        {!compact && showColumnVisibilityManager && <ToolbarColumnsButton>{columnsContent}</ToolbarColumnsButton>}
         {compact && hasSecondaryActions && (
           <Popover position="bottom-end" offset={{ mainAxis: 8 }} w={280} trapFocus>
             <Popover.Target>
@@ -191,17 +165,19 @@ export function DataTableToolbar<T>({
       </View>
       {selectedRows.length > 0 && bulkActions.length > 0 && (
         <ScrollView horizontal style={styles.bulkRow} contentContainerStyle={styles.bulkContent}>
-          {bulkActions.map((action) => (
-            <Button key={action.key} variant="outline" size="sm" startSection={action.icon}
-              onPress={() => action.action(selectedRows, data)}>
-              {action.label}
-            </Button>
-          ))}
+          <ToolbarBulkActions<T> bulkActions={bulkActions} selectedRows={selectedRows} data={data} />
         </ScrollView>
       )}
     </View>
   );
 }
+
+/**
+ * Search remains visible; secondary controls adapt to the table's own width.
+ * Memoized: it re-renders for what it shows (search text, filters, selection,
+ * column visibility), not for sorting, paging, expansion or column widths.
+ */
+export const DataTableToolbar = React.memo(DataTableToolbarInner) as typeof DataTableToolbarInner;
 
 const styles = StyleSheet.create({
   actions: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'flex-end' },
@@ -210,10 +186,6 @@ const styles = StyleSheet.create({
   bulkRow: { width: '100%' },
   chip: { alignItems: 'center', flexDirection: 'row' },
   chipRemove: { alignItems: 'center', justifyContent: 'center', minHeight: 24, minWidth: 24 },
-  columnsBody: { maxHeight: 300, padding: 8, width: 260 },
-  columnsCheckbox: { marginBottom: 4 },
-  columnsHeading: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 },
-  columnsList: { maxHeight: 220 },
   moreBody: { gap: 8, padding: 8 },
   popoverBody: { width: 320 },
   popoverBodyCompact: { width: 260 },

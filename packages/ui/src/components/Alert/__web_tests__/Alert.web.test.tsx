@@ -91,4 +91,24 @@ describe('Alert (react-native-web DOM)', () => {
     render(<Alert title="Heads up" withCloseButton closeButtonLabel="Dismiss message" />);
     expect(screen.getByRole('button', { name: 'Dismiss message' })).toBeTruthy();
   });
+
+  it('scales text and padding with size', () => {
+    render(
+      <>
+        <Alert testID="sm" size="sm" title="Small">Body sm</Alert>
+        <Alert testID="md" title="Medium">Body md</Alert>
+        <Alert testID="lg" size="lg" title="Large">Body lg</Alert>
+      </>
+    );
+    const pad = (id: string) => {
+      const style = declaredStyle(screen.getByTestId(id));
+      return parseFloat(style['padding-top'] ?? style.padding);
+    };
+    const font = (text: string) => parseFloat(declaredStyle(screen.getByText(text))['font-size']);
+    expect(pad('sm')).toBeLessThan(pad('md'));
+    expect(pad('md')).toBeLessThan(pad('lg'));
+    expect(font('Body sm')).toBeLessThan(font('Body md'));
+    expect(font('Body md')).toBeLessThan(font('Body lg'));
+    expect(font('Small')).toBeLessThan(font('Large'));
+  });
 });

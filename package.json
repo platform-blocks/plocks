@@ -1,6 +1,6 @@
 {
   "name": "plocks",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "workspaces": [
     "packages/ui",
     "packages/ui-snack",
@@ -11,9 +11,12 @@
     "packages/carousel",
     "packages/spotlight",
     "packages/dates",
+    "packages/schedule",
     "packages/brands",
     "packages/qrcode",
     "packages/create-plocks",
+    "packages/mcp-server",
+    "packages/test-utils",
     "apps/docs"
   ],
   "scripts": {
@@ -48,11 +51,11 @@
     "verify:packages:build": "npm run packages:build",
     "release:check": "npm run verify:packages && npm run verify:packages:build && tsx scripts/publish-release.ts --dry-run --skip-build",
     "release": "npm run verify:packages && npm run verify:packages:build && tsx scripts/publish-release.ts --skip-build",
-    "packages:build": "npm run build -w packages/ui && npm run build -w packages/ui-snack -w packages/charts -w packages/dates -w packages/code -w packages/media -w packages/carousel -w packages/spotlight -w packages/brands -w packages/qrcode -w packages/emoji-picker -w packages/create-plocks",
-    "packages:typecheck": "npm run typecheck -w packages/ui-snack -w packages/dates -w packages/code -w packages/media -w packages/carousel -w packages/spotlight -w packages/brands -w packages/qrcode -w packages/emoji-picker -w packages/create-plocks",
-    "packages:lint": "npm run lint -w packages/dates -w packages/code -w packages/media -w packages/carousel -w packages/spotlight -w packages/brands -w packages/qrcode -w packages/emoji-picker",
-    "packages:test": "npm run test -w packages/dates -w packages/code -w packages/media -w packages/carousel -w packages/spotlight -w packages/brands -w packages/qrcode -w packages/emoji-picker -w packages/create-plocks",
-    "packages:test:web": "npm run test:web -w packages/dates -w packages/code -w packages/media -w packages/carousel -w packages/spotlight -w packages/brands -w packages/qrcode -w packages/emoji-picker",
+    "packages:build": "npm run build -w packages/ui && npm run build -w packages/ui-snack -w packages/charts -w packages/dates -w packages/schedule -w packages/code -w packages/media -w packages/carousel -w packages/spotlight -w packages/brands -w packages/qrcode -w packages/emoji-picker -w packages/test-utils -w packages/create-plocks -w packages/mcp-server",
+    "packages:typecheck": "npm run typecheck -w packages/ui-snack -w packages/dates -w packages/schedule -w packages/code -w packages/media -w packages/carousel -w packages/spotlight -w packages/brands -w packages/qrcode -w packages/emoji-picker -w packages/test-utils -w packages/create-plocks -w packages/mcp-server",
+    "packages:lint": "npm run lint -w packages/dates -w packages/schedule -w packages/code -w packages/media -w packages/carousel -w packages/spotlight -w packages/brands -w packages/qrcode -w packages/emoji-picker -w packages/test-utils",
+    "packages:test": "npm run test -w packages/dates -w packages/schedule -w packages/code -w packages/media -w packages/carousel -w packages/spotlight -w packages/brands -w packages/qrcode -w packages/emoji-picker -w packages/test-utils -w packages/create-plocks -w packages/mcp-server",
+    "packages:test:web": "npm run test:web -w packages/dates -w packages/schedule -w packages/code -w packages/media -w packages/carousel -w packages/spotlight -w packages/brands -w packages/qrcode -w packages/emoji-picker -w packages/test-utils",
     "brand:build": "node brand/build.mjs",
     "ui:exports": "tsx scripts/generate-ui-exports.ts",
     "ui:exports:check": "tsx scripts/generate-ui-exports.ts --check",
@@ -66,7 +69,7 @@
     "charts:bundles:check": "node scripts/check-chart-bundles.mjs",
     "docs:data:check": "node scripts/check-docs-data.mjs",
     "docs:bundles:check": "node scripts/check-docs-bundles.mjs",
-    "theme:test": "node --import tsx --test scripts/__tests__/theme-designer.test.ts"
+    "theme:test": "node --import tsx --test scripts/__tests__/theme-designer.test.ts scripts/__tests__/changelog.test.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.58.0",

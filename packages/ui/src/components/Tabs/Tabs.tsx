@@ -12,6 +12,7 @@ import { createThemedStyles } from '../../core/hooks/useThemedStyles';
 import { useTransitionDuration } from '../../core/motion/useTransitionDuration';
 import { webProps } from '../../core/platform';
 import { resolveAccentColor, resolveColorProp } from '../../core/theme/resolveColors';
+import { boxShadowToStyle } from '../../core/theme/shadow';
 import { useTheme } from '../../core/theme/ThemeProvider';
 import { resolveFontSize, resolveRadius, resolveSpacing } from '../../core/theme/tokens';
 import type { PlocksTheme, SizeValue } from '../../core/theme/types';
@@ -29,6 +30,13 @@ import { useElementSize } from '../../hooks/useElementSize';
 type TabsVariant = NonNullable<TabsProps['variant']>;
 type TabsOrientation = NonNullable<TabsProps['orientation']>;
 type TabsLocation = NonNullable<TabsProps['location']>;
+
+/** Variants whose active tab is marked by a pill that slides behind the labels. */
+const usesPillIndicator = (variant: TabsVariant) => variant === 'chip' || variant === 'inset';
+/** Variants with any animated indicator. */
+const usesIndicator = (variant: TabsVariant) => variant === 'line' || usesPillIndicator(variant);
+/** Padding between the `inset` track and its tabs. */
+const INSET_TRACK_PADDING = 4;
 
 /** Tabs keep a comfortable touch target regardless of `size`. */
 const TAB_MIN_HEIGHT = 40;
@@ -99,8 +107,67 @@ const getTabStyles = createThemedStyles(
     let activeTab: ViewStyle = {};
     let container: ViewStyle = {};
     let indicator: ViewStyle | undefined;
+    let root: ViewStyle = {};
+    let filler: ViewStyle | undefined;
+    let contentExtra: ViewStyle = {};
 
     switch (variant) {
+      case 'inset': {
+        // Segmented look: a tinted rounded track, and a raised surface pill
+        // that slides under the active label.
+        const trackRadius = radius ?? resolveRadius(theme, 'md');
+        const pillRadius = Math.max(0, trackRadius - INSET_TRACK_PADDING);
+        tab = { ...baseTab, backgroundColor: 'transparent', borderRadius: pillRadius, zIndex: 1 };
+        container = {
+          padding: INSET_TRACK_PADDING,
+          position: 'relative',
+          backgroundColor: theme.backgrounds.subtle,
+          borderRadius: trackRadius,
+          // The track hugs its tabs instead of spanning the container.
+          alignSelf: 'flex-start',
+        };
+        indicator = {
+          position: 'absolute',
+          top: INSET_TRACK_PADDING,
+          left: INSET_TRACK_PADDING,
+          backgroundColor: theme.backgrounds.surface,
+          borderRadius: pillRadius,
+          borderWidth: 1,
+          borderColor: border,
+          ...boxShadowToStyle(theme.shadows?.xs),
+        };
+        break;
+      }
+      case 'contained': {
+        // Tabs and panel share one bordered container. Each tab draws its own
+        // content-facing edge, so the active tab can drop it and merge with
+        // the panel; a filler carries the edge across the rest of the list.
+        const surface = theme.backgrounds.surface;
+        const edge = (edgeColor: string): ViewStyle =>
+          isVertical
+            ? isEnd
+              ? { borderStartWidth: 1, borderStartColor: edgeColor }
+              : { borderEndWidth: 1, borderEndColor: edgeColor }
+            : isEnd
+              ? { borderTopWidth: 1, borderTopColor: edgeColor }
+              : { borderBottomWidth: 1, borderBottomColor: edgeColor };
+        // The divider between neighbouring tabs.
+        const divider: ViewStyle = isVertical
+          ? { borderBottomWidth: 1, borderBottomColor: border }
+          : { borderEndWidth: 1, borderEndColor: border };
+        tab = { ...baseTab, backgroundColor: 'transparent', ...divider, ...edge(border) };
+        activeTab = { backgroundColor: surface, ...edge(surface) };
+        container = { backgroundColor: theme.backgrounds.subtle };
+        filler = { flexGrow: 1, ...edge(border) };
+        root = {
+          borderWidth: 1,
+          borderColor: border,
+          borderRadius: radius ?? resolveRadius(theme, 'md'),
+          overflow: 'hidden',
+        };
+        contentExtra = { backgroundColor: surface };
+        break;
+      }
       case 'chip':
         tab = { ...baseTab, ...(radiusStyle ?? { borderRadius: 24 }), zIndex: 1 };
         container = { padding: 4, position: 'relative' };
@@ -195,12 +262,14 @@ const getTabStyles = createThemedStyles(
         : isEnd
           ? { borderTopStartRadius: corner, borderTopEndRadius: corner, borderBottomStartRadius: folderCorner }
           : { borderBottomStartRadius: corner, borderBottomEndRadius: corner, borderTopEndRadius: folderCorner }),
+      ...contentExtra,
     };
 
     return {
       container: {
         flexDirection: isVertical ? 'row' : 'column',
         alignItems: 'stretch',
+        ...root,
       } as ViewStyle,
       tabsHeader: {
         flexDirection: isVertical ? 'column' : 'row',
@@ -212,6 +281,7 @@ const getTabStyles = createThemedStyles(
       tab,
       activeTab,
       indicator,
+      filler,
       tabText: {
         fontSize,
         color: theme.text.primary,
@@ -219,7 +289,7 @@ const getTabStyles = createThemedStyles(
         ...(variant === 'folder' ? { transform: [{ skewX: '10deg' }] } : null),
       } as TextStyle,
       activeTabText: {
-        color: variant === 'chip' ? theme.text.onPrimary : accentText,
+        color: variant === 'chip' ? theme.text.onPrimary : variant === 'inset' ? theme.text.primary : accentText,
         ...(variant === 'folder' ? { transform: [{ skewX: '8deg' }] } : null),
       } as TextStyle,
       disabledTab: { opacity: 0.5 } as ViewStyle,
@@ -500,18 +570,19 @@ export const Tabs = factory<{ props: TabsProps; ref: View }>((props, ref) => {
     const secondaryPos = isVertical ? layout.x : layout.y;
     const timing = (val: number) => withTiming(val, { duration: resolvedDuration });
 
-    if (variant === 'line' || variant === 'chip') {
+    const pill = usesPillIndicator(variant);
+    if (usesIndicator(variant)) {
       if (shouldAnimate) {
         indicatorPosition.value = timing(primaryPos);
         indicatorSize.value = timing(primarySize);
-        if (variant === 'chip') {
+        if (pill) {
           indicatorCrossSize.value = timing(crossSize);
           indicatorSecondaryPosition.value = timing(secondaryPos);
         }
       } else {
         indicatorPosition.value = primaryPos;
         indicatorSize.value = primarySize;
-        if (variant === 'chip') {
+        if (pill) {
           indicatorCrossSize.value = crossSize;
           indicatorSecondaryPosition.value = secondaryPos;
         }
@@ -546,7 +617,7 @@ export const Tabs = factory<{ props: TabsProps; ref: View }>((props, ref) => {
         ? { opacity, top: indicatorPosition.value, height: indicatorSize.value }
         : { opacity, left: indicatorPosition.value, width: indicatorSize.value };
     }
-    if (variant === 'chip') {
+    if (variant === 'chip' || variant === 'inset') {
       return isVertical
         ? {
             opacity,
@@ -604,7 +675,7 @@ export const Tabs = factory<{ props: TabsProps; ref: View }>((props, ref) => {
 
   const getCornerStyles = (index: number, count: number): ViewStyle | undefined => {
     if (!tabCornerRadius || variant === 'folder') return undefined;
-    if (variant === 'chip') return { borderRadius: tabCornerRadius };
+    if (usesPillIndicator(variant)) return { borderRadius: tabCornerRadius };
 
     const corners: ViewStyle = {};
     const isFirst = index === 0;
@@ -764,13 +835,18 @@ export const Tabs = factory<{ props: TabsProps; ref: View }>((props, ref) => {
   const tablistA11y = a11yProps({ role: 'tablist', orientation: isVertical ? 'vertical' : 'horizontal' });
   const tabNodes = items.map(renderTab);
   const indicatorNode =
-    variant === 'line' || variant === 'chip' ? (
+    usesIndicator(variant) ? (
       <Animated.View
         testID="tabs-indicator"
         style={[styles.indicator, animatedIndicatorStyle]}
         {...a11yProps({ hidden: true })}
       />
     ) : null;
+
+  // `contained`: carries the list's content-facing edge past the last tab.
+  const fillerNode = styles.filler ? (
+    <View testID="tabs-filler" style={styles.filler} {...a11yProps({ hidden: true })} />
+  ) : null;
 
   const header = enableScroll ? (
     <ScrollView
@@ -782,11 +858,13 @@ export const Tabs = factory<{ props: TabsProps; ref: View }>((props, ref) => {
       style={styles.tabsHeaderScroll}
     >
       {tabNodes}
+      {fillerNode}
       {indicatorNode}
     </ScrollView>
   ) : (
     <View {...tablistA11y} style={styles.tabsHeader}>
       {tabNodes}
+      {fillerNode}
       {indicatorNode}
     </View>
   );

@@ -20,6 +20,7 @@ props:
   error: Error message (ReactNode); replaces helperText and marks the radio invalid
   labelPosition: Label side, left or right (follows the reading direction)
   transitionDuration: Length of the select/deselect animation in ms; `0` applies the state instantly
+  styles: Style overrides per named part (root, body, control, indicator, label, description, error, helperText) — an object, or a function of the theme and props; also settable for every instance through `theme.components.Radio.styles`
 platform:
   web: true
   ios: true

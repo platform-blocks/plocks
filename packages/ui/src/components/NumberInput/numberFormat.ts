@@ -289,29 +289,54 @@ export function normalizeInput(value: string, options: NormalizeOptions): Normal
 /** Anything carrying keyboard/pointer modifier state (DOM events, RN events, their `nativeEvent`). */
 export interface ModifierEventLike {
   shiftKey?: boolean;
+  altKey?: boolean;
   getModifierState?: (key: string) => boolean;
   modifiers?: unknown;
   modifierFlags?: unknown;
   nativeEvent?: ModifierEventLike;
 }
 
-/** Whether Shift is held in `event` (web keyboard/pointer events, or native modifier lists). */
-export function isShiftHeld(event: ModifierEventLike | null | undefined): boolean {
+function isModifierHeld(
+  event: ModifierEventLike | null | undefined,
+  state: 'Shift' | 'Alt',
+  flag: 'shiftKey' | 'altKey',
+  names: readonly string[]
+): boolean {
   const native = event?.nativeEvent ?? event;
   if (!native) return false;
 
   if (typeof native.getModifierState === 'function') {
     try {
-      if (native.getModifierState('Shift')) return true;
+      if (native.getModifierState(state)) return true;
     } catch {
       // Some synthetic events throw from getModifierState; fall through.
     }
   }
 
-  if (native.shiftKey) return true;
+  if (native[flag] || event?.[flag]) return true;
 
   const modifiers = native.modifiers ?? native.modifierFlags;
-  return Array.isArray(modifiers) && modifiers.some((mod) => typeof mod === 'string' && mod.toLowerCase() === 'shift');
+  return Array.isArray(modifiers) && modifiers.some((mod) => typeof mod === 'string' && names.includes(mod.toLowerCase()));
+}
+
+/** Whether Shift is held in `event` (web keyboard/pointer events, or native modifier lists). */
+export function isShiftHeld(event: ModifierEventLike | null | undefined): boolean {
+  return isModifierHeld(event, 'Shift', 'shiftKey', ['shift']);
+}
+
+/** Whether Alt (Option on macOS) is held in `event`. */
+export function isAltHeld(event: ModifierEventLike | null | undefined): boolean {
+  return isModifierHeld(event, 'Alt', 'altKey', ['alt', 'option']);
+}
+
+/** Decimal places written in `value` (0.25 → 2, 1e-7 → 7), capped at 10. */
+export function countDecimals(value: number): number {
+  if (!Number.isFinite(value)) return 0;
+  const text = String(value);
+  const exponent = text.indexOf('e-');
+  if (exponent >= 0) return Math.min(10, Number(text.slice(exponent + 2)) + countDecimals(Number(text.slice(0, exponent))));
+  const dot = text.indexOf('.');
+  return dot >= 0 ? Math.min(10, text.length - dot - 1) : 0;
 }
 
 /** `shiftMultiplier` sanitized: finite, absolute, at least 1 (default 10). */

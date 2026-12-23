@@ -17,9 +17,10 @@ import { factory } from '../../core/factory';
 import { useThemedStyles } from '../../core/hooks/useThemedStyles';
 import { useTransitionDuration } from '../../core/motion/useTransitionDuration';
 import { isWeb, webProps } from '../../core/platform';
+import { useSlotStyles, type SlotStyle } from '../../core/theme/slotStyles';
 import { useTheme } from '../../core/theme/ThemeProvider';
 import { resolveAccentColor } from '../../core/theme/resolveColors';
-import { getControlSize, onColor, resolveRadius } from '../../core/theme/tokens';
+import { getControlSize, onColor, resolveDisabledOpacity, resolveRadius } from '../../core/theme/tokens';
 import { CORE_COLORS, resolveVariantRoles } from '../../core/theme/variantRoles';
 import type { SizeValue } from '../../core/theme/types';
 import type { PlocksTheme } from '../../core/theme/types';
@@ -30,7 +31,7 @@ import { warnOnce } from '../../core/utils/logger';
 import { useControllableState } from '../../hooks/useControllableState';
 import { Icon } from '../Icon';
 import { ChoiceField, useIsChoiceIndicator } from './ChoiceField';
-import type { CheckboxProps } from './types';
+import type { CheckboxProps, CheckboxStylesNames } from './types';
 
 /** Length of the default check-on animation; other phases scale against it. */
 const CHECKBOX_BASE_DURATION = 160;
@@ -69,6 +70,10 @@ interface CheckboxBoxProps {
   icon?: React.ReactNode;
   indeterminateIcon?: React.ReactNode;
   transitionDuration?: number;
+  /** `styles.indicator`, applied after the box's own style. */
+  indicatorStyle?: SlotStyle;
+  /** Opacity of a disabled box that keeps its colors and has no field root to fade. */
+  fade?: number;
 }
 
 /**
@@ -90,6 +95,8 @@ const CheckboxBox = ({
   icon,
   indeterminateIcon,
   transitionDuration,
+  indicatorStyle,
+  fade,
 }: CheckboxBoxProps) => {
   const interior = boxSize - BORDER_WIDTH * 2;
   const fill = useSharedValue(active ? 1 : 0);
@@ -163,7 +170,7 @@ const CheckboxBox = ({
   const custom = shownGlyph === 'minus' ? indeterminateIcon : icon;
 
   return (
-    <View style={[styles.box, { borderColor, backgroundColor, opacity: disabled ? 0.6 : 1 }]}>
+    <View style={[styles.box, { borderColor, backgroundColor, opacity: disabled ? 0.6 : fade ?? 1 }, indicatorStyle]}>
       <Animated.View style={[styles.fill, { backgroundColor: fillColor }, fillStyle]} />
       {shownGlyph ? (
         <Animated.View style={markStyle}>
@@ -215,9 +222,14 @@ export const Checkbox = factory<{ props: CheckboxProps; ref: View }>((props, ref
     style,
     disclaimer,
     disclaimerProps,
+    styles: stylesProp,
   } = props;
 
   const theme = useTheme();
+  const slots = useSlotStyles<CheckboxStylesNames, CheckboxProps>('Checkbox', stylesProp, props);
+  // `theme.states.disabledOpacity`: a disabled checkbox keeps its colors and
+  // the root fades (in `ChoiceField`) instead of the box going gray.
+  const grayOut = disabled && resolveDisabledOpacity(theme) === undefined;
   const decorative = useIsChoiceIndicator();
   const spacingStyles = useStyleProps(props);
   const layoutStyles = getLayoutStyles(props);
@@ -266,17 +278,17 @@ export const Checkbox = factory<{ props: CheckboxProps; ref: View }>((props, ref
   // palette); shade syntax and raw colors go through as the resolved accent.
   const light = useMemo(
     () =>
-      variant === 'light' && !disabled
+      variant === 'light' && !grayOut
         ? resolveVariantRoles(theme, {
             variant: 'light',
             color: color == null || (CORE_COLORS as readonly string[]).includes(color) ? color : accent,
           })
         : null,
-    [variant, disabled, theme, color, accent]
+    [variant, grayOut, theme, color, accent]
   );
-  const fillColor = disabled ? theme.text.disabled : light ? light.fill : accent;
-  const glyphColor = disabled ? theme.backgrounds.surface : light ? light.text : onColor(theme, accent, 3);
-  const borderColor = disabled
+  const fillColor = grayOut ? theme.text.disabled : light ? light.fill : accent;
+  const glyphColor = grayOut ? theme.backgrounds.surface : light ? light.text : onColor(theme, accent, 3);
+  const borderColor = grayOut
     ? theme.backgrounds.borderStrong
     : invalid
       ? theme.colors.error[5]
@@ -288,7 +300,7 @@ export const Checkbox = factory<{ props: CheckboxProps; ref: View }>((props, ref
           : accent
         : // A control boundary needs 3:1 against the surface; `text.muted` has it, `border` doesn't.
           theme.text.muted;
-  const backgroundColor = disabled ? theme.backgrounds.disabled : theme.backgrounds.surface;
+  const backgroundColor = grayOut ? theme.backgrounds.disabled : theme.backgrounds.surface;
 
   const box = (
     <CheckboxBox
@@ -300,11 +312,14 @@ export const Checkbox = factory<{ props: CheckboxProps; ref: View }>((props, ref
       backgroundColor={backgroundColor}
       fillColor={fillColor}
       glyphColor={glyphColor}
-      disabled={disabled}
+      disabled={grayOut}
       size={size}
       icon={icon}
       indeterminateIcon={indeterminateIcon}
       transitionDuration={transitionDuration}
+      indicatorStyle={slots.indicator}
+      // As a ControlField indicator there is no field root to carry the fade.
+      fade={decorative && disabled && !grayOut ? resolveDisabledOpacity(theme) : undefined}
     />
   );
 
@@ -345,6 +360,7 @@ export const Checkbox = factory<{ props: CheckboxProps; ref: View }>((props, ref
       footerInset={boxSize + webPad * 2 + LABEL_GAP}
       disclaimer={disclaimer}
       disclaimerProps={disclaimerProps}
+      styles={slots}
       style={[spacingStyles, layoutStyles, style]}
     >
       {({ controlProps }) => (
@@ -359,7 +375,7 @@ export const Checkbox = factory<{ props: CheckboxProps; ref: View }>((props, ref
           disabled={disabled}
           hitSlop={hitSlop}
           testID={testID}
-          style={webPad ? { padding: webPad } : undefined}
+          style={slots.control ? [webPad ? { padding: webPad } : undefined, slots.control] : webPad ? { padding: webPad } : undefined}
         >
           {box}
         </Pressable>

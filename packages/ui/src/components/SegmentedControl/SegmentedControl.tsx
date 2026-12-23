@@ -12,8 +12,9 @@ import { useReducedMotion } from '../../core/motion/useReducedMotion';
 import { webProps, webStyle } from '../../core/platform';
 import { withAlpha } from '../../core/theme/colorUtils';
 import { resolveAccentColor } from '../../core/theme/resolveColors';
+import { useSlotStyles } from '../../core/theme/slotStyles';
 import { useTheme } from '../../core/theme/ThemeProvider';
-import { getControlSize, onColor, resolveRadius } from '../../core/theme/tokens';
+import { getControlSize, onColor, resolveDisabledOpacity, resolveRadius } from '../../core/theme/tokens';
 import { extractLayoutProps, getLayoutStyles } from '../../core/utils/layout';
 import { warnOnce } from '../../core/utils/logger';
 import { extractStyleProps, resolveStyleProps } from '../../core/utils/spacing';
@@ -21,7 +22,7 @@ import { useControllableState } from '../../hooks/useControllableState';
 import { FieldHeader } from '../_internal/FieldHeader';
 import { Column, Row } from '../Layout';
 import { Text } from '../Text';
-import type { SegmentedControlProps } from './types';
+import type { SegmentedControlProps, SegmentedControlStylesNames } from './types';
 
 interface NormalizedItem {
   value: string;
@@ -124,10 +125,14 @@ export const SegmentedControl = factory<{
     label,
     description,
     labelPosition = 'top',
+    styles: stylesProp,
     ...rest
   } = otherProps;
 
   const theme = useTheme();
+  const slots = useSlotStyles<SegmentedControlStylesNames, SegmentedControlProps>('SegmentedControl', stylesProp, props);
+  // `theme.states.disabledOpacity`: disabled segments keep their colors and fade by this much.
+  const disabledFade = resolveDisabledOpacity(theme);
   const spacingStyles = useMemo(() => resolveStyleProps(styleProps, theme), [styleProps, theme]);
   const layoutStyles = useMemo(() => getLayoutStyles(layoutProps), [layoutProps]);
   const isFullWidth = layoutProps.fullWidth ?? false;
@@ -345,7 +350,7 @@ export const SegmentedControl = factory<{
           borderWidth: variantPresentation.containerBorderWidth,
           borderColor: variantPresentation.containerBorderColor,
           borderRadius,
-          opacity: disabled ? 0.6 : 1,
+          opacity: disabled ? disabledFade ?? 0.6 : 1,
           pointerEvents: disabled ? 'none' : 'auto',
         },
         ...(hasLabelContent
@@ -354,6 +359,7 @@ export const SegmentedControl = factory<{
               ...(!isVerticalLabel && isFullWidth ? [{ flexGrow: 1, flexShrink: 1, flexBasis: 0 }] : []),
             ]
           : [layoutStyles, spacingStyles, shouldHugContent && { alignSelf: 'flex-start' as const }]),
+        ...(slots.root ? [slots.root] : []),
         style,
       ]}
       testID={testID}
@@ -378,6 +384,7 @@ export const SegmentedControl = factory<{
             borderColor: variantPresentation.indicatorBorderColor,
           },
           animatedIndicatorStyle,
+          ...(slots.indicator ? [slots.indicator] : []),
           indicatorStyle,
         ]}
       />
@@ -385,7 +392,13 @@ export const SegmentedControl = factory<{
       {items.map((item, index) => {
         const selected = item.value === currentValue;
         const isItemInteractive = !(disabled || readOnly || item.disabled);
-        const textColor = selected ? activeTextColor : !isItemInteractive ? disabledTextColor : inactiveTextColor;
+        // With a theme disabled opacity, a disabled segment fades instead of going gray.
+        const fadesWhenDisabled = disabledFade !== undefined && (disabled || item.disabled);
+        const textColor = selected
+          ? activeTextColor
+          : !isItemInteractive && !fadesWhenDisabled
+            ? disabledTextColor
+            : inactiveTextColor;
 
         const nextItemIsSelected = items[index + 1]?.value === currentValue;
         const isLast = index === items.length - 1;
@@ -454,6 +467,9 @@ export const SegmentedControl = factory<{
               },
               webStyle({ cursor: isItemInteractive ? 'pointer' : 'default' }),
               dividerStyles,
+              // The whole control already fades when it is disabled as a whole.
+              ...(item.disabled && !disabled && disabledFade !== undefined ? [{ opacity: disabledFade }] : []),
+              ...(slots.item ? [slots.item] : []),
               itemStyle,
             ]}
           >
@@ -472,14 +488,21 @@ export const SegmentedControl = factory<{
                   size={size}
                   fw={selected ? '600' : '500'}
                   selectable={false}
-                  style={{
-                    color: textColor,
-                    fontSize: control.fontSize,
-                    position: 'absolute',
-                    top: 0,
-                    start: 0,
-                    end: 0,
-                  }}
+                  style={
+                    slots.itemLabel
+                      ? [
+                          { color: textColor, fontSize: control.fontSize, position: 'absolute', top: 0, start: 0, end: 0 },
+                          slots.itemLabel,
+                        ]
+                      : {
+                          color: textColor,
+                          fontSize: control.fontSize,
+                          position: 'absolute',
+                          top: 0,
+                          start: 0,
+                          end: 0,
+                        }
+                  }
                 >
                   {item.label}
                 </Text>
@@ -502,6 +525,8 @@ export const SegmentedControl = factory<{
       label={label}
       description={description}
       size={size}
+      labelProps={slots.label ? { style: slots.label } : undefined}
+      descriptionProps={slots.description ? { style: slots.description } : undefined}
       labelId={labelId}
       marginBottom={isVerticalLabel ? undefined : 0}
     />

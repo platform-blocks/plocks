@@ -17,6 +17,10 @@ props:
   panelWidth: Width of the sheet holding the panel
   presets: "Preset times as quick-pick buttons in the panel — 24-hour 'HH:mm' / 'HH:mm:ss' strings, or { label, values }[] groups. Picking one sets the value; the matching preset is aria-pressed"
   closeDropdownOnPresetSelect: "Close the panel when a preset is picked (default false)"
+  dropdownType: "'modal' (default) — a centered card; 'sheet' — a bottom sheet; 'popover' — anchored to the field on desktop web; or one per breakpoint, e.g. { base: 'sheet', md: 'popover' }"
+  applyOnSubmit: "In a sheet or modal, hold the picked time as a draft until Apply is pressed; dismissing discards it (default false)"
+  applyLabel: "Label of the Apply button (default 'Apply')"
+  cancelLabel: "Label of the Cancel button (default 'Cancel')"
   pickerButtonLabel: Accessible label of the clock button that opens the panel (default "Choose time")
   required: Mark the field required (announced, asterisk)
   label: Label rendered above the field (ReactNode, default "Time")
@@ -31,6 +35,7 @@ props:
   placeholderTextColor: Override the placeholder color
   startSectionProps: View props applied to the startSection wrapper
   endSectionProps: View props applied to the endSection wrapper (clock icon by default)
+  styles: Style overrides per named part (root, label, description, error, helperText, frame, input, startSection, endSection, dropdown) — an object, or a function of the theme and props; also settable for every instance through `theme.components.TimePickerInput.styles`
 ---
 
 TimePickerInput opens a time picker from a form field and displays the selected time.

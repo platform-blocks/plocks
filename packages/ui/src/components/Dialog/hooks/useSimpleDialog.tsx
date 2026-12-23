@@ -6,6 +6,7 @@ import { Text } from '../../Text';
 import { Button } from '../../Button';
 import { Flex } from '../../Flex';
 import type { DialogAutoFocus } from '../types';
+import type { DialogCloseGuard } from '../closeGuard';
 import type { SpacingValue } from '../../../core/types/base';
 
 export interface UseSimpleDialogOptions {
@@ -21,6 +22,14 @@ export interface UseSimpleDialogOptions {
   autoFocus?: DialogAutoFocus;
   /** Trap Tab focus inside the dialog and restore it on close (web only, default true). */
   trapFocus?: boolean;
+  /** Content pinned to the bottom edge of the dialog (see `DialogProps.footer`). */
+  footer?: React.ReactNode;
+  /**
+   * Close guard, run before every user-initiated close; return or resolve
+   * `false` to keep the dialog open. `close(id)` skips it unless called with
+   * `{ guarded: true }`.
+   */
+  onBeforeClose?: DialogCloseGuard;
 }
 
 /** `width` / `height` are the friendly spellings of the dialog's `w` / `h`. */

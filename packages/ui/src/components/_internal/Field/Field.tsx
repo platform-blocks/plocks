@@ -7,7 +7,10 @@ import { getNodeText } from '../../../core/accessibility/useA11yId';
 import { useFieldA11y, type FieldA11yIds } from '../../../core/accessibility/useFieldA11y';
 import { useThemedStyles } from '../../../core/hooks/useThemedStyles';
 import { isIOS } from '../../../core/platform';
+import type { SlotStyles } from '../../../core/theme/slotStyles';
+import { resolveDisabledOpacity } from '../../../core/theme/tokens';
 import type { SizeValue } from '../../../core/theme/types';
+import { mergeSlotProps } from '../../../core/utils/mergeSlotProps';
 import type { TextProps } from '../../Text';
 import { FieldHeader } from '../FieldHeader';
 import { getFieldLabelFontSize } from './fieldFrameStyles';
@@ -27,6 +30,17 @@ export interface FieldRenderProps {
 }
 
 export type FieldLabelPosition = 'top' | 'start' | 'end';
+
+/**
+ * Named parts of the `Field` frame, shared by every form field.
+ *
+ * - `root` — the outer wrapper (label, control and footer)
+ * - `label` — the label text
+ * - `description` — the description text under the label
+ * - `error` — the error message text
+ * - `helperText` — the helper (or success) message text
+ */
+export type FieldStylesNames = 'root' | 'label' | 'description' | 'error' | 'helperText';
 
 export interface FieldProps {
   /** Base id for the control (`${id}-label`, `${id}-error`, ... for the parts). Generated when omitted. */
@@ -73,6 +87,13 @@ export interface FieldProps {
    * can read it with `useFieldContext()`.
    */
   children: React.ReactNode | ((field: FieldRenderProps) => React.ReactNode);
+  /**
+   * Resolved part styles (the owning field's `useSlotStyles` result): `root`,
+   * `label`, `description`, `error`, `helperText`. Other keys are ignored.
+   * `style` still wins over `styles.root`; `labelProps` / `descriptionProps`
+   * win over `styles.label` / `styles.description`.
+   */
+  styles?: SlotStyles<FieldStylesNames>;
   style?: StyleProp<ViewStyle>;
   testID?: string;
   /** Extra props for the root `View` (gesture handlers, onLayout, ...). */
@@ -139,6 +160,7 @@ export function Field({
   labelProps,
   descriptionProps,
   children,
+  styles: slots,
   style,
   testID,
   containerProps,
@@ -173,8 +195,15 @@ export function Field({
       error: { color: theme.colors.error[5], fontSize: footerFontSize, fontFamily: theme.fontFamily } as TextStyle,
       success: { color: theme.colors.success[5], fontSize: footerFontSize, fontFamily: theme.fontFamily } as TextStyle,
       helper: { color: theme.text.muted, fontSize: footerFontSize, fontFamily: theme.fontFamily } as TextStyle,
+      // `theme.states.disabledOpacity`: the whole field fades and keeps its colors.
+      disabledFade: resolveDisabledOpacity(theme),
     };
   }, [size]);
+  // A field nested in a disabled field (a Radio in a disabled RadioGroup) is
+  // already faded by it: only the outermost disabled field carries the opacity.
+  const parentField = useContext(FieldContext);
+  const keepsColors = styles.disabledFade !== undefined;
+  const fades = disabled && keepsColors && !parentField?.disabled;
 
   const { controlProps, ids, invalid, showError, showHelper } = a11y;
 
@@ -195,11 +224,13 @@ export function Field({
       description={description}
       required={required}
       withAsterisk={withAsterisk ?? required}
-      disabled={disabled}
+      disabled={keepsColors ? false : disabled}
       error={invalid}
       size={size}
-      labelProps={labelProps}
-      descriptionProps={descriptionProps}
+      labelProps={slots?.label ? mergeSlotProps({ style: slots.label }, labelProps) : labelProps}
+      descriptionProps={
+        slots?.description ? mergeSlotProps({ style: slots.description }, descriptionProps) : descriptionProps
+      }
       labelId={hasContent(label) ? ids.label : undefined}
       descriptionId={hasContent(description) ? ids.description : undefined}
       labelFor={labelFor && hasContent(label) ? ids.control : undefined}
@@ -214,11 +245,19 @@ export function Field({
   const footer = showError ? (
     // `accessible` groups the message into one native node (ignored on web).
     <View {...a11y.errorProps} accessible style={styles.footer}>
-      <RNText style={styles.error}>{error}</RNText>
+      <RNText style={slots?.error ? [styles.error, slots.error] : styles.error}>{error}</RNText>
     </View>
   ) : showHelper ? (
     <View id={a11y.helperProps.id} style={styles.footer}>
-      <RNText style={showSuccessMessage ? styles.success : styles.helper}>
+      <RNText
+        style={
+          slots?.helperText
+            ? [showSuccessMessage ? styles.success : styles.helper, slots.helperText]
+            : showSuccessMessage
+              ? styles.success
+              : styles.helper
+        }
+      >
         {showSuccessMessage ? success : helperText}
       </RNText>
     </View>
@@ -242,7 +281,16 @@ export function Field({
 
   return (
     <FieldContext.Provider value={renderProps}>
-      <View {...containerProps} ref={rootRef} style={[styles.root, style]} testID={testID}>
+      <View
+        {...containerProps}
+        ref={rootRef}
+        style={
+          slots?.root || fades
+            ? [styles.root, fades ? { opacity: styles.disabledFade } : null, slots?.root, style]
+            : [styles.root, style]
+        }
+        testID={testID}
+      >
         {body}
         {footer}
       </View>

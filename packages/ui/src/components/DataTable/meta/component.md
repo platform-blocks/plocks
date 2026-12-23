@@ -98,6 +98,13 @@ props:
     type: boolean
     description: Show the options menu in each column header
     default: true
+  - name: store
+    type: DataTableStore
+    description: A store from `useDataTable`; the table reads and writes its sorting, filters, search, pagination, selection, expanded rows, columns and grouping through it so controls outside the table can drive it
+  - name: withToolbar
+    type: boolean
+    description: Render the built-in toolbar; turn it off when the controls live elsewhere
+    default: true
 examples:
   - basic
   - advanced-filtering
@@ -107,6 +114,8 @@ examples:
   - grouping
   - fixed-height
   - server-side
+  - external-toolbar
+  - faceted-filter
 ---
 
 DataTable displays tabular data with sorting, pagination, selection, and editable cells.

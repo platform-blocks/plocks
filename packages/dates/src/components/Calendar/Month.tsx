@@ -25,12 +25,14 @@ import { Day } from './Day';
 import type { CalendarValue, MonthProps } from './types';
 import {
   DAYS_PER_WEEK,
+  DEFAULT_CONSISTENT_WEEKS,
   collectDates,
   dateUtils,
   formatMonthYear,
   getCellGap,
   getDaySize,
   getMonthGridWidth,
+  getMonthWeeks,
   shiftMonths,
 } from './utils';
 
@@ -86,6 +88,7 @@ export const Month = factory<{ props: MonthProps; ref: View }>((props, ref) => {
     hideWeekdays = false,
     highlightToday = true,
     withCellSpacing = true,
+    consistentWeeks = DEFAULT_CONSISTENT_WEEKS,
     excludeDate,
     getDayProps,
     renderDay,
@@ -99,7 +102,10 @@ export const Month = factory<{ props: MonthProps; ref: View }>((props, ref) => {
   const focus = useCalendarFocus();
   const interactive = focus?.interactive ?? true;
 
-  const calendar = useMemo(() => dateUtils.getMonthCalendar(month, firstDayOfWeek), [month, firstDayOfWeek]);
+  const calendar = useMemo(
+    () => getMonthWeeks(month, firstDayOfWeek, consistentWeeks),
+    [month, firstDayOfWeek, consistentWeeks]
+  );
   const cells = useMemo(() => calendar.flat(), [calendar]);
 
   const rangeValue = useMemo<[Date | null, Date | null]>(() => {

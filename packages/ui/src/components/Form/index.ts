@@ -19,7 +19,7 @@ const CompoundForm = withStatics(FormBase, {
 
 /** Values are inferred from initialValues; hooks can opt into the same shape. */
 export const Form = CompoundForm as unknown as {
-  <T extends FormValues = FormValues>(props: FormProps<T> & React.RefAttributes<View>): React.ReactElement | null;
+  <T extends FormValues = FormValues, Submitted = T>(props: FormProps<T, Submitted> & React.RefAttributes<View>): React.ReactElement | null;
 } & Pick<typeof CompoundForm, 'Field' | 'Input' | 'Label' | 'Error' | 'Submit'>;
 
 export { FormField, FormInput, FormLabel, FormError, FormSubmit };
@@ -27,6 +27,7 @@ export { FormField, FormInput, FormLabel, FormError, FormSubmit };
 export type {
   FormProps,
   FormFieldProps,
+  FormFieldStylesNames,
   FormFieldDependency,
   FormFieldBinding,
   FormInputProps,

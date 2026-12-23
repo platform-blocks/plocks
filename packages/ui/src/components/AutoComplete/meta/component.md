@@ -30,5 +30,6 @@ props:
   placeholderTextColor: Color of the placeholder text (in both inline and modal variants)
   startSectionProps: View props applied to the input's selection-area wrapper (chip area + text input)
   endSectionProps: View props applied to the wrapper around the clear button
+  styles: Style overrides per named part (root, label, description, error, helperText, frame, input, startSection, endSection, pill, dropdown, option) — an object, or a function of the theme and props; also settable for every instance through `theme.components.AutoComplete.styles`
 ---
 Provide search functionality with suggestions, supporting single/multi-select, async data loading, and rich content display.

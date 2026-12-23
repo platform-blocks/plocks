@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useDeferredValue, useEffect, useMemo, useRef } from 'react';
 import {
   useDeviceInfo,
   hasDOM,
@@ -13,6 +13,7 @@ import {
   DirectionProvider,
   useThemeMode,
   usePersistedState,
+  getBuiltInTheme,
   literalText,
   literalBackgrounds,
   type ThemeModeConfig,
@@ -21,6 +22,17 @@ import { SpotlightProvider } from '@plocks/spotlight';
 import { docsI18nResources } from '../../i18n/resources';
 import { ChartThemeProvider } from '@plocks/charts';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { colorTheme } from '../theme-designer/model';
+import { useSitePalette } from '../../utils/sitePalette';
+
+/**
+ * Where the provider writes its CSS variables while the home page's palette
+ * control is recoloring the site. app/+html.tsx defines the built-in colors on
+ * `:root.plocks-dark`, `:root.plocks-light` and `:root:not(.plocks-light)`,
+ * which all outrank the provider's default `:root` rule — so a custom palette
+ * would reach readers on the light `auto` scheme and nobody else.
+ */
+const SITE_PALETTE_SELECTOR = ':root:root:root';
 
 interface Props {
   children: React.ReactNode;
@@ -58,6 +70,16 @@ export const AppProviders: React.FC<Props> = React.memo(({ children }) => {
   // ThemeModeProvider already persists the web mode with the same key and DOM
   // marker that app/+html.tsx reads before hydration.
   const themeModeConfig: ThemeModeConfig = useMemo(() => ({ initialMode: 'auto' }), []);
+
+  // The palette picked on the home page, if any. Deferred, so dragging its tint
+  // slider never waits on the whole site re-rendering in the new colors.
+  const sitePalette = useDeferredValue(useSitePalette());
+  const siteTheme = useMemo(
+    () => sitePalette
+      ? colorTheme(sitePalette, { light: getBuiltInTheme('light'), dark: getBuiltInTheme('dark') })
+      : undefined,
+    [sitePalette]
+  );
 
   const readDirectionMemory = (key: string) => directionMemoryRef.current[key] ?? null;
   const writeDirectionMemory = (key: string, value: string) => {
@@ -140,6 +162,8 @@ export const AppProviders: React.FC<Props> = React.memo(({ children }) => {
       >
         <PlocksProvider
           themeModeConfig={themeModeConfig}
+          theme={siteTheme}
+          cssVariablesSelector={siteTheme ? SITE_PALETTE_SELECTOR : undefined}
           withOverlays 
           i18nResources={docsI18nResources}
           // Colors resolve through the CSS variables defined in app/+html.tsx,

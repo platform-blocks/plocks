@@ -1,9 +1,24 @@
 import type React from 'react';
 import type { ViewStyle } from 'react-native';
 import type { SizeValue } from '../../core/theme/types';
+import type { StylesApiProps } from '../../core/theme/slotStyles';
 import type { BaseProps, RadiusValue } from '../../core/types/base';
+import type { InputStylesNames } from '../Input/types';
 
-export interface SearchProps extends BaseProps<ViewStyle> {
+/**
+ * Named parts of a Search field, for the `styles` prop and
+ * `theme.components.Search.styles`. The parts of the `Input` it renders:
+ *
+ * - `root` — the outer wrapper
+ * - `label`, `description`, `error`, `helperText` — the field texts (unused: Search renders none)
+ * - `frame` — the bordered box (the pressable in `buttonMode`)
+ * - `input` — the editable text (the placeholder text in `buttonMode`)
+ * - `startSection` — wrapper around the search icon
+ * - `endSection` — wrapper around the clear button / loading indicator / `endSection`
+ */
+export type SearchStylesNames = InputStylesNames;
+
+export interface SearchProps extends BaseProps<ViewStyle>, StylesApiProps<SearchStylesNames, SearchProps> {
   /** Controlled query. */
   value?: string;
   /** Initial query while uncontrolled. */

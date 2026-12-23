@@ -10,6 +10,8 @@ interface Props {
   onWindowChange: () => void;
   focusedId: string | null;
   onFocusedMount: (id: string | null) => void;
+  /** Native: a `scrollToIndex` beyond the measured rows; the tree seeks and retries. */
+  onScrollToIndexFailed?: (info: { index: number; averageItemLength: number; highestMeasuredFrameIndex: number }) => void;
 }
 
 const rowKey = (row: TreeRow) => row.node.id;
@@ -36,7 +38,7 @@ function indexRowHeights(rows: TreeRow[], estimate: number, heights: WeakMap<Tre
 }
 
 export const TreeFallbackList = forwardRef<FlatList<TreeRow>, Props>(function TreeFallbackList(
-  { rows, rowHeight, renderRow, onWindowChange, focusedId, onFocusedMount }, ref
+  { rows, rowHeight, renderRow, onWindowChange, focusedId, onFocusedMount, onScrollToIndexFailed }, ref
 ) {
   const [heights] = useState(() => new WeakMap<TreeRow['node'], number>());
   const measurements = useMemo(() => isWeb ? indexRowHeights(rows, rowHeight, heights) : null, [rows, rowHeight, heights]);
@@ -79,6 +81,7 @@ export const TreeFallbackList = forwardRef<FlatList<TreeRow>, Props>(function Tr
       updateCellsBatchingPeriod={16}
       onContentSizeChange={isWeb ? onWindowChange : undefined}
       onViewableItemsChanged={isWeb ? onWindowChange : undefined}
+      onScrollToIndexFailed={onScrollToIndexFailed}
       showsVerticalScrollIndicator={isWeb}
     />
   );

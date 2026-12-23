@@ -4,6 +4,7 @@ import { Card, Column, Divider, Link, Row, Text, Title } from '@plocks/ui';
 import { CodeBlock } from '@plocks/code';
 import { DocsPage } from '../../components/DocsPage';
 import { DocsPageHeader } from '../../components/DocsPageHeader';
+import { GUIDE_SOURCE_PATHS } from '../../utils/sourceLinks';
 import {
   LLMS_ENTRY_FILES,
   LLMS_FRESHNESS_NOTE,
@@ -47,7 +48,7 @@ export default function LlmsScreen() {
   const files = [...LLMS_ENTRY_FILES, ...LLMS_PAGE_FILES];
 
   return (
-    <DocsPage>
+    <DocsPage editPath={GUIDE_SOURCE_PATHS['/llms']}>
       <Column gap="lg">
         <DocsPageHeader subtitle={LLMS_INTRO}>
           LLM documentation

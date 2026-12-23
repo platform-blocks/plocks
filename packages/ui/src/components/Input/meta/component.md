@@ -41,6 +41,7 @@ props:
   endSection: Content rendered after the input
   endSectionProps: View props applied to the endSection wrapper
   visibilityToggleFocusable: "`PasswordInput` only — keep the show/hide toggle in the keyboard tab order (default false: clickable but skipped by Tab)"
+  styles: Style overrides per named part (root, label, description, error, helperText, frame, input, startSection, endSection) — an object, or a function of the theme and props; also settable for every instance through `theme.components.Input.styles`
 related:
   - PasswordInput
   - AutoComplete

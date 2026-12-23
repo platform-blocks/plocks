@@ -116,4 +116,29 @@ describe('Alert', () => {
 
     expect(mockIconSpy).toHaveBeenCalledWith(expect.objectContaining({ name: 'alert-circle' }));
   });
+
+  describe('size', () => {
+    const flat = (node: { props: { style?: unknown } }) => require('react-native').StyleSheet.flatten(node.props.style);
+
+    it('defaults to the md metrics', () => {
+      const { getByTestId, rerender } = render(<Alert severity="info" title="T" testID="a" />);
+      const implicit = flat(getByTestId('a')).padding;
+      expect(mockIconSpy).toHaveBeenCalledWith(expect.objectContaining({ name: 'info', size: 'md' }));
+      rerender(<Alert severity="info" title="T" testID="a" size="md" />);
+      expect(flat(getByTestId('a')).padding).toBe(implicit);
+    });
+
+    it('scales padding and the icon with size', () => {
+      const { getByTestId, rerender } = render(<Alert severity="info" title="T" testID="a" size="sm" />);
+      const sm = flat(getByTestId('a')).padding;
+      expect(mockIconSpy).toHaveBeenCalledWith(expect.objectContaining({ name: 'info', size: 'sm' }));
+      rerender(<Alert severity="info" title="T" testID="a" size="md" />);
+      const md = flat(getByTestId('a')).padding;
+      rerender(<Alert severity="info" title="T" testID="a" size="lg" />);
+      const lg = flat(getByTestId('a')).padding;
+      expect(mockIconSpy).toHaveBeenCalledWith(expect.objectContaining({ name: 'info', size: 'lg' }));
+      expect(sm).toBeLessThan(md);
+      expect(md).toBeLessThan(lg);
+    });
+  });
 });

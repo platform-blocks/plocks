@@ -18,7 +18,7 @@ Data visualization components for React Native and React Native Web. Part of the
 
 ## Features
 
-- **29 chart types** — Bar, Line, Area, Pie, Scatter, Radar, Heatmap, Candlestick, Funnel, Donut, Sparkline, and more
+- **30 chart types** — Bar, Line, Area, Pie, Scatter, Radar, Heatmap, Candlestick, Funnel, Donut, Sparkline, and more
 - **Responsive by default** — a chart fills the box it is placed in and redraws when that box changes
 - **Animated** — Smooth transitions powered by `react-native-reanimated`
 - **Interactive** — Built-in tooltips, popovers, pan & zoom, and streaming data support
@@ -124,7 +124,7 @@ dashboard column on a large screen:
   release so values can be read without keeping a finger over the chart.
 
 Run `npm run docs:visual:charts-mobile` from the repository root to check
-all 29 chart types at 320 px and 390 px in light and dark mode. The suite
+all 30 chart types at 320 px and 390 px in light and dark mode. The suite
 compares every public demo at 320 px, the first demo of each chart at 390 px,
 and a selected-value state for each chart at both widths. Touch checks also
 verify that tooltips stay near their chart and dismiss after eight seconds.

@@ -73,6 +73,9 @@ props:
   - name: radius
     type: RadiusValue
     description: Corner radius of the field frame
+  - name: styles
+    type: StylesProp<ColorInputStylesNames>
+    description: "Style overrides per named part (root, label, description, error, helperText, frame, input, startSection, endSection, preview, dropdown) — an object, or a function of the theme and props; also settable for every instance through `theme.components.ColorInput.styles`"
 examples:
   - basic
   - swatches

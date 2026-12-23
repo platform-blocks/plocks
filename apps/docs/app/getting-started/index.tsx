@@ -16,9 +16,12 @@ import { DocsPageHeader } from '../../components/DocsPageHeader';
 import { PrerequisitesList } from '../../components/PrerequisitesList';
 import { Prose } from '../../components/Prose';
 import { TemplatesList } from '../../components/TemplatesList';
+import { CopyPromptButton } from '../../components/CopyPromptButton';
 import {
+  GETTING_STARTED_PROMPT_LEAD,
   GETTING_STARTED_STEPS,
   GETTING_STARTED_SUBTITLE,
+  buildAddToExpoAppPrompt,
 } from '../../config/gettingStarted';
 import {
   TEMPLATES_COMMUNITY_INVITE,
@@ -28,6 +31,7 @@ import {
   TEMPLATES_TITLE,
 } from '../../config/templates';
 import { GITHUB_REPO } from '../../config/urls';
+import { GUIDE_SOURCE_PATHS } from '../../utils/sourceLinks';
 import { useBrowserTitle, formatPageTitle } from 'hooks/useBrowserTitle';
 
 /** The DOM node the TOC scans, and the scroll container its links jump within. */
@@ -44,6 +48,9 @@ const TOC_CONTAINER_ID = 'main-content-getting-started';
  */
 const TOC_SCROLL_SPY = { selector: 'h2' };
 
+/** Built once: the steps are module-level data, so the prompt never changes at runtime. */
+const ADD_TO_EXPO_APP_PROMPT = buildAddToExpoAppPrompt();
+
 export default function GettingStartedScreen() {
   useBrowserTitle(formatPageTitle('Getting Started'));
 
@@ -55,7 +62,7 @@ export default function GettingStartedScreen() {
   const showToc = isWeb && (breakpoint === 'lg' || breakpoint === 'xl');
 
   return (
-    <DocsPage id={TOC_CONTAINER_ID}>
+    <DocsPage id={TOC_CONTAINER_ID} editPath={GUIDE_SOURCE_PATHS['/getting-started']}>
       {/* Prose on the left, sticky TOC on the right. The page column and its
           inset still come from DocsPage, the same geometry component detail
           pages use — this row only splits what is inside it. */}
@@ -66,6 +73,14 @@ export default function GettingStartedScreen() {
           >
             Getting Started
           </DocsPageHeader>
+
+          <Flex direction="row" align="center" gap="sm" wrap="wrap">
+            <Text variant="small" c="secondary">{GETTING_STARTED_PROMPT_LEAD}</Text>
+            <CopyPromptButton
+              prompt={ADD_TO_EXPO_APP_PROMPT}
+              toastMessage="Paste it into your AI coding agent to add plocks to your app."
+            />
+          </Flex>
 
           <Column gap="md">
             {/* An h2 like every other section on the page — the outline ran

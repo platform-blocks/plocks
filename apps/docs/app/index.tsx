@@ -6,6 +6,7 @@ import { HOME_TITLE } from '../config/routeSeo';
 import { DocsPage } from 'components';
 import ChartDemos from '../components/home/ChartDemos';
 import ComponentGallery from '../components/home/ComponentGallery';
+import PaletteConfigurator from '../components/home/PaletteConfigurator';
 import { HeroMark } from '../components/home/HeroMark';
 import { BrandIcon } from '@plocks/brands';
 import { componentRoute } from '../utils/componentRoute';
@@ -75,6 +76,8 @@ export default function HomeScreen() {
           </Block>
           <Text size="sm" c="secondary">TypeScript ready · Web and native · Designed to be customized</Text>
         </Block>
+
+        <PaletteConfigurator />
 
         <ComponentGallery />
 

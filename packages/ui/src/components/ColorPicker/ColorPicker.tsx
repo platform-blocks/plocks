@@ -25,6 +25,8 @@ const DEFAULT_SWATCHES = [
   '#45B7D1', '#54A0FF', '#5F27CD', '#A29BFE', '#0F172A',
 ];
 
+const DEFAULT_SWATCHES_PER_ROW = 5;
+
 const FALLBACK_PLACEMENTS: PlacementType[] = ['bottom-start', 'bottom-end', 'top-start', 'top-end', 'bottom', 'top'];
 
 /** Minimum native touch target, pt. */
@@ -47,7 +49,8 @@ export const ColorPicker = factory<{ props: ColorPickerProps; ref: View }>((prop
     swatches = DEFAULT_SWATCHES,
     swatchLabels,
     size = 28,
-    columns = 5,
+    swatchesPerRow,
+    columns: columnsProp,
     disabled = false,
     accessibilityLabel,
     style,
@@ -68,6 +71,10 @@ export const ColorPicker = factory<{ props: ColorPickerProps; ref: View }>((prop
 
   const [opened, setOpened] = useState(false);
   const close = useCallback(() => setOpened(false), []);
+
+  const requestedColumns = swatchesPerRow ?? columnsProp;
+  const columns =
+    typeof requestedColumns === 'number' && requestedColumns >= 1 ? Math.floor(requestedColumns) : DEFAULT_SWATCHES_PER_ROW;
 
   const swatchGap = Math.max(4, Math.round(size * 0.25));
   const swatchRadius = Math.max(4, Math.round(size * 0.25));

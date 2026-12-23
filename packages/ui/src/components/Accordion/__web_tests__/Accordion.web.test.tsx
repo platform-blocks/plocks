@@ -1,9 +1,10 @@
 import React from 'react';
 import { Text } from 'react-native';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 
 import { PlocksProvider } from '../../../core/theme/PlocksProvider';
 import { Accordion } from '../Accordion';
+import { useAccordion } from '../useAccordion';
 
 const ITEMS = [
   { key: 'one', title: 'Shipping', content: <Text>Ships in 2 days</Text> },
@@ -57,5 +58,24 @@ describe('Accordion (react-native-web DOM)', () => {
     expect(warranty.getAttribute('aria-disabled')).toBe('true');
     fireEvent.click(warranty);
     expect(onExpandedChange).not.toHaveBeenCalled();
+  });
+
+  it('a useAccordion controller drives aria-expanded', () => {
+    let controller!: ReturnType<typeof useAccordion>;
+    function Harness() {
+      controller = useAccordion();
+      return <Accordion type="multiple" items={ITEMS} autoPersist={false} transitionDuration={0} controller={controller} />;
+    }
+    render(
+      <PlocksProvider>
+        <Harness />
+      </PlocksProvider>
+    );
+    act(() => controller.expandAll());
+    expect(screen.getByRole('button', { name: 'Shipping' }).getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByRole('button', { name: 'Returns' }).getAttribute('aria-expanded')).toBe('true');
+    act(() => controller.collapse('one'));
+    expect(screen.getByRole('button', { name: 'Shipping' }).getAttribute('aria-expanded')).toBe('false');
+    expect(controller.getExpandedItems()).toEqual(['two']);
   });
 });

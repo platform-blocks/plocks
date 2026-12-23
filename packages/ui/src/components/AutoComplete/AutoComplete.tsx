@@ -1,7 +1,7 @@
 import { useI18n } from '../../core/i18n/I18nContext';
 import React, { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import type { TextStyle, ViewProps, ViewStyle } from 'react-native';
+import type { StyleProp, TextStyle, ViewProps, ViewStyle } from 'react-native';
 
 import { a11yProps } from '../../core/accessibility/a11yProps';
 import { readKey } from '../../core/accessibility/keyboard';
@@ -15,8 +15,9 @@ import { useFloating } from '../../core/overlay/useFloating';
 import { hasDOM, isAndroid, isNative, isWeb, webProps, webStyle } from '../../core/platform';
 import { useKeyboardFocusOptional } from '../../core/providers/KeyboardManagerProvider';
 import { getTextRole } from '../../core/theme/textRoles';
+import { useSlotStyles } from '../../core/theme/slotStyles';
 import { useTheme } from '../../core/theme/ThemeProvider';
-import { getControlSize, resolveSpacing } from '../../core/theme/tokens';
+import { getControlSize, resolveDisabledOpacity, resolveSpacing } from '../../core/theme/tokens';
 import type { FieldHandle } from '../../core/types/base';
 import { getLayoutStyles } from '../../core/utils/layout';
 import { mergeSlotProps } from '../../core/utils/mergeSlotProps';
@@ -38,7 +39,7 @@ import { getDropdownSurfaceStyle, useFieldControlStyles } from '../Select/fieldC
 import { OptionRow } from '../Select/OptionRow';
 import { filterSuggestions } from './filterSuggestions';
 import { Text as PBText } from '../Text';
-import type { AutoCompleteHandle, AutoCompleteOption, AutoCompleteProps } from './types';
+import type { AutoCompleteHandle, AutoCompleteOption, AutoCompleteProps, AutoCompleteStylesNames } from './types';
 
 /** Tallest the scrolling suggestion list is allowed to get. */
 const SUGGESTIONS_MAX_HEIGHT = 250;
@@ -151,6 +152,9 @@ const AutoCompleteInner = (props: AutoCompleteProps, ref: React.ForwardedRef<Aut
     renderSelectedValue,
     selectedValuesContainerStyle,
     selectedValueChipProps,
+    maxDisplayedValues = Infinity,
+    maxDisplayedValuesContent,
+    wrapPills = true,
     refocusAfterSelect,
     freeSolo = false,
     displayProperty = 'label',
@@ -183,10 +187,16 @@ const AutoCompleteInner = (props: AutoCompleteProps, ref: React.ForwardedRef<Aut
     disclaimer,
     disclaimerProps,
     style,
+    styles: stylesProp,
     testID,
   } = props;
 
   const theme = useTheme();
+  const slots = useSlotStyles<AutoCompleteStylesNames, AutoCompleteProps>('AutoComplete', stylesProp, props);
+  // The root part is applied here (it must sit under the layout props), not by `Field`.
+  const fieldSlots = useMemo(() => (slots.root ? { ...slots, root: undefined } : slots), [slots]);
+  // `theme.states.disabledOpacity`: the field root fades, so a disabled chip must not fade again.
+  const pillKeepsOpacity = disabled && resolveDisabledOpacity(theme) !== undefined;
   const keyboardFocus = useKeyboardFocusOptional();
   const spacingStyles = useStyleProps(props);
   const renderDisclaimer = useDisclaimer(disclaimer, disclaimerProps);
@@ -554,7 +564,7 @@ const AutoCompleteInner = (props: AutoCompleteProps, ref: React.ForwardedRef<Aut
         selectionArea: {
           flex: 1,
           flexDirection: 'row',
-          flexWrap: multiSelect ? 'wrap' : 'nowrap',
+          flexWrap: multiSelect && wrapPills ? 'wrap' : 'nowrap',
           alignItems: 'center',
           // Gaps, not per-chip margins: spacing lands between chips and rows only,
           // so a single row of chips adds no height.
@@ -565,6 +575,9 @@ const AutoCompleteInner = (props: AutoCompleteProps, ref: React.ForwardedRef<Aut
           flexShrink: 1,
           minWidth: multiSelect ? 80 : undefined,
         } as TextStyle,
+        // `wrapPills={false}`: the values share one scrolling line and give way to the input.
+        pillScroller: { flexGrow: 0, flexShrink: 1 } as ViewStyle,
+        pillScrollerContent: { flexDirection: 'row', alignItems: 'center', columnGap: 6 } as ViewStyle,
         endArea: { flexDirection: 'row', alignItems: 'center', alignSelf: 'center', gap: 2, marginStart: gap } as ViewStyle,
         startArea: { flexDirection: 'row', alignItems: 'center', marginEnd: gap } as ViewStyle,
         toggle: {
@@ -586,7 +599,7 @@ const AutoCompleteInner = (props: AutoCompleteProps, ref: React.ForwardedRef<Aut
         sheetField: { margin: resolveSpacing(t, 'sm') as number } as ViewStyle,
       };
     },
-    [multiSelect, metrics.paddingX, fieldFontSize]
+    [multiSelect, wrapPills, metrics.paddingX, fieldFontSize]
   );
   // Group headers use the sectionLabel role, 2px under the option text so
   // they track the field's `size` (unless the theme pins a size).
@@ -659,7 +672,7 @@ const AutoCompleteInner = (props: AutoCompleteProps, ref: React.ForwardedRef<Aut
         onHover={setActiveIndex}
         size={size}
         reserveCheckSpace
-        style={suggestionItemStyle}
+        style={slots.option ? [slots.option as StyleProp<ViewStyle>, suggestionItemStyle] : suggestionItemStyle}
       />
     );
   };
@@ -763,10 +776,47 @@ const AutoCompleteInner = (props: AutoCompleteProps, ref: React.ForwardedRef<Aut
           chipOnRemove?.();
           onRemove();
         }}
-        style={chipStyle}
+        style={
+          slots.pill || pillKeepsOpacity
+            ? [pillKeepsOpacity && chipDisabled === undefined ? PILL_UNFADED : null, slots.pill as StyleProp<ViewStyle>, chipStyle]
+            : chipStyle
+        }
       >
         {chipChildren ?? item.label}
       </Chip>
+    );
+  };
+
+  const pillScrollerRef = useRef<ScrollView | null>(null);
+  // A value added off the end of the single line is brought into view.
+  const scrollPillsToEnd = useCallback(() => pillScrollerRef.current?.scrollToEnd({ animated: false }), []);
+
+  /** The selected values of a multi-select field: up to `maxDisplayedValues`, then "+N". */
+  const renderSelectedValues = (source: 'input' | 'modal') => {
+    if (!multiSelect || selectedValues.length === 0) return null;
+    const limit = Math.max(0, maxDisplayedValues);
+    const hiddenCount = selectedValues.length - limit;
+    const items = (
+      <>
+        {selectedValues.slice(0, limit).map((selected, index) => renderSelectedValueItem(selected, index, source))}
+        {hiddenCount > 0 ? (maxDisplayedValuesContent ?? <PBText size="sm">+{hiddenCount}</PBText>) : null}
+      </>
+    );
+    if (wrapPills) return items;
+    return (
+      <ScrollView
+        // Only the field's own line follows new values; the sheet copy mounts fresh.
+        ref={source === 'input' ? pillScrollerRef : undefined}
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        keyboardShouldPersistTaps="always"
+        onContentSizeChange={source === 'input' ? scrollPillsToEnd : undefined}
+        style={styles.pillScroller}
+        contentContainerStyle={styles.pillScrollerContent}
+        testID={testID ? `${testID}-pills-${source}` : undefined}
+      >
+        {items}
+      </ScrollView>
     );
   };
 
@@ -799,7 +849,7 @@ const AutoCompleteInner = (props: AutoCompleteProps, ref: React.ForwardedRef<Aut
     : SUGGESTIONS_MAX_HEIGHT;
 
   const floatingProps = floating.getFloatingProps({
-    style: [styles.surface, anchorWidth ? { width: anchorWidth } : null, suggestionsStyle],
+    style: [styles.surface, anchorWidth ? { width: anchorWidth } : null, slots.dropdown, suggestionsStyle],
   }) as ViewProps;
 
   const floatingElement = useSheet
@@ -867,6 +917,7 @@ const AutoCompleteInner = (props: AutoCompleteProps, ref: React.ForwardedRef<Aut
         style={[
           control.input,
           styles.input,
+          slots.input as StyleProp<TextStyle>,
           !isSheetInput && showValueOverlay ? { color: 'transparent' } : null,
           textInputStyle,
         ]}
@@ -896,6 +947,7 @@ const AutoCompleteInner = (props: AutoCompleteProps, ref: React.ForwardedRef<Aut
     </Pressable>
   );
 
+  const frameStyle = slots.frame ? [control.frame, slots.frame as StyleProp<ViewStyle>] : control.frame;
   const rootStyle: ViewStyle = {
     position: 'relative',
     width: '100%',
@@ -923,22 +975,25 @@ const AutoCompleteInner = (props: AutoCompleteProps, ref: React.ForwardedRef<Aut
       accessibilityLabel={accessibilityLabel}
       accessibilityHint={accessibilityHint}
       labelFor
-      style={[rootStyle, layoutStyles, spacingStyles, style]}
+      styles={fieldSlots}
+      style={[rootStyle, slots.root as StyleProp<ViewStyle>, layoutStyles, spacingStyles, style]}
       testID={testID ? `${testID}-root` : undefined}
     >
       {({ controlProps }) => (
         <>
           <View style={ANCHOR_WRAPPER}>
-            <View ref={floatingRefs.setReference} style={control.frame}>
+            <View ref={floatingRefs.setReference} style={frameStyle}>
               {focused && !(useSheet && opened) ? <View style={control.focusRing} /> : null}
-              {startSection ? <View style={styles.startArea}>{startSection}</View> : null}
+              {startSection ? (
+                <View style={slots.startSection ? [styles.startArea, slots.startSection as StyleProp<ViewStyle>] : styles.startArea}>
+                  {startSection}
+                </View>
+              ) : null}
               <View
                 {...startSectionProps}
                 style={[styles.selectionArea, selectedValuesContainerStyle, startSectionProps?.style]}
               >
-                {multiSelect
-                  ? selectedValues.map((selected, index) => renderSelectedValueItem(selected, index, 'input'))
-                  : null}
+                {renderSelectedValues('input')}
                 {renderInput('input', controlProps as Record<string, unknown>)}
                 {showValueOverlay && selectedOption && renderValue ? (
                   <Pressable
@@ -957,7 +1012,7 @@ const AutoCompleteInner = (props: AutoCompleteProps, ref: React.ForwardedRef<Aut
                   </Pressable>
                 ) : null}
               </View>
-              <View {...endSectionProps} style={[styles.endArea, endSectionProps?.style]}>
+              <View {...endSectionProps} style={[styles.endArea, slots.endSection as StyleProp<ViewStyle>, endSectionProps?.style]}>
                 {endSection}
                 {showClear ? (
                   <FieldClearButton
@@ -985,11 +1040,9 @@ const AutoCompleteInner = (props: AutoCompleteProps, ref: React.ForwardedRef<Aut
               initialFocusRef={sheetInputRef}
               testID={testID ? `${testID}-sheet` : undefined}
             >
-              <View style={[control.frame, styles.sheetField]}>
+              <View style={[frameStyle, styles.sheetField]}>
                 <View style={[styles.selectionArea, selectedValuesContainerStyle]}>
-                  {multiSelect
-                    ? selectedValues.map((selected, index) => renderSelectedValueItem(selected, index, 'modal'))
-                    : null}
+                  {renderSelectedValues('modal')}
                   {renderInput('modal')}
                 </View>
                 <View style={styles.endArea}>
@@ -1012,6 +1065,8 @@ const AutoCompleteInner = (props: AutoCompleteProps, ref: React.ForwardedRef<Aut
 };
 
 const ANCHOR_WRAPPER: ViewStyle = { position: 'relative', width: '100%' };
+/** Cancels a disabled chip's own fade when the field root already carries it. */
+const PILL_UNFADED: ViewStyle = { opacity: 1 };
 const VALUE_OVERLAY: ViewStyle = { justifyContent: 'center' };
 
 /**

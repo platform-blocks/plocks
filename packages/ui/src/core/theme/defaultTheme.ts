@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 
+import { monochromePalette } from './colorGeneration';
 import type { PlocksTheme, ThemeBackgrounds } from './types';
 import { DESIGN_TOKENS } from '../design-tokens';
 import {
@@ -141,6 +142,7 @@ export const DEFAULT_THEME: PlocksTheme = {
       '#991B1B',
       '#7F1D1D'
     ],
+    monochrome: monochromePalette('light'),
     gray: [
       '#F2F2F7',
       '#E5E5EA',

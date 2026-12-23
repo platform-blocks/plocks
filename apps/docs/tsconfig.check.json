@@ -31,6 +31,9 @@
       "@plocks/dates": [
         "../../packages/dates/src/index.ts"
       ],
+      "@plocks/schedule": [
+        "../../packages/schedule/src/index.ts"
+      ],
       "@plocks/code": [
         "../../packages/code/src/index.ts"
       ],

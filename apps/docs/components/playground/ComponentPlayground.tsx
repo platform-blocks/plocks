@@ -24,6 +24,7 @@ import * as Code from '@plocks/code';
 import * as Dates from '@plocks/dates';
 import * as Media from '@plocks/media';
 import * as QRCode from '@plocks/qrcode';
+import * as ScheduleViews from '@plocks/schedule';
 import * as Spotlight from '@plocks/spotlight';
 import { GlobalChartsRoot } from '@plocks/charts';
 import { DOCS_CHART_INTERACTION_CONFIG } from '../../config/chartInteraction';
@@ -31,7 +32,7 @@ import type { ComponentPlaygroundConfig, PlaygroundControlOverride, PlaygroundCo
 
 // Every package whose components the playground can render (charts separately:
 // they need a ChartsProvider around them).
-const COMPONENT_MODULES: Record<string, unknown>[] = [Blocks, Dates, Code, Media, Carousel, Spotlight, Brands, QRCode];
+const COMPONENT_MODULES: Record<string, unknown>[] = [Blocks, Dates, ScheduleViews, Code, Media, Carousel, Spotlight, Brands, QRCode];
 
 interface PropDoc {
   name: string;
@@ -149,8 +150,8 @@ export function ComponentPlayground({ component, propsMeta, config }: ComponentP
   const isChart = !blockComponent && !!chartComponent;
   // The docs sidebar leaves less room than the viewport width suggests. Keep
   // the chart preview full width so its configured canvas is not clipped by
-  // the controls column.
-  const isStacked = isChart || width < 1100;
+  // the controls column; a config can ask for the same (`stacked`).
+  const isStacked = isChart || config.stacked === true || width < 1100;
 
   const { controls, defaults } = useMemo(() => deriveControls(propsMeta, config), [propsMeta, config]);
   const defaultsKey = useMemo(() => serializeDefaults(defaults), [defaults]);
@@ -275,7 +276,7 @@ export function ComponentPlayground({ component, propsMeta, config }: ComponentP
           style={[
             styles.previewColumn,
             isStacked
-              ? styles.fullWidth
+              ? styles.stacked
               : ({ position: 'sticky', top: 88, alignSelf: 'flex-start' } as any),
           ]}
         >
@@ -302,7 +303,7 @@ export function ComponentPlayground({ component, propsMeta, config }: ComponentP
             )}
           </Card>
         </View>
-        <Card style={[styles.controlsCard, isStacked && styles.fullWidth]}>
+        <Card style={[styles.controlsCard, isStacked && styles.stacked]}>
           {controlsContent}
         </Card>
       </View>
@@ -887,6 +888,13 @@ const styles = StyleSheet.create({
   },
   wrapperStack: {
     flexDirection: 'column'
+  },
+  // Natural heights: `flex: 1` in a column would split the height evenly and leave a gap under the preview.
+  stacked: {
+    width: '100%',
+    flexGrow: 0,
+    flexShrink: 0,
+    flexBasis: 'auto'
   },
   previewColumn: {
     flex: 1,

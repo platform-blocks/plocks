@@ -15,7 +15,17 @@ export interface ColorPickerProps extends BaseProps<ViewStyle> {
   swatchLabels?: Record<string, string>;
   /** Size of the trigger + swatches in pixels */
   size?: number;
-  /** Number of swatches per row in the popover */
+  /**
+   * Number of swatches per row in the palette (the name `ColorInput` shares).
+   * Wins over `columns`.
+   * @default 5
+   */
+  swatchesPerRow?: number;
+  /**
+   * Number of swatches per row in the popover. Same as `swatchesPerRow`, which
+   * wins when both are set.
+   * @default 5
+   */
   columns?: number;
   /** Whether the picker is disabled */
   disabled?: boolean;

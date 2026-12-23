@@ -8,9 +8,13 @@ import {
   MenuItem,
   ListGroupItem,
   Form,
+  Image as BlocksImage,
+  Surface,
+  Text as BlocksText,
 } from '@plocks/ui';
 import type { KnobVariant } from '@plocks/ui';
 import { brandIcons } from '@plocks/brands';
+import type { ScheduleEvent } from '@plocks/schedule';
 import { Asset } from 'expo-asset';
 
 /** Every supported BrandIcon name, alphabetized for the playground select */
@@ -54,6 +58,11 @@ export interface ComponentPlaygroundConfig {
   /** Transforms the merged playground values into the final props passed to the component (and the JSX snippet). */
   transformProps?: (values: Record<string, any>) => Record<string, any>;
   previewWrapper?: (node: ReactNode, currentProps: Record<string, any>) => ReactNode;
+  /**
+   * Put the preview above the controls at every width, instead of beside them
+   * on wide screens — for components that need the room (a calendar grid).
+   */
+  stacked?: boolean;
 }
 
 const SIZE_TOKENS = ['xs', 'sm', 'md', 'lg', 'xl', '2xl', '3xl'];
@@ -386,6 +395,116 @@ const INPUT_NOISE_PROPS = [
   'value', 'defaultValue', 'name', 'startSection', 'endSection', 'startSectionProps', 'endSectionProps',
   'labelProps', 'descriptionProps', 'placeholderTextColor', 'keyboardFocusId', 'debounceMs', 'onEnter',
   'onFocus', 'onBlur', 'clearButtonLabel',
+];
+
+// ---------------------------------------------------------------------------
+// 0.5.0 components + @plocks/schedule — sample data + shared control config
+// ---------------------------------------------------------------------------
+
+// Layout props every component inherits from BaseProps, and the object-shaped
+// `styles` prop. They are documented in the props table; as free-text controls
+// they only bury the component's own.
+const LAYOUT_NOISE_PROPS = ['w', 'h', 'bg', 'opacity', 'styles'];
+
+// Typography props a Text-based component forwards. The playgrounds keep `size`
+// and `fw` and drop the rest.
+const TEXT_NOISE_PROPS = [
+  'variant', 'textRole', 'c', 'ta', 'lh', 'lts', 'tt', 'fs', 'td', 'ff', 'stroke', 'flex', 'shrink',
+  'position', 'top', 'right', 'bottom', 'left', 'as', 'selectable', 'numberOfLines', 'ellipsizeMode',
+  'nativeID', 'textStyle',
+];
+
+/** A date `offset` days from today at the given time, so the samples always surround "now". */
+const scheduleAt = (offset: number, hours = 0, minutes = 0) => {
+  const date = new Date();
+  date.setDate(date.getDate() + offset);
+  date.setHours(hours, minutes, 0, 0);
+  return date;
+};
+
+// One module-level array: the schedule views memoize their layout on its identity.
+// Colors are theme palette names, so the events follow the active theme.
+const SCHEDULE_EVENTS: ScheduleEvent[] = [
+  { id: 'standup', title: 'Team standup', start: scheduleAt(0, 9), end: scheduleAt(0, 9, 30) },
+  { id: 'review', title: 'Design review', start: scheduleAt(0, 11), end: scheduleAt(0, 12), color: 'success' },
+  { id: 'lunch', title: 'Lunch with Priya', start: scheduleAt(0, 12, 30), end: scheduleAt(0, 13, 30), color: 'secondary' },
+  { id: 'customer', title: 'Customer call', start: scheduleAt(0, 14), end: scheduleAt(0, 15), color: 'warning' },
+  { id: 'sync', title: 'Roadmap sync', start: scheduleAt(0, 14, 30), end: scheduleAt(0, 15, 30) },
+  { id: 'offsite', title: 'Team offsite', start: scheduleAt(1), end: scheduleAt(2), allDay: true, color: 'warning' },
+  { id: 'interview', title: 'Interview: frontend engineer', start: scheduleAt(1, 10), end: scheduleAt(1, 11), color: 'secondary' },
+  { id: 'planning', title: 'Sprint planning', start: scheduleAt(3, 10), end: scheduleAt(3, 11, 30) },
+  { id: 'release', title: 'Release 0.5.0', start: scheduleAt(4), end: scheduleAt(4), allDay: true, color: 'success' },
+  { id: 'retro', title: 'Retrospective', start: scheduleAt(4, 15), end: scheduleAt(4, 16), color: 'error' },
+  { id: 'one-on-one', title: '1:1 with Sam', start: scheduleAt(-1, 13), end: scheduleAt(-1, 13, 30) },
+  { id: 'workshop', title: 'Accessibility workshop', start: scheduleAt(-2, 9, 30), end: scheduleAt(-2, 12), color: 'success' },
+  { id: 'conference', title: 'React Native conference', start: scheduleAt(8), end: scheduleAt(10), allDay: true, color: 'error' },
+];
+
+const SCHEDULE_BUSINESS_HOURS = { start: '09:00', end: '17:00', daysOfWeek: [1, 2, 3, 4, 5] };
+
+// Props shared by every schedule view that have no simple control: data, dates
+// (free text would reach `new Date()` half-typed), locale and render callbacks.
+const SCHEDULE_HIDDEN_PROPS = [
+  ...COMMON_EVENT_PROPS,
+  ...LAYOUT_NOISE_PROPS,
+  'events', 'date', 'defaultDate', 'minDate', 'maxDate', 'locale', 'weekendDays', 'labels',
+  'renderEvent', 'renderDay', 'getDayProps',
+];
+
+// The time-grid props of DayView, WeekView and Schedule. Drag and drop and
+// resize are left out: they need the page to write the new times back into
+// `events`, which a playground of plain values cannot do.
+const TIME_GRID_HIDDEN_PROPS = [
+  'businessHours', 'initialScrollTime', 'withEventsDragAndDrop', 'withEventResize',
+];
+
+const SCHEDULE_FIRST_DAY_CONTROL = { controlType: 'number' as const, min: 0, max: 6, step: 1 };
+
+const TIME_GRID_CONTROL_OVERRIDES = {
+  firstDayOfWeek: SCHEDULE_FIRST_DAY_CONTROL,
+  slotDuration: { controlType: 'number' as const, min: 15, max: 120, step: 15 },
+  slotLabelInterval: { controlType: 'number' as const, min: 30, max: 180, step: 30 },
+  slotHeight: { controlType: 'number' as const, min: 16, max: 48, step: 2 },
+  minTime: { controlType: 'select' as const, options: ['00:00', '06:00', '07:00', '08:00', '09:00'] },
+  maxTime: { controlType: 'select' as const, options: ['17:00', '18:00', '20:00', '22:00', '24:00'] },
+  h: { controlType: 'number' as const, min: 320, max: 800, step: 20 },
+};
+
+const TIME_GRID_EXTRA_CONTROLS: PlaygroundExtraControl[] = [
+  { name: 'withBusinessHours', label: 'Business hours (9–5, Mon–Fri)', controlType: 'boolean', initialValue: true },
+];
+
+/** Turns the `withBusinessHours` toggle into the `businessHours` object the views take. */
+const applyTimeGridControls = ({ withBusinessHours, ...rest }: Record<string, any>) => ({
+  ...rest,
+  ...(withBusinessHours ? { businessHours: SCHEDULE_BUSINESS_HOURS } : {}),
+});
+
+const fullWidthPreview = (node: ReactNode) => React.createElement(View, { style: { width: '100%' } }, node);
+
+/**
+ * Drawer is an overlay: driven by a plain `opened` control it would cover the
+ * controls that close it. This host owns the open state instead, the way an
+ * application does, and leaves every other prop to the playground.
+ */
+function DrawerPlaygroundHost({ node }: { node: React.ReactElement<any> }) {
+  const [opened, setOpened] = React.useState(false);
+  return React.createElement(
+    React.Fragment,
+    null,
+    React.createElement(Button, { onPress: () => setOpened(true) }, 'Open drawer'),
+    React.cloneElement(node, { opened, onClose: () => setOpened(false) })
+  );
+}
+
+const TREEMAP_CHART_DATA = [
+  { name: 'Search', value: 162 },
+  { name: 'Cloud', value: 96 },
+  { name: 'Video', value: 58 },
+  { name: 'Devices', value: 41 },
+  { name: 'Subscriptions', value: 34 },
+  { name: 'Maps', value: 12 },
+  { name: 'Other', value: 7 },
 ];
 
 // ---------------------------------------------------------------------------
@@ -3235,6 +3354,402 @@ const PLAYGROUND_CONFIGS: Record<string, ComponentPlaygroundConfig> = {
     previewWrapper: (node) => React.createElement(View, { style: { width: '100%', maxWidth: 280 } }, node),
   },
 
+  // ------------------- 0.5.0 components (@plocks/ui) ----------------------
+  Stat: {
+    id: 'Stat',
+    component: 'Stat',
+    initialProps: {
+      label: 'Revenue',
+      value: 48250,
+      prefix: '$',
+      thousandSeparator: true,
+      diff: 12.5,
+      description: 'Last 30 days',
+      size: 'md',
+      align: 'start',
+      w: 220,
+    },
+    pinnedProps: ['label', 'value', 'prefix', 'suffix', 'diff', 'diffLabel', 'invertDiff', 'description', 'size', 'align', 'thousandSeparator', 'decimalScale', 'fixedDecimalScale', 'animate', 'loading'],
+    hiddenProps: [...COMMON_EVENT_PROPS, ...LAYOUT_NOISE_PROPS, 'diffFormat'],
+    controlOverrides: {
+      label: { controlType: 'text', placeholder: 'Revenue' },
+      description: { controlType: 'text', placeholder: 'Last 30 days' },
+      diffLabel: { controlType: 'text', placeholder: 'vs last month' },
+      value: { controlType: 'number', min: 0, max: 100000, step: 250 },
+      diff: { controlType: 'number', min: -100, max: 100, step: 0.5 },
+      size: { controlType: 'size-slider', options: ['sm', 'md', 'lg'] },
+      align: { controlType: 'segmented', options: ['start', 'center', 'end'] },
+      decimalScale: { controlType: 'number', min: 0, max: 4, step: 1 },
+      prefix: { controlType: 'text', placeholder: '$' },
+      suffix: { controlType: 'text', placeholder: ' USD' },
+    },
+  },
+  Persona: {
+    id: 'Persona',
+    component: 'Persona',
+    initialProps: {
+      name: 'Ada Lovelace',
+      secondaryText: 'Staff Engineer',
+      tertiaryText: 'Analytical Engines',
+      presence: 'available',
+      size: 'md',
+      textPosition: 'after',
+      disabled: false,
+    },
+    pinnedProps: ['name', 'secondaryText', 'tertiaryText', 'quaternaryText', 'presence', 'size', 'textPosition', 'textAlign', 'disabled'],
+    hiddenProps: [...COMMON_EVENT_PROPS, ...LAYOUT_NOISE_PROPS, 'avatar', 'presenceLabel', 'rightSection'],
+    controlOverrides: {
+      secondaryText: { controlType: 'text', placeholder: 'Role or email' },
+      tertiaryText: { controlType: 'text', placeholder: 'Team' },
+      quaternaryText: { controlType: 'text', placeholder: 'Location' },
+      presence: { controlType: 'select', options: ['available', 'away', 'busy', 'do-not-disturb', 'offline', 'unknown'] },
+      size: { controlType: 'size-slider', options: ['xs', 'sm', 'md', 'lg', 'xl'] },
+      textPosition: { controlType: 'segmented', options: ['after', 'before', 'below'] },
+      textAlign: { controlType: 'segmented', options: ['start', 'center', 'end'] },
+    },
+  },
+  Timer: {
+    id: 'Timer',
+    component: 'Timer',
+    initialProps: {
+      countdown: true,
+      startMs: 90000,
+      autoStart: true,
+      format: 'auto',
+      animate: false,
+      size: 48,
+      fw: 'bold',
+    },
+    pinnedProps: ['countdown', 'startMs', 'autoStart', 'format', 'animate', 'size', 'fw'],
+    // `timer` takes a useTimer() instance, which only a parent component can own.
+    hiddenProps: [...COMMON_EVENT_PROPS, ...LAYOUT_NOISE_PROPS, ...TEXT_NOISE_PROPS, 'timer', 'completeLabel', 'onComplete'],
+    controlOverrides: {
+      format: { controlType: 'select', options: ['auto', 'hh:mm:ss', 'mm:ss', 'mm:ss.cs'] },
+      size: { controlType: 'number', min: 16, max: 96, step: 2 },
+      fw: { controlType: 'select', options: FONT_WEIGHT_OPTIONS },
+    },
+    // The timer options come from useTimer's own types, so they are not in the
+    // component's generated prop list.
+    extraControls: [
+      { name: 'countdown', controlType: 'boolean', initialValue: true },
+      { name: 'startMs', label: 'Start (ms)', controlType: 'number', min: 0, max: 600000, step: 5000, initialValue: 90000 },
+      { name: 'autoStart', controlType: 'boolean', initialValue: true },
+    ],
+  },
+  FileSize: {
+    id: 'FileSize',
+    component: 'FileSize',
+    initialProps: {
+      value: 1536000,
+      decimals: 2,
+      binary: false,
+      unitDisplay: 'short',
+      size: 'lg',
+    },
+    pinnedProps: ['value', 'decimals', 'binary', 'unitDisplay', 'size', 'fw'],
+    hiddenProps: [...COMMON_EVENT_PROPS, ...LAYOUT_NOISE_PROPS, ...TEXT_NOISE_PROPS, 'locale'],
+    controlOverrides: {
+      value: { controlType: 'number', min: 0, max: 10000000, step: 1024, label: 'Value (bytes)' },
+      decimals: { controlType: 'number', min: 0, max: 4, step: 1 },
+      unitDisplay: { controlType: 'segmented', options: ['short', 'long'] },
+      size: { controlType: 'size-slider', options: SIZE_TOKENS },
+      fw: { controlType: 'select', options: FONT_WEIGHT_OPTIONS },
+    },
+  },
+  CompareSlider: {
+    id: 'CompareSlider',
+    component: 'CompareSlider',
+    initialProps: {
+      w: 320,
+      h: 200,
+      radius: 'md',
+      orientation: 'horizontal',
+      withHandle: true,
+      dividerWidth: 2,
+      trackOnHover: false,
+      disabled: false,
+      'aria-label': 'Meadow compared with aurora',
+      before: React.createElement(BlocksImage, { src: require('../../assets/images/scene-meadow.webp'), alt: 'Meadow', w: 320, h: 200 }),
+      after: React.createElement(BlocksImage, { src: require('../../assets/images/scene-aurora.webp'), alt: 'Aurora', w: 320, h: 200 }),
+    },
+    pinnedProps: ['orientation', 'withHandle', 'dividerWidth', 'dividerColor', 'radius', 'trackOnHover', 'step', 'largeStep', 'disabled'],
+    // A controlled `value` with nothing writing it back would pin the divider.
+    hiddenProps: [...COMMON_EVENT_PROPS, ...LAYOUT_NOISE_PROPS, 'value', 'before', 'after', 'handle', 'aria-label', 'onChangeEnd'],
+    controlOverrides: {
+      orientation: { controlType: 'segmented', options: ['horizontal', 'vertical'] },
+      dividerWidth: { controlType: 'number', min: 0, max: 8, step: 1 },
+      radius: { controlType: 'select', options: RADIUS_TOKENS },
+      step: { controlType: 'number', min: 1, max: 25, step: 1 },
+      largeStep: { controlType: 'number', min: 5, max: 50, step: 5 },
+    },
+  },
+  ColorWheel: {
+    id: 'ColorWheel',
+    component: 'ColorWheel',
+    initialProps: {
+      defaultValue: 210,
+      size: 200,
+      thickness: 24,
+      withThumb: true,
+      saturation: 100,
+      lightness: 50,
+      disabled: false,
+      'aria-label': 'Hue',
+    },
+    pinnedProps: ['size', 'thickness', 'thumbSize', 'withThumb', 'saturation', 'lightness', 'step', 'largeStep', 'disabled'],
+    // A controlled `value` with nothing writing it back would pin the thumb.
+    hiddenProps: [...COMMON_EVENT_PROPS, ...LAYOUT_NOISE_PROPS, 'value', 'colors', 'valueText', 'aria-label', 'onChangeEnd'],
+    controlOverrides: {
+      size: { controlType: 'number', min: 120, max: 320, step: 10 },
+      thickness: { controlType: 'number', min: 8, max: 48, step: 2 },
+      thumbSize: { controlType: 'number', min: 12, max: 48, step: 2 },
+      saturation: { controlType: 'number', min: 0, max: 100, step: 1 },
+      lightness: { controlType: 'number', min: 0, max: 100, step: 1 },
+      step: { controlType: 'number', min: 1, max: 30, step: 1 },
+      largeStep: { controlType: 'number', min: 10, max: 90, step: 10 },
+    },
+  },
+  Tilt: {
+    id: 'Tilt',
+    component: 'Tilt',
+    initialProps: {
+      maxRotate: 15,
+      perspective: 800,
+      scale: 1,
+      withGlare: true,
+      glareOpacity: 0.35,
+      trackWindow: false,
+      gyroscope: false,
+      reset: true,
+      radius: 'lg',
+      disabled: false,
+      children: React.createElement(
+        Surface,
+        { w: 240, h: 150, p: 'lg', radius: 'lg', withBorder: true },
+        React.createElement(BlocksText, { fw: 'semibold' }, 'Move the pointer over me')
+      ),
+    },
+    pinnedProps: ['maxRotate', 'perspective', 'scale', 'withGlare', 'glareOpacity', 'glareColor', 'radius', 'reset', 'trackWindow', 'gyroscope', 'disabled'],
+    hiddenProps: [...COMMON_EVENT_PROPS, ...LAYOUT_NOISE_PROPS, 'surfaceStyle', 'onTiltChange'],
+    controlOverrides: {
+      maxRotate: { controlType: 'number', min: 0, max: 45, step: 1 },
+      perspective: { controlType: 'number', min: 200, max: 2000, step: 50 },
+      scale: { controlType: 'number', min: 1, max: 1.3, step: 0.01 },
+      radius: { controlType: 'select', options: RADIUS_TOKENS },
+    },
+  },
+  Drawer: {
+    id: 'Drawer',
+    component: 'Drawer',
+    initialProps: {
+      title: 'Notifications',
+      position: 'right',
+      size: 'md',
+      withCloseButton: true,
+      withOverlay: true,
+      closeOnBackdropPress: true,
+      closeOnEscape: true,
+      returnFocus: true,
+      keepMounted: false,
+      transitionDuration: 250,
+      children: React.createElement(BlocksText, null, 'You are all caught up.'),
+    },
+    pinnedProps: ['title', 'position', 'size', 'radius', 'withCloseButton', 'withOverlay', 'closeOnBackdropPress', 'closeOnEscape', 'returnFocus', 'keepMounted', 'transitionDuration'],
+    // `opened` and `onClose` belong to DrawerPlaygroundHost. `trapFocus` and
+    // `withSwipe` default from other props / the platform, which a switch
+    // starting at "off" would override.
+    hiddenProps: [...COMMON_EVENT_PROPS, ...LAYOUT_NOISE_PROPS, 'opened', 'onClose', 'trapFocus', 'withSwipe', 'titleProps', 'footer', 'fullScreenBelow', 'onBeforeClose', 'zIndex', 'closeButtonLabel'],
+    controlOverrides: {
+      position: { controlType: 'select', options: ['right', 'left', 'top', 'bottom', 'start', 'end'] },
+      size: { controlType: 'size-slider', options: ['xs', 'sm', 'md', 'lg', 'xl'] },
+      radius: { controlType: 'number', min: 0, max: 32, step: 2 },
+      transitionDuration: { controlType: 'number', min: 0, max: 1000, step: 50 },
+    },
+    previewWrapper: (node) => React.createElement(DrawerPlaygroundHost, { node: node as React.ReactElement<any> }),
+  },
+
+  // ----------------------------- @plocks/dates ----------------------------
+  DateTimePicker: {
+    id: 'DateTimePicker',
+    component: 'DateTimePicker',
+    initialProps: {
+      label: 'Starts at',
+      placeholder: 'Pick date and time',
+      clearable: true,
+      size: 'md',
+      variant: 'default',
+      dropdownType: 'modal',
+      withSeconds: false,
+      timeFormat: '24',
+      minuteStep: 1,
+      applyOnSubmit: true,
+    },
+    pinnedProps: ['label', 'placeholder', 'size', 'variant', 'radius', 'dropdownType', 'timeFormat', 'withSeconds', 'minuteStep', 'secondStep', 'applyOnSubmit', 'clearable', 'disabled', 'readOnly', 'required', 'withAsterisk'],
+    hiddenProps: [
+      ...COMMON_EVENT_PROPS, ...INPUT_NOISE_PROPS, ...LAYOUT_NOISE_PROPS,
+      'valueFormat', 'submitButtonLabel', 'cancelLabel', 'modalTitle', 'onOpen', 'onClose', 'error', 'success',
+      'helperText', 'description', 'disclaimer', 'disclaimerProps', 'minDate', 'maxDate', 'presets', 'locale',
+      'calendarProps', 'timePickerProps', 'closeDropdownOnPresetSelect',
+    ],
+    controlOverrides: {
+      label: { controlType: 'text', placeholder: 'Starts at' },
+      size: { controlType: 'size-slider', options: SIZE_TOKENS },
+      variant: { controlType: 'segmented', options: INPUT_VARIANTS },
+      radius: { controlType: 'select', options: RADIUS_TOKENS },
+      dropdownType: { controlType: 'segmented', options: ['popover', 'sheet', 'modal'] },
+      timeFormat: { controlType: 'segmented', options: ['12', '24'] },
+      minuteStep: { controlType: 'number', min: 1, max: 30, step: 1 },
+      secondStep: { controlType: 'number', min: 1, max: 30, step: 1 },
+    },
+    // The segmented control holds strings; the prop is the number 12 or 24.
+    transformProps: ({ timeFormat, ...rest }) => ({ ...rest, timeFormat: Number(timeFormat) }),
+    previewWrapper: (node) => React.createElement(View, { style: { width: '100%', maxWidth: 320 } }, node),
+  },
+
+  // ---------------------------- @plocks/schedule --------------------------
+  Schedule: {
+    id: 'Schedule',
+    component: 'Schedule',
+    stacked: true,
+    initialProps: {
+      events: SCHEDULE_EVENTS,
+      defaultView: 'month',
+      layout: 'auto',
+      h: 560,
+      firstDayOfWeek: 0,
+      withWeekendDays: true,
+      highlightToday: true,
+      withHeader: true,
+    },
+    pinnedProps: ['defaultView', 'layout', 'h', 'firstDayOfWeek', 'withWeekendDays', 'highlightToday', 'withHeader', 'withBusinessHours', 'slotDuration', 'slotLabelInterval', 'slotHeight', 'minTime', 'maxTime'],
+    // `view` is the controlled twin of `defaultView`; with nothing writing it
+    // back the header's switcher would stop working.
+    hiddenProps: [
+      ...SCHEDULE_HIDDEN_PROPS.filter((prop) => prop !== 'h'), ...TIME_GRID_HIDDEN_PROPS,
+      'view', 'views', 'compact', 'headerSection', 'monthViewProps', 'mobileMonthViewProps', 'weekViewProps',
+      'dayViewProps', 'agendaViewProps',
+    ],
+    controlOverrides: {
+      ...TIME_GRID_CONTROL_OVERRIDES,
+      defaultView: { controlType: 'segmented', options: ['day', 'week', 'month', 'agenda'] },
+    },
+    extraControls: [
+      // `compact` is a boolean that follows the viewport when left unset, so
+      // it needs a third state a switch does not have.
+      { name: 'layout', label: 'Layout (compact)', controlType: 'segmented', options: ['auto', 'desktop', 'phone'], initialValue: 'auto' },
+      ...TIME_GRID_EXTRA_CONTROLS,
+    ],
+    transformProps: ({ layout, ...rest }) => ({
+      ...applyTimeGridControls(rest),
+      ...(layout === 'auto' ? {} : { compact: layout === 'phone' }),
+    }),
+    previewWrapper: fullWidthPreview,
+  },
+  MonthView: {
+    id: 'MonthView',
+    component: 'MonthView',
+    stacked: true,
+    initialProps: {
+      events: SCHEDULE_EVENTS,
+      maxEventsPerDay: 3,
+      consistentWeeks: false,
+      firstDayOfWeek: 0,
+      withWeekendDays: true,
+      highlightToday: true,
+      withHeader: true,
+    },
+    pinnedProps: ['maxEventsPerDay', 'consistentWeeks', 'firstDayOfWeek', 'withWeekendDays', 'highlightToday', 'withHeader'],
+    hiddenProps: SCHEDULE_HIDDEN_PROPS,
+    controlOverrides: {
+      maxEventsPerDay: { controlType: 'number', min: 1, max: 5, step: 1 },
+      firstDayOfWeek: SCHEDULE_FIRST_DAY_CONTROL,
+    },
+    previewWrapper: fullWidthPreview,
+  },
+  MobileMonthView: {
+    id: 'MobileMonthView',
+    component: 'MobileMonthView',
+    initialProps: {
+      events: SCHEDULE_EVENTS,
+      maxDots: 3,
+      consistentWeeks: true,
+      withAgenda: true,
+      firstDayOfWeek: 0,
+      withWeekendDays: true,
+      highlightToday: true,
+      withHeader: true,
+    },
+    pinnedProps: ['maxDots', 'withAgenda', 'consistentWeeks', 'firstDayOfWeek', 'withWeekendDays', 'highlightToday', 'withHeader'],
+    hiddenProps: [...SCHEDULE_HIDDEN_PROPS, 'selectedDate', 'defaultSelectedDate'],
+    controlOverrides: {
+      maxDots: { controlType: 'number', min: 1, max: 5, step: 1 },
+      firstDayOfWeek: SCHEDULE_FIRST_DAY_CONTROL,
+    },
+    previewWrapper: (node) => React.createElement(View, { style: { width: '100%', maxWidth: 420 } }, node),
+  },
+  WeekView: {
+    id: 'WeekView',
+    component: 'WeekView',
+    stacked: true,
+    initialProps: {
+      events: SCHEDULE_EVENTS,
+      h: 480,
+      dayColumnMinWidth: 96,
+      firstDayOfWeek: 0,
+      withWeekendDays: true,
+      highlightToday: true,
+      withHeader: true,
+    },
+    pinnedProps: ['h', 'withBusinessHours', 'slotDuration', 'slotLabelInterval', 'slotHeight', 'minTime', 'maxTime', 'dayColumnMinWidth', 'firstDayOfWeek', 'withWeekendDays', 'withAllDayRow', 'withCurrentTimeIndicator', 'scrollToCurrentTime', 'highlightToday', 'withHeader'],
+    hiddenProps: [...SCHEDULE_HIDDEN_PROPS.filter((prop) => prop !== 'h'), ...TIME_GRID_HIDDEN_PROPS],
+    controlOverrides: {
+      ...TIME_GRID_CONTROL_OVERRIDES,
+      dayColumnMinWidth: { controlType: 'number', min: 64, max: 200, step: 8 },
+    },
+    extraControls: TIME_GRID_EXTRA_CONTROLS,
+    transformProps: applyTimeGridControls,
+    previewWrapper: fullWidthPreview,
+  },
+  DayView: {
+    id: 'DayView',
+    component: 'DayView',
+    stacked: true,
+    initialProps: {
+      events: SCHEDULE_EVENTS,
+      h: 480,
+      highlightToday: true,
+      withHeader: true,
+    },
+    pinnedProps: ['h', 'withBusinessHours', 'slotDuration', 'slotLabelInterval', 'slotHeight', 'minTime', 'maxTime', 'withAllDayRow', 'withCurrentTimeIndicator', 'scrollToCurrentTime', 'highlightToday', 'withHeader'],
+    // A single day has no week to lay out.
+    hiddenProps: [...SCHEDULE_HIDDEN_PROPS.filter((prop) => prop !== 'h'), ...TIME_GRID_HIDDEN_PROPS, 'firstDayOfWeek', 'withWeekendDays'],
+    controlOverrides: TIME_GRID_CONTROL_OVERRIDES,
+    extraControls: TIME_GRID_EXTRA_CONTROLS,
+    transformProps: applyTimeGridControls,
+    previewWrapper: fullWidthPreview,
+  },
+  AgendaView: {
+    id: 'AgendaView',
+    component: 'AgendaView',
+    initialProps: {
+      events: SCHEDULE_EVENTS,
+      mah: 420,
+      numberOfDays: 30,
+      hideEmptyDays: true,
+      withWeekendDays: true,
+      stickyDayHeaders: true,
+      highlightToday: true,
+      withHeader: true,
+    },
+    pinnedProps: ['numberOfDays', 'hideEmptyDays', 'withWeekendDays', 'stickyDayHeaders', 'highlightToday', 'withHeader'],
+    // An agenda is a list of days, so the first day of the week does not apply.
+    hiddenProps: [...SCHEDULE_HIDDEN_PROPS, 'renderDayHeader', 'emptyState', 'refreshing', 'onRefresh', 'listProps', 'firstDayOfWeek'],
+    controlOverrides: {
+      numberOfDays: { controlType: 'number', min: 1, max: 60, step: 1 },
+    },
+    previewWrapper: fullWidthPreview,
+  },
+
   // ----------------------------- Charts -----------------------------------
   AreaChart: {
     id: 'AreaChart',
@@ -3689,6 +4204,35 @@ const PLAYGROUND_CONFIGS: Record<string, ComponentPlaygroundConfig> = {
       ringGap: { controlType: 'number', min: 0, max: 8, step: 1 },
       maxDepth: { controlType: 'number', min: 1, max: 4, step: 1 },
     },
+  },
+  TreemapChart: {
+    id: 'TreemapChart',
+    component: 'TreemapChart',
+    initialProps: {
+      title: 'Revenue by product',
+      w: 400,
+      h: 300,
+      data: TREEMAP_CHART_DATA,
+      tileGap: 2,
+      withLabels: true,
+      withValues: true,
+      zoomOnClick: false,
+    },
+    pinnedProps: ['w', 'h', 'tileGap', 'radius', 'withLabels', 'withValues', 'labelFontSize', 'zoomOnClick', 'rootLabel'],
+    hiddenProps: [...CHART_HIDDEN_PROPS, 'colors', 'labelColor', 'accessibility', 'aspectRatio', 'styles', 'onZoomChange', 'onNodePress', 'onDataPointPress'],
+    controlOverrides: {
+      w: CHART_WIDTH_CONTROL,
+      h: CHART_HEIGHT_CONTROL,
+      radius: { controlType: 'number', min: 0, max: 12, step: 1 },
+      labelFontSize: { controlType: 'number', min: 8, max: 20, step: 1 },
+      rootLabel: { controlType: 'text', placeholder: 'All' },
+    },
+    // The playground drops every prop named `gap` as a spacing shorthand; here
+    // it is the chart's own tile spacing, so it is edited under another name.
+    extraControls: [
+      { name: 'tileGap', label: 'Gap', controlType: 'number', min: 0, max: 8, step: 1, initialValue: 2 },
+    ],
+    transformProps: ({ tileGap, ...rest }) => ({ ...rest, gap: tileGap }),
   },
   CalendarHeatmapChart: {
     id: 'CalendarHeatmapChart',

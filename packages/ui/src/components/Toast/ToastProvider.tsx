@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import type { ViewStyle } from 'react-native';
 import { ToastStack } from './ToastStack';
-import type { ToastProps, ToastVariant } from './types';
+import type { ToastAutoCloseProgressPosition, ToastPresentation, ToastProps, ToastVariant } from './types';
 import { useTheme } from '../../core/theme/ThemeProvider';
 import { getZIndex } from '../../core/theme/zIndices';
 import { useViewport } from '../../core/responsive';
@@ -10,6 +10,8 @@ import type { ComponentSizeValue } from '../../core/theme/componentSize';
 import { Icon } from '../Icon';
 import { semanticIcons } from '../../core/theme/semanticIcons';
 import { devError } from '../../core/utils/logger';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
+import { useKeyboardHeight } from '../../hooks/useKeyboardHeight';
 
 type ToastRequestListener = () => void;
 
@@ -132,8 +134,19 @@ export interface ToastQueueOptions {
 export interface ToastOptions extends Omit<ToastProps, 'visible' | 'onClose' | 'position' | 'paused' | 'onExited'> {
   /** Unique identifier for the toast */
   id?: string;
-  /** Position where the toast should appear */
+  /**
+   * Position where the toast should appear. Ignored for a snackbar, which is
+   * always bottom-center.
+   */
   position?: ToastStackPosition;
+  /**
+   * Presentation of this notification, overriding the provider's. A `snackbar`
+   * is a compact single-line bar at the bottom centre, above the bottom
+   * safe-area inset and the on-screen keyboard; only one shows at a time, so a
+   * new one replaces the current one. Give it a button with `action`.
+   * @default the provider's `presentation`
+   */
+  presentation?: ToastPresentation;
   /** Auto hide duration in ms (0 to disable) */
   autoHide?: number;
   /** Custom message (alternative to children) */
@@ -149,6 +162,7 @@ export interface ToastItem extends ToastOptions {
   /** False once the toast has started leaving; it is unmounted when it lands. */
   visible: boolean;
   position: ToastStackPosition;
+  presentation: ToastPresentation;
   timestamp: number;
   priority: number;
 }
@@ -166,6 +180,9 @@ const removalFallbackDelay = (toast: ToastItem): number => {
     ?? 300;
   return Math.max(configured, 0) + 250;
 };
+
+/** Where every snackbar is anchored. */
+const SNACKBAR_POSITION: ToastStackPosition = 'bottom-center';
 
 // Severity-specific toast options (omit severity since it's set by the method)
 export type SeverityToastOptions = Omit<ToastOptions, 'severity'>;
@@ -373,6 +390,21 @@ export interface ToastProviderProps {
    */
   withAutoCloseProgress?: boolean;
   /**
+   * Edge the auto-close progress line runs along, for every toast that does
+   * not set `autoCloseProgressPosition` itself.
+   * @default 'bottom'
+   */
+  autoCloseProgressPosition?: ToastAutoCloseProgressPosition;
+  /**
+   * How notifications are presented unless a call says otherwise. `snackbar`
+   * shows each one as a compact single-line bar at the bottom centre, above the
+   * bottom safe-area inset and the on-screen keyboard, one at a time (a new one
+   * replaces the current one); `defaultPosition`, `limit` and `layout` do not
+   * apply to snackbars. Every `show` / `success` / … call works unchanged.
+   * @default 'toast'
+   */
+  presentation?: ToastPresentation;
+  /**
    * `stacked` shows only the newest toast of a position in full, with older
    * ones peeking out behind it, and expands to the full list while the pointer
    * rests on the stack or after a press. `default` lists every toast.
@@ -391,6 +423,8 @@ export const ToastProvider: React.FC<ToastProviderProps> = ({
   offset,
   queueOptions,
   withAutoCloseProgress = false,
+  autoCloseProgressPosition = 'bottom',
+  presentation = 'toast',
   layout = 'default',
 }) => {
   const [toasts, setToast] = useState<ToastItem[]>([]);
@@ -442,12 +476,15 @@ export const ToastProvider: React.FC<ToastProviderProps> = ({
 
   const show = useCallback((options: ToastOptions) => {
     const id = ensureToastId(options.id);
-    const position = options.position || defaultPosition;
+    const resolvedPresentation = options.presentation ?? presentation;
+    const snackbar = resolvedPresentation === 'snackbar';
+    const position = snackbar ? SNACKBAR_POSITION : options.position || defaultPosition;
 
     const toast: ToastItem = {
       ...options,
       id,
       position,
+      presentation: resolvedPresentation,
       variant: options.variant ?? defaultVariant,
       size: options.size ?? defaultSize,
       visible: true,
@@ -457,13 +494,22 @@ export const ToastProvider: React.FC<ToastProviderProps> = ({
       // used to double-fire the dismissal — and hid `persistent` toasts anyway.
       autoHide: options.autoHide ?? autoHide,
       withAutoCloseProgress: options.withAutoCloseProgress ?? withAutoCloseProgress,
+      autoCloseProgressPosition: options.autoCloseProgressPosition ?? autoCloseProgressPosition,
       timestamp: Date.now(),
       priority: options.priority || 0,
     };
 
     setToast(prev => {
+      if (snackbar) {
+        // One snackbar at a time: the current one starts leaving as the new one
+        // arrives, and the stack crossfades them in the same slot.
+        return [
+          ...prev.map(item => (item.presentation === 'snackbar' && item.visible ? { ...item, visible: false } : item)),
+          toast,
+        ];
+      }
       const next = [...prev, toast];
-      const live = next.filter(item => item.position === position && item.visible);
+      const live = next.filter(item => item.presentation !== 'snackbar' && item.position === position && item.visible);
       const overflow = live.length - Math.max(maxVisible, 1);
       if (overflow <= 0) return next;
       // Over the limit: retire the oldest, but let them play their exit instead
@@ -473,7 +519,7 @@ export const ToastProvider: React.FC<ToastProviderProps> = ({
     });
 
     return id;
-  }, [defaultPosition, maxVisible, autoHide, defaultVariant, defaultSize, withAutoCloseProgress]);
+  }, [defaultPosition, maxVisible, autoHide, defaultVariant, defaultSize, withAutoCloseProgress, autoCloseProgressPosition, presentation]);
 
   const startHiding = useCallback((matches: (toast: ToastItem) => boolean) => {
     setToast(prev => {
@@ -664,7 +710,13 @@ export const ToastProvider: React.FC<ToastProviderProps> = ({
     syncGlobalToastApi();
   }, [contextValue]);
 
-  const getPositionStyle = (position: ToastStackPosition): ViewStyle => {
+  // Snackbars sit above the home indicator / navigation bar and the on-screen
+  // keyboard. The keyboard is only tracked while a snackbar is on screen.
+  const hasSnackbar = toasts.some(toast => toast.presentation === 'snackbar');
+  const safeAreaBottom = useContext(SafeAreaInsetsContext)?.bottom ?? 0;
+  const keyboardHeight = useKeyboardHeight({ enabled: hasSnackbar });
+
+  const getPositionStyle = (position: ToastStackPosition, snackbar = false): ViewStyle => {
     // App-shell aware offsets (header height, safe-area/status bar, sidebars).
     const { top: oTop, bottom: oBottom, left: oLeft, right: oRight } = viewportOffset;
     // Keep centered stacks centered within the content region between any side
@@ -680,7 +732,10 @@ export const ToastProvider: React.FC<ToastProviderProps> = ({
     const centerLeft = Math.max((windowWidth - containerWidth) / 2 + centerShift, horizontalMargin);
 
     const topPos = 20 + oTop;
-    const bottomPos = 20 + oBottom;
+    // With the keyboard up, the safe-area inset is underneath it.
+    const bottomPos = snackbar
+      ? 16 + oBottom + (keyboardHeight > 0 ? keyboardHeight : safeAreaBottom)
+      : 20 + oBottom;
     const leftPos = horizontalMargin + oLeft;
     const rightPos = horizontalMargin + oRight;
 
@@ -712,6 +767,7 @@ export const ToastProvider: React.FC<ToastProviderProps> = ({
 
   // Group toasts by position
   const toastsByPosition = toasts.reduce((acc, toast) => {
+    if (toast.presentation === 'snackbar') return acc;
     const position = toast.position;
     if (!acc[position]) {
       acc[position] = [];
@@ -719,6 +775,7 @@ export const ToastProvider: React.FC<ToastProviderProps> = ({
     acc[position].push(toast);
     return acc;
   }, {} as Record<ToastStackPosition, ToastItem[]>);
+  const snackbars = toasts.filter(toast => toast.presentation === 'snackbar');
 
   return (
     <ToastApiContext.Provider value={contextValue}>
@@ -738,6 +795,19 @@ export const ToastProvider: React.FC<ToastProviderProps> = ({
           onExited={remove}
         />
       ))}
+      {/* Snackbars get a stack of their own, so one can replace another
+          without disturbing toasts that share the bottom-center position. */}
+      {snackbars.length > 0 && (
+        <ToastStack
+          key="snackbar"
+          position={SNACKBAR_POSITION}
+          items={snackbars}
+          containerStyle={getPositionStyle(SNACKBAR_POSITION, true)}
+          spacing={spacing}
+          onClose={hide}
+          onExited={remove}
+        />
+      )}
     </ToastStateContext.Provider>
     </ToastApiContext.Provider>
   );

@@ -1,0 +1,224 @@
+{
+  "demos": [
+    {
+      "id": "Button.basic",
+      "component": "Button",
+      "demo": "basic",
+      "title": "Basics",
+      "description": "Label a button with `title` and pass `onPress`.",
+      "tags": [
+        "button"
+      ],
+      "category": "usage",
+      "order": 10,
+      "status": "stable",
+      "hidden": false,
+      "codeSpoiler": false
+    },
+    {
+      "id": "Button.loading",
+      "component": "Button",
+      "demo": "loading",
+      "title": "Loading state",
+      "description": "Set `loading` to show a spinner.",
+      "tags": [
+        "button"
+      ],
+      "category": "usage",
+      "order": 10,
+      "status": "stable",
+      "hidden": false,
+      "codeSpoiler": false
+    },
+    {
+      "id": "Button.secret",
+      "component": "Button",
+      "demo": "secret",
+      "title": "Hidden",
+      "description": "Not listed.",
+      "tags": [
+        "button"
+      ],
+      "category": "usage",
+      "order": 10,
+      "status": "stable",
+      "hidden": true,
+      "codeSpoiler": false
+    },
+    {
+      "id": "Dialog.bottomsheet",
+      "component": "Dialog",
+      "demo": "bottomsheet",
+      "title": "Bottom Sheet",
+      "description": "Switch `variant` to `bottomsheet`.",
+      "tags": [
+        "dialog"
+      ],
+      "category": "usage",
+      "order": 10,
+      "status": "stable",
+      "hidden": false,
+      "codeSpoiler": false
+    },
+    {
+      "id": "DatePicker.range",
+      "component": "DatePicker",
+      "demo": "range",
+      "title": "Date Range Picker",
+      "description": "Select a start and end date.",
+      "tags": [
+        "datepicker"
+      ],
+      "category": "usage",
+      "order": 10,
+      "status": "stable",
+      "hidden": false,
+      "codeSpoiler": false
+    },
+    {
+      "id": "LineChart.basic",
+      "component": "LineChart",
+      "demo": "basic",
+      "title": "Basics",
+      "description": "A line chart with two series.",
+      "tags": [
+        "linechart"
+      ],
+      "category": "usage",
+      "order": 10,
+      "status": "stable",
+      "hidden": false,
+      "codeSpoiler": false
+    }
+  ],
+  "components": {
+    "Button": {
+      "name": "Button",
+      "title": "Button",
+      "description": "A pressable button with variants, sizes and a loading state.",
+      "since": "0.1.0",
+      "category": "input",
+      "tags": [
+        "action",
+        "pressable"
+      ],
+      "subcomponents": [
+        "ButtonGroup",
+        "Button.Group"
+      ],
+      "hooks": [
+        {
+          "name": "useButtonGroup",
+          "signature": "useButtonGroup(): ButtonGroupContext",
+          "summary": "Reads the surrounding ButtonGroup."
+        }
+      ],
+      "a11yRoles": "Uses the button role.",
+      "props": "",
+      "packageName": "@plocks/ui",
+      "status": "stable"
+    },
+    "IconButton": {
+      "name": "IconButton",
+      "title": "IconButton",
+      "description": "An icon-only button.",
+      "since": "0.1.0",
+      "category": "input",
+      "tags": [
+        "action",
+        "icon"
+      ],
+      "props": "",
+      "packageName": "@plocks/ui"
+    },
+    "Card": {
+      "name": "Card",
+      "title": "Card",
+      "description": "A content container with six variants.",
+      "since": "0.1.0",
+      "category": "layout",
+      "tags": [
+        "container"
+      ],
+      "props": "",
+      "packageName": "@plocks/ui"
+    },
+    "Dialog": {
+      "name": "Dialog",
+      "title": "Dialog",
+      "description": "Presents content above the app as a modal or bottom sheet.",
+      "since": "0.1.0",
+      "category": "overlay",
+      "tags": [
+        "modal",
+        "sheet"
+      ],
+      "props": "",
+      "packageName": "@plocks/ui"
+    },
+    "Toast": {
+      "name": "Toast",
+      "title": "Toast",
+      "description": "A temporary notification.",
+      "since": "0.1.0",
+      "category": "feedback",
+      "tags": [
+        "notification"
+      ],
+      "props": "",
+      "packageName": "@plocks/ui"
+    },
+    "Select": {
+      "name": "Select",
+      "title": "Select",
+      "description": "Pick one option from a dropdown list.",
+      "since": "0.1.0",
+      "category": "input",
+      "tags": [
+        "dropdown"
+      ],
+      "props": "",
+      "packageName": "@plocks/ui"
+    },
+    "DatePicker": {
+      "name": "DatePicker",
+      "title": "DatePicker",
+      "description": "An inline calendar panel for picking a date.",
+      "since": "0.1.0",
+      "category": "dates",
+      "tags": [
+        "date",
+        "calendar"
+      ],
+      "props": "",
+      "packageName": "@plocks/dates"
+    },
+    "DatePickerInput": {
+      "name": "DatePickerInput",
+      "title": "DatePickerInput",
+      "description": "A form field that opens a date picker.",
+      "since": "0.1.0",
+      "category": "dates",
+      "tags": [
+        "date",
+        "input"
+      ],
+      "props": "",
+      "packageName": "@plocks/dates"
+    },
+    "LineChart": {
+      "name": "LineChart",
+      "title": "Line Chart",
+      "description": "Basic line chart visualization component.",
+      "since": "0.1.0",
+      "category": "charts",
+      "tags": [
+        "chart",
+        "line",
+        "timeseries"
+      ],
+      "props": "",
+      "packageName": "@plocks/charts"
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "DatePicker.range": {
+    "code": "import { DatePicker } from '@plocks/dates';\n\nexport function Demo() {\n  return <DatePicker type=\"range\" />;\n}\n",
+    "hash": "x",
+    "importPath": "../DatePicker/demos/range",
+    "githubUrl": "https://github.com/platform-blocks/plocks/blob/main/packages/ui/src/components/DatePicker/demos/range/index.tsx"
+  }
+}

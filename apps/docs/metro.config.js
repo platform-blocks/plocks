@@ -18,6 +18,7 @@ config.resolver.extraNodeModules = {
   '@plocks/charts': path.resolve(workspaceRoot, 'packages', 'charts', 'src'),
   '@plocks/ui': path.resolve(workspaceRoot, 'packages', 'ui', 'src'),
   '@plocks/dates': path.resolve(workspaceRoot, 'packages', 'dates', 'src'),
+  '@plocks/schedule': path.resolve(workspaceRoot, 'packages', 'schedule', 'src'),
   '@plocks/code': path.resolve(workspaceRoot, 'packages', 'code', 'src'),
   '@plocks/media': path.resolve(workspaceRoot, 'packages', 'media', 'src'),
   '@plocks/carousel': path.resolve(workspaceRoot, 'packages', 'carousel', 'src'),

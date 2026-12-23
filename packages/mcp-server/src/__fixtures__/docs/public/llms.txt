@@ -1,0 +1,29 @@
+# plocks
+
+> A cross-platform React Native UI library.
+
+Install: `npm install @plocks/ui`
+
+**Conventions**
+
+- Import from the package root: `import { Button } from '@plocks/ui'`.
+- Events use React Native names: `onPress`, never `onClick`.
+
+**Choosing between similar components**
+
+- Actions: `Button` for actions; `IconButton` for icon-only actions.
+
+## Guides
+
+- [Getting started](https://plocks.dev/llms/guides/getting-started.md): Install plocks, wire up the provider, and render your first component
+- [Theming](https://plocks.dev/llms/guides/theming.md): Color schemes, custom palettes, and reading theme tokens
+
+## Components
+
+- [Button](https://plocks.dev/llms/components/Button.md): A pressable button
+
+## Optional
+
+- [What is plocks?](https://plocks.dev/llms/faq/what-is.md): A React Native UI component library
+- [Can I use custom fonts?](https://plocks.dev/llms/faq/can-use-custom-fonts.md): Yes
+- [Changelog: 0.10.0](https://plocks.dev/llms/changelog/0.10.0.md): This release adds the Gizmo component

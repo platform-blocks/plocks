@@ -1,2 +1,2 @@
 export { YearPickerInput } from './YearPickerInput';
-export type { YearPickerInputProps, YearPickerInputHandle } from './types';
+export type { YearPickerInputProps, YearPickerInputHandle, YearPickerInputStylesNames } from './types';

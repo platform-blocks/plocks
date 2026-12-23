@@ -3,6 +3,7 @@ import { Card, Chip, Column, Flex, Link, Text, Title } from '@plocks/ui';
 
 import { DocsPage } from '../../components/DocsPage';
 import { DocsPageHeader } from '../../components/DocsPageHeader';
+import { GUIDE_SOURCE_PATHS } from '../../utils/sourceLinks';
 import { PackageInstallCommand } from '../../components/PackageInstallCommand';
 import {
   EXTENSIONS,
@@ -50,7 +51,7 @@ export default function ExtensionsScreen() {
   const communityExtensions = EXTENSIONS.filter(extension => !extension.official);
 
   return (
-    <DocsPage>
+    <DocsPage editPath={GUIDE_SOURCE_PATHS['/extensions']}>
       <Column gap="xl">
         <DocsPageHeader subtitle={EXTENSIONS_SUBTITLE}>
           {EXTENSIONS_TITLE}

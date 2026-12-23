@@ -3,7 +3,7 @@ import type { TextStyle, ViewStyle } from 'react-native';
 
 import { useTheme } from '../../core/theme/ThemeProvider';
 import { resolveSurface } from '../../core/theme/surfaces';
-import { getControlSize, resolveRadius, resolveShadow } from '../../core/theme/tokens';
+import { getControlSize, resolveDisabledOpacity, resolveRadius, resolveShadow } from '../../core/theme/tokens';
 import type { ControlSizeMetrics } from '../../core/theme/tokens';
 import type { PlocksTheme, SizeValue } from '../../core/theme/types';
 import type { RadiusValue } from '../../core/types/base';
@@ -56,13 +56,17 @@ export function getFieldControlStyles(
   const metrics = getControlSize(theme, size);
   const frameStyles = getFieldFrameStyles(theme, size, variant, radius, invalid, focused, disabled, success);
 
+  // With `theme.states.disabledOpacity` a disabled control keeps its colors
+  // (the field root fades instead), matching `getFieldFrameStyles`.
+  const grayOut = disabled && resolveDisabledOpacity(theme) === undefined;
+
   const text: TextStyle = {
     flexShrink: 1,
     fontSize: metrics.fontSize,
     fontFamily: theme.fontFamily,
-    color: disabled ? theme.text.disabled : theme.text.primary,
+    color: grayOut ? theme.text.disabled : theme.text.primary,
   };
-  const placeholderColor = disabled ? theme.text.disabled : theme.text.muted;
+  const placeholderColor = grayOut ? theme.text.disabled : theme.text.muted;
 
   return {
     metrics,
@@ -72,7 +76,7 @@ export function getFieldControlStyles(
     text,
     placeholder: { ...text, color: placeholderColor },
     placeholderColor,
-    iconColor: disabled ? theme.text.disabled : theme.text.muted,
+    iconColor: grayOut ? theme.text.disabled : theme.text.muted,
     accentColor: theme.colors.primary[5],
   };
 }

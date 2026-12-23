@@ -86,6 +86,48 @@ export interface TreeRenderNode<T = unknown> {
   mounted: boolean;
 }
 
+/** Where `scrollTo` puts the row in the viewport. */
+export type TreeScrollAlign = 'start' | 'center' | 'end' | 'nearest';
+
+export interface TreeScrollToOptions {
+  /**
+   * Where the row lands in the viewport. `'nearest'` scrolls only as far as
+   * needed (and not at all when the row is already visible). A virtualized
+   * tree on native has no `'nearest'` and centers the row instead.
+   * @default 'nearest'
+   */
+  align?: TreeScrollAlign;
+  /**
+   * Animate the scroll. Always off under reduced motion.
+   * @default true
+   */
+  animated?: boolean;
+}
+
+/**
+ * Brings one visible row into view. `useTreeState` calls the registered handler
+ * once the row exists in `rows`; `index` is its position there.
+ */
+export type TreeScrollHandler = (id: string, index: number, options?: TreeScrollToOptions) => void;
+
+/** The imperative surface `Tree` exposes through `controllerRef`. */
+export interface TreeController {
+  /** Ids from the root down to the node, ending in the node itself. `[]` for an unknown id. */
+  getNodePath: (id: string) => string[];
+  /** Opens every branch above the node, then scrolls its row into view. */
+  scrollTo: (id: string, options?: TreeScrollToOptions) => void;
+}
+
+/**
+ * The scroll container around a non-virtualized tree on native: a `ScrollView`
+ * ref satisfies it. See `TreeProps.scrollRef`.
+ */
+export interface TreeScrollable {
+  scrollTo: (options: { x?: number; y?: number; animated?: boolean }) => void;
+  getInnerViewRef?: () => unknown;
+  getNativeScrollRef?: () => unknown;
+}
+
 export type TreeCheckState = 'checked' | 'indeterminate' | 'unchecked';
 
 /** Where the expand/collapse caret is drawn. See `TreeProps.disclosure`. */
@@ -227,6 +269,28 @@ export interface TreeProps<T = unknown> extends BaseProps<ViewStyle> {
    * `expandedIds` — the parent owns the state in that mode.
    */
   persistKey?: string;
+  /**
+   * Receives the tree's controller: `getNodePath(id)` and
+   * `scrollTo(id, { align, animated })`, which opens the branches above a node
+   * and scrolls its row into view. Works in the virtualized and the plain
+   * render paths; a plain tree on native also needs `scrollRef`.
+   * @default undefined
+   */
+  controllerRef?: React.Ref<TreeController>;
+  /**
+   * Native only: ref of the `ScrollView` that contains a non-virtualized tree,
+   * so `scrollTo` (via `controllerRef`) has something to scroll. Not needed on
+   * web (rows use `scrollIntoView`) or when `virtualized` (the tree owns its list).
+   * @default undefined
+   */
+  scrollRef?: React.RefObject<TreeScrollable | null>;
+  /**
+   * How the active row (`activeId` / `activeHref`) is painted. `'fill'` is the
+   * tinted selection fill; `'rail'` is a neutral background with an accent bar
+   * on the row's leading edge (it follows the layout direction).
+   * @default 'fill'
+   */
+  activeStyle?: 'fill' | 'rail';
   /** Base color for selection / focus affordances. Defaults to the primary palette. */
   selectionColor?: string;
   /** Accessible name for the tree container */

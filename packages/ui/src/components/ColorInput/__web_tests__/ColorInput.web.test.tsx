@@ -3,7 +3,9 @@ import { act, fireEvent, render as rtlRender, screen } from '@testing-library/re
 
 import { __resetLayerStackForTests } from '../../../core/overlay/layerStack';
 import { PlocksProvider } from '../../../core/theme/PlocksProvider';
+import { DEFAULT_THEME } from '../../../core/theme/defaultTheme';
 import { ColorInput } from '../ColorInput';
+import { getColorInputMetrics } from '../styles';
 
 // Desktop web (anchored dropdown) unless a test flips it to the sheet.
 let mockUseSheet = false;
@@ -210,5 +212,18 @@ describe('ColorInput (react-native-web DOM)', () => {
     } finally {
       if (originalOffsetWidth) Object.defineProperty(HTMLElement.prototype, 'offsetWidth', originalOffsetWidth);
     }
+  });
+
+  it('sizes the dropdown to a swatchesPerRow grid', async () => {
+    render(<ColorInput label="Brand color" swatches={SWATCHES} swatchesPerRow={2} />);
+    const toggle = screen.getByRole('button', { name: 'Show color swatches' });
+    fireEvent.click(toggle);
+    await settle();
+
+    const { swatchSize, swatchGap, dropdownPadding } = getColorInputMetrics(DEFAULT_THEME, 'md');
+    const grid = 2 * swatchSize + swatchGap;
+    expect(screen.getByRole('radiogroup', { name: 'Color swatches' }).style.width).toBe(`${grid}px`);
+    const dropdown = document.getElementById(toggle.getAttribute('aria-controls') ?? '') as HTMLElement;
+    expect(dropdown.style.width).toBe(`${grid + dropdownPadding * 2 + 2}px`);
   });
 });

@@ -55,4 +55,12 @@ export interface AvatarGroupProps extends BaseProps<ViewStyle> {
   surplusTooltip?: string;
   /** Accessible name of the surplus avatar. @default `${N} more` */
   surplusLabel?: string;
+  /**
+   * Replaces the `+N` surplus avatar. Receives how many avatars `limit` hid
+   * and the hidden elements themselves; the result takes the surplus slot
+   * (overlap, border and `surplusTooltip` still apply). Give it an accessible
+   * name of its own.
+   * @default undefined
+   */
+  renderSurplus?: (count: number, hidden: React.ReactElement[]) => React.ReactNode;
 }

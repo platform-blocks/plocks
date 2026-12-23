@@ -1,0 +1,65 @@
+{
+  "name": "@plocks/schedule",
+  "version": "0.5.0",
+  "description": "Event calendar for plocks: month, week, day, agenda, year and resource views.",
+  "type": "module",
+  "main": "lib/esm/index.js",
+  "module": "lib/esm/index.js",
+  "types": "lib/esm/index.d.ts",
+  "react-native": "./lib/esm/index.js",
+  "exports": {
+    ".": {
+      "react-native": {
+        "types": "./lib/esm/index.d.ts",
+        "default": "./lib/esm/index.js"
+      },
+      "import": {
+        "types": "./lib/esm/index.d.ts",
+        "default": "./lib/esm/index.js"
+      },
+      "require": null,
+      "default": "./lib/esm/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "sideEffects": false,
+  "files": [
+    "lib",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "npm run clean && rollup -c --forceExit && npm run build:types",
+    "build:types": "tsc -p tsconfig.build.json --emitDeclarationOnly --outDir lib/.types && node ../ui/scripts/emit-types.mjs .",
+    "clean": "rm -rf lib || true",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json",
+    "test": "jest --maxWorkers=2",
+    "test:web": "jest -c jest.web.config.cjs --maxWorkers=2",
+    "lint": "eslint src",
+    "lint:check": "eslint src --max-warnings 0"
+  },
+  "peerDependencies": {
+    "@plocks/ui": "^0.5.0",
+    "react": ">=18.0.0 <20.0.0",
+    "react-native": ">=0.79.0"
+  },
+  "keywords": [
+    "react-native",
+    "plocks",
+    "react-native-web",
+    "calendar",
+    "schedule",
+    "event-calendar",
+    "agenda"
+  ],
+  "author": "Josh Stovall",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/platform-blocks/plocks.git",
+    "directory": "packages/schedule"
+  },
+  "bugs": {
+    "url": "https://github.com/platform-blocks/plocks/issues"
+  },
+  "homepage": "https://plocks.dev/extensions/schedule"
+}

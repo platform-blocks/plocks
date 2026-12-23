@@ -4,7 +4,7 @@ import { createThemedStyles } from '../../../core/hooks/useThemedStyles';
 import { isWeb } from '../../../core/platform';
 import { webStyle } from '../../../core/platform/webStyle';
 import { getComponentDefaultRadius } from '../../../core/theme/radius';
-import { getControlSize, resolveRadius, resolveSpacing } from '../../../core/theme/tokens';
+import { getControlSize, resolveDisabledOpacity, resolveRadius, resolveSpacing } from '../../../core/theme/tokens';
 import type { PlocksTheme, SizeValue } from '../../../core/theme/types';
 import type { RadiusValue } from '../../../core/types/base';
 import type { FieldVariant } from './fieldProps';
@@ -61,6 +61,9 @@ export const getFieldFrameStyles = createThemedStyles(
     const accentColor = theme.colors.primary[5];
     const isFocused = focused && !disabled;
     const showSuccess = success && !invalid;
+    // With `theme.states.disabledOpacity` a disabled field keeps its enabled
+    // colors; the `Field` root (or the field's own root) carries the fade.
+    const grayOut = disabled && resolveDisabledOpacity(theme) === undefined;
 
     let backgroundColor: string = theme.backgrounds.surface;
     let borderColor: string = theme.backgrounds.borderStrong;
@@ -72,7 +75,7 @@ export const getFieldFrameStyles = createThemedStyles(
       backgroundColor = 'transparent';
       if (unstyled) borderColor = 'transparent';
     }
-    if (disabled && !unstyled) backgroundColor = theme.backgrounds.disabled;
+    if (grayOut && !unstyled) backgroundColor = theme.backgrounds.disabled;
     if (invalid) borderColor = errorColor;
     else if (showSuccess) borderColor = successColor;
     else if (isFocused && !unstyled) borderColor = accentColor;
@@ -95,7 +98,7 @@ export const getFieldFrameStyles = createThemedStyles(
       borderWidth,
       borderColor,
       backgroundColor,
-      ...(disabled && isWeb ? { opacity: 0.75 } : null),
+      ...(grayOut && isWeb ? { opacity: 0.75 } : null),
       ...webStyle(disabled ? { cursor: 'not-allowed' } : {}),
     };
 
@@ -117,7 +120,7 @@ export const getFieldFrameStyles = createThemedStyles(
       flex: 1,
       fontSize: metrics.fontSize,
       fontFamily: theme.fontFamily,
-      color: disabled ? theme.text.disabled : theme.text.primary,
+      color: grayOut ? theme.text.disabled : theme.text.primary,
       minHeight: 20,
       margin: 0,
       paddingVertical: 0,

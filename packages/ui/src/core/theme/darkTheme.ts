@@ -1,3 +1,4 @@
+import { monochromePalette } from './colorGeneration';
 import type { PlocksTheme, ThemeBackgrounds } from './types';
 import { DEFAULT_FONT_FAMILY_MONO } from './defaultTheme';
 import {
@@ -134,6 +135,7 @@ export const DARK_THEME: PlocksTheme = {
       '#FECACA',
       '#FEE2E2'
     ],
+    monochrome: monochromePalette('dark'),
     gray: [
       '#0E0E11',
       '#1C1C1E',

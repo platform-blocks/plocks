@@ -55,6 +55,13 @@ export interface CalendarProps extends BaseProps, DisclaimerSupport {
   hideWeekdays?: boolean;
   highlightToday?: boolean;
   numberOfMonths?: number;
+  /**
+   * Always render six week rows, so the grid keeps its height from month to
+   * month. `false` renders only the weeks the month touches (four to six
+   * rows), so the height follows the month.
+   * @default true
+   */
+  consistentWeeks?: boolean;
 
   // Customization
   getDayProps?: (date: Date) => Partial<DayProps>;
@@ -128,6 +135,13 @@ export interface MonthProps extends BaseProps {
   hideWeekdays?: boolean;
   highlightToday?: boolean;
   withCellSpacing?: boolean;
+  /**
+   * Always render six week rows, so the grid keeps its height from month to
+   * month. `false` renders only the weeks the month touches (four to six
+   * rows), so the height follows the month.
+   * @default true
+   */
+  consistentWeeks?: boolean;
 
   // Customization
   getDayProps?: (date: Date) => Partial<DayProps>;

@@ -3,12 +3,12 @@ import { StyleSheet, type StyleProp, type TextStyle, type ViewStyle } from 'reac
 import { isNative, isWeb, webStyle } from '../../core/platform';
 import { resolveAccentColor } from '../../core/theme/resolveColors';
 import type { SizeValue } from '../../core/theme/sizes';
-import { getControlSize } from '../../core/theme/tokens';
+import { getControlSize, resolveDisabledOpacity } from '../../core/theme/tokens';
 import type { PlocksTheme } from '../../core/theme/types';
 import { CORE_COLORS, resolveSubtleHoverFill, resolveVariantRoles, type VariantRole, type VariantRoles } from '../../core/theme/variantRoles';
 import type { ButtonVariant } from './types';
 
-/** Opacity of a disabled / loading button. */
+/** Opacity of a disabled / loading button (`theme.states.disabledOpacity` replaces the disabled one). */
 const DISABLED_OPACITY = 0.5;
 const LOADING_OPACITY = 0.8;
 
@@ -86,7 +86,7 @@ export const getButtonStyles = ({
     paddingVertical: Math.round(control.paddingX * 0.25),
     borderWidth: 1,
     borderRadius,
-    opacity: disabled ? DISABLED_OPACITY : loading ? LOADING_OPACITY : 1,
+    opacity: disabled ? resolveDisabledOpacity(theme) ?? DISABLED_OPACITY : loading ? LOADING_OPACITY : 1,
     ...webStyle({
       transitionProperty: 'background-color, border-color, opacity',
       transitionDuration: reducedMotion ? '0ms' : theme.motion?.duration?.fast ?? '150ms',

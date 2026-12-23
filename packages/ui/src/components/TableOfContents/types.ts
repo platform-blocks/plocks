@@ -13,10 +13,12 @@ export type TableOfContentsControlProps = Partial<Omit<PressableProps, 'children
 
 export interface TableOfContentsProps extends BaseProps<ViewStyle> {
   /**
-   * Visual style variant for the table of contents
+   * Visual style variant for the table of contents. `'rail'` draws one
+   * continuous thin line down the leading edge, with a thicker bar in `color`
+   * on the active heading over a neutral background.
    * @default 'none'
    */
-  variant?: 'filled' | 'outline' | 'ghost' | 'none';
+  variant?: 'filled' | 'outline' | 'ghost' | 'none' | 'rail';
 
   /**
    * Background color for the filled variant (and the active-item marker): a

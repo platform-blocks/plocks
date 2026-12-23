@@ -21,6 +21,7 @@ props:
 examples:
   - basic
   - variants
+  - sizes
   - interactive
 ---
 

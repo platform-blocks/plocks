@@ -3,6 +3,8 @@ import { test, expect } from '@playwright/test';
 test('theme designer exports a reusable theme and keeps the docs theme isolated', async ({ page }, testInfo) => {
   await page.goto('/theming');
   await expect(page.getByRole('heading', { name: 'Theme designer', exact: true })).toBeVisible();
+  // The provider sets the attribute after hydration.
+  await expect(page.locator('html')).toHaveAttribute('data-plocks-color-scheme', /^(light|dark)$/);
   const outerScheme = await page.locator('html').getAttribute('data-plocks-color-scheme');
   await page.getByLabel('Brand color', { exact: true }).fill('#7c3aed');
   await page.getByRole('radio', { name: 'Dark preview', exact: true }).click();
@@ -16,7 +18,7 @@ test('theme designer exports a reusable theme and keeps the docs theme isolated'
   let contents = '';
   for await (const part of stream!) contents += part.toString();
   expect(contents).toContain('satisfies PlocksThemePair');
-  expect(contents).toContain('#7c3aed');
+  expect(contents.toLowerCase()).toContain('#7c3aed');
   expect(contents).toContain('"light"');
   expect(contents).toContain('"dark"');
   await page.getByRole('heading', { name: 'Theme designer', exact: true }).scrollIntoViewIfNeeded();

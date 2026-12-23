@@ -1,7 +1,7 @@
 {
   "name": "@plocks/ui",
-  "version": "0.4.0",
-  "description": "A comprehensive React Native UI component library — 100+ accessible, themeable, cross-platform components for iOS, Android, and Web",
+  "version": "0.5.0",
+  "description": "A comprehensive React Native UI component library \u2014 100+ accessible, themeable, cross-platform components for iOS, Android, and Web",
   "type": "module",
   "main": "lib/esm/index.js",
   "module": "lib/esm/index.js",
@@ -262,6 +262,18 @@
       "require": null,
       "default": "./lib/esm/components/ColorSwatch/index.js"
     },
+    "./ColorWheel": {
+      "react-native": {
+        "types": "./lib/esm/components/ColorWheel/index.d.ts",
+        "default": "./lib/esm/components/ColorWheel/index.js"
+      },
+      "import": {
+        "types": "./lib/esm/components/ColorWheel/index.d.ts",
+        "default": "./lib/esm/components/ColorWheel/index.js"
+      },
+      "require": null,
+      "default": "./lib/esm/components/ColorWheel/index.js"
+    },
     "./ComboboxPopover": {
       "react-native": {
         "types": "./lib/esm/components/ComboboxPopover/index.d.ts",
@@ -273,6 +285,18 @@
       },
       "require": null,
       "default": "./lib/esm/components/ComboboxPopover/index.js"
+    },
+    "./CompareSlider": {
+      "react-native": {
+        "types": "./lib/esm/components/CompareSlider/index.d.ts",
+        "default": "./lib/esm/components/CompareSlider/index.js"
+      },
+      "import": {
+        "types": "./lib/esm/components/CompareSlider/index.d.ts",
+        "default": "./lib/esm/components/CompareSlider/index.js"
+      },
+      "require": null,
+      "default": "./lib/esm/components/CompareSlider/index.js"
     },
     "./ContextMenu": {
       "react-native": {
@@ -358,6 +382,42 @@
       "require": null,
       "default": "./lib/esm/components/Divider/index.js"
     },
+    "./DownloadTrigger": {
+      "react-native": {
+        "types": "./lib/esm/components/DownloadTrigger/index.d.ts",
+        "default": "./lib/esm/components/DownloadTrigger/index.js"
+      },
+      "import": {
+        "types": "./lib/esm/components/DownloadTrigger/index.d.ts",
+        "default": "./lib/esm/components/DownloadTrigger/index.js"
+      },
+      "require": null,
+      "default": "./lib/esm/components/DownloadTrigger/index.js"
+    },
+    "./Drawer": {
+      "react-native": {
+        "types": "./lib/esm/components/Drawer/index.d.ts",
+        "default": "./lib/esm/components/Drawer/index.js"
+      },
+      "import": {
+        "types": "./lib/esm/components/Drawer/index.d.ts",
+        "default": "./lib/esm/components/Drawer/index.js"
+      },
+      "require": null,
+      "default": "./lib/esm/components/Drawer/index.js"
+    },
+    "./Editable": {
+      "react-native": {
+        "types": "./lib/esm/components/Editable/index.d.ts",
+        "default": "./lib/esm/components/Editable/index.js"
+      },
+      "import": {
+        "types": "./lib/esm/components/Editable/index.d.ts",
+        "default": "./lib/esm/components/Editable/index.js"
+      },
+      "require": null,
+      "default": "./lib/esm/components/Editable/index.js"
+    },
     "./EmptyState": {
       "react-native": {
         "types": "./lib/esm/components/EmptyState/index.d.ts",
@@ -381,6 +441,18 @@
       },
       "require": null,
       "default": "./lib/esm/components/FileInput/index.js"
+    },
+    "./FileSize": {
+      "react-native": {
+        "types": "./lib/esm/components/FileSize/index.d.ts",
+        "default": "./lib/esm/components/FileSize/index.js"
+      },
+      "import": {
+        "types": "./lib/esm/components/FileSize/index.d.ts",
+        "default": "./lib/esm/components/FileSize/index.js"
+      },
+      "require": null,
+      "default": "./lib/esm/components/FileSize/index.js"
     },
     "./Flex": {
       "react-native": {
@@ -561,6 +633,18 @@
       },
       "require": null,
       "default": "./lib/esm/components/Image/index.js"
+    },
+    "./ImageCropper": {
+      "react-native": {
+        "types": "./lib/esm/components/ImageCropper/index.d.ts",
+        "default": "./lib/esm/components/ImageCropper/index.js"
+      },
+      "import": {
+        "types": "./lib/esm/components/ImageCropper/index.d.ts",
+        "default": "./lib/esm/components/ImageCropper/index.js"
+      },
+      "require": null,
+      "default": "./lib/esm/components/ImageCropper/index.js"
     },
     "./Indicator": {
       "react-native": {
@@ -874,6 +958,18 @@
       "require": null,
       "default": "./lib/esm/components/Pagination/index.js"
     },
+    "./Persona": {
+      "react-native": {
+        "types": "./lib/esm/components/Persona/index.d.ts",
+        "default": "./lib/esm/components/Persona/index.js"
+      },
+      "import": {
+        "types": "./lib/esm/components/Persona/index.d.ts",
+        "default": "./lib/esm/components/Persona/index.js"
+      },
+      "require": null,
+      "default": "./lib/esm/components/Persona/index.js"
+    },
     "./PhoneInput": {
       "react-native": {
         "types": "./lib/esm/components/PhoneInput/index.d.ts",
@@ -1126,6 +1222,18 @@
       "require": null,
       "default": "./lib/esm/components/Spoiler/index.js"
     },
+    "./Stat": {
+      "react-native": {
+        "types": "./lib/esm/components/Stat/index.d.ts",
+        "default": "./lib/esm/components/Stat/index.js"
+      },
+      "import": {
+        "types": "./lib/esm/components/Stat/index.d.ts",
+        "default": "./lib/esm/components/Stat/index.js"
+      },
+      "require": null,
+      "default": "./lib/esm/components/Stat/index.js"
+    },
     "./Stepper": {
       "react-native": {
         "types": "./lib/esm/components/Stepper/index.d.ts",
@@ -1246,6 +1354,18 @@
       "require": null,
       "default": "./lib/esm/components/TextArea/index.js"
     },
+    "./Tilt": {
+      "react-native": {
+        "types": "./lib/esm/components/Tilt/index.d.ts",
+        "default": "./lib/esm/components/Tilt/index.js"
+      },
+      "import": {
+        "types": "./lib/esm/components/Tilt/index.d.ts",
+        "default": "./lib/esm/components/Tilt/index.js"
+      },
+      "require": null,
+      "default": "./lib/esm/components/Tilt/index.js"
+    },
     "./Timeline": {
       "react-native": {
         "types": "./lib/esm/components/Timeline/index.d.ts",
@@ -1257,6 +1377,18 @@
       },
       "require": null,
       "default": "./lib/esm/components/Timeline/index.js"
+    },
+    "./Timer": {
+      "react-native": {
+        "types": "./lib/esm/components/Timer/index.d.ts",
+        "default": "./lib/esm/components/Timer/index.js"
+      },
+      "import": {
+        "types": "./lib/esm/components/Timer/index.d.ts",
+        "default": "./lib/esm/components/Timer/index.js"
+      },
+      "require": null,
+      "default": "./lib/esm/components/Timer/index.js"
     },
     "./Title": {
       "react-native": {
@@ -1317,6 +1449,18 @@
       },
       "require": null,
       "default": "./lib/esm/components/Tooltip/index.js"
+    },
+    "./Tour": {
+      "react-native": {
+        "types": "./lib/esm/components/Tour/index.d.ts",
+        "default": "./lib/esm/components/Tour/index.js"
+      },
+      "import": {
+        "types": "./lib/esm/components/Tour/index.d.ts",
+        "default": "./lib/esm/components/Tour/index.js"
+      },
+      "require": null,
+      "default": "./lib/esm/components/Tour/index.js"
     },
     "./Tree": {
       "react-native": {
@@ -1471,13 +1615,18 @@
   },
   "peerDependencies": {
     "@react-native-async-storage/async-storage": ">=1.17.0",
+    "@react-native-community/netinfo": ">=9.0.0",
     "@react-native-masked-view/masked-view": ">=0.3.0",
     "@shopify/flash-list": ">=1.6.0",
     "expo-clipboard": ">=3.0.0",
     "expo-document-picker": ">=13.0.0",
+    "expo-file-system": ">=17.0.0",
     "expo-haptics": ">=14.0.0",
+    "expo-image-manipulator": ">=12.0.0",
     "expo-linear-gradient": ">=12.0.0",
     "expo-navigation-bar": ">=1.0.0",
+    "expo-sensors": ">=13.0.0",
+    "expo-sharing": ">=12.0.0",
     "expo-status-bar": ">=1.12.0",
     "expo-video": ">=2.0.0",
     "react": ">=18.0.0 <20.0.0",
@@ -1492,6 +1641,9 @@
     "@react-native-async-storage/async-storage": {
       "optional": true
     },
+    "@react-native-community/netinfo": {
+      "optional": true
+    },
     "@react-native-masked-view/masked-view": {
       "optional": true
     },
@@ -1504,13 +1656,25 @@
     "expo-document-picker": {
       "optional": true
     },
+    "expo-file-system": {
+      "optional": true
+    },
     "expo-haptics": {
+      "optional": true
+    },
+    "expo-image-manipulator": {
       "optional": true
     },
     "expo-linear-gradient": {
       "optional": true
     },
     "expo-navigation-bar": {
+      "optional": true
+    },
+    "expo-sensors": {
+      "optional": true
+    },
+    "expo-sharing": {
       "optional": true
     },
     "expo-status-bar": {

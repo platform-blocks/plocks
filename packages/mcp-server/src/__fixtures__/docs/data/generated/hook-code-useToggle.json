@@ -1,0 +1,8 @@
+{
+  "useToggle.basic": {
+    "code": "import { Button, useToggle } from '@plocks/ui';\n\nexport function Demo() {\n  const [on, toggle] = useToggle();\n  return <Button onPress={() => toggle()}>{on ? 'On' : 'Off'}</Button>;\n}\n",
+    "hash": "x",
+    "importPath": "../useToggle/demos/basic",
+    "githubUrl": "https://github.com/platform-blocks/plocks/blob/main/packages/ui/src/hooks/useToggle/demos/basic/index.tsx"
+  }
+}

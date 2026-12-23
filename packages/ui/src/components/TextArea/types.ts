@@ -1,8 +1,38 @@
+import type { ReactNode } from 'react';
 import type { TextInputProps as RNTextInputProps } from 'react-native';
+import type { StylesApiProps } from '../../core/theme/slotStyles';
+import type { FieldStylesNames } from '../_internal/Field/Field';
 import type { TextFieldBaseProps } from '../_internal/Field/fieldProps';
 import type { ExtendedTextInputProps } from '../Input/types';
 
-export interface TextAreaProps extends Omit<TextFieldBaseProps, 'onEnter' | 'debounceMs'> {
+/**
+ * Named parts of a TextArea, for the `styles` prop and
+ * `theme.components.TextArea.styles`.
+ *
+ * - `root` — the outer wrapper (label, frame and messages)
+ * - `label` — the label text
+ * - `description` — the description text under the label
+ * - `error` — the error message text
+ * - `helperText` — the helper (or success) message text
+ * - `frame` — the bordered box around the text and its sections
+ * - `input` — the editable text
+ * - `startSection` — wrapper around `startSection`
+ * - `endSection` — wrapper around `endSection`
+ * - `bottomSection` — wrapper around `bottomSection`
+ * - `counter` — the `count/maxLength` text
+ */
+export type TextAreaStylesNames =
+  | FieldStylesNames
+  | 'frame'
+  | 'input'
+  | 'startSection'
+  | 'endSection'
+  | 'bottomSection'
+  | 'counter';
+
+export interface TextAreaProps
+  extends Omit<TextFieldBaseProps, 'onEnter' | 'debounceMs'>,
+    StylesApiProps<TextAreaStylesNames, TextAreaProps> {
   /** Id of the TextInput; label/error ids derive from it. Generated when omitted. */
   id?: string;
 
@@ -23,6 +53,21 @@ export interface TextAreaProps extends Omit<TextFieldBaseProps, 'onEnter' | 'deb
 
   /** Show a `count/maxLength` counter under the field (needs `maxLength`). */
   showCharCounter?: boolean;
+
+  /**
+   * Content inside the field frame, under the text: a character counter, a
+   * toolbar, attachments. Pressing its empty space focuses the text area.
+   * @default undefined
+   */
+  bottomSection?: ReactNode;
+
+  /**
+   * `'auto'`: controls in `bottomSection` take presses and only its empty space
+   * focuses the text area. `'none'`: the section is display-only and a press
+   * anywhere on it focuses the text area.
+   * @default 'auto'
+   */
+  bottomSectionPointerEvents?: 'none' | 'auto';
 
   /** Fixed height of the text box in px (overrides `rows`, and the fill from `flex`). Sizes the box, not the root. */
   h?: number;

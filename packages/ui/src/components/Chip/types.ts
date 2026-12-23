@@ -2,6 +2,7 @@ import type React from 'react';
 import type { StyleProp, TextStyle, ViewStyle } from 'react-native';
 
 import type { ShadowToken } from '../../core/theme/shadow';
+import type { StylesApiProps } from '../../core/theme/slotStyles';
 import type { SizeValue } from '../../core/theme/sizes';
 import type { BaseProps, ColorProp, RadiusValue } from '../../core/types/base';
 import type { PassthroughAccessibilityProps } from '../Button/types';
@@ -9,8 +10,20 @@ import type { TextProps } from '../Text';
 
 export type ChipVariant = 'filled' | 'outline' | 'light' | 'subtle' | 'surface' | 'gradient';
 
+/**
+ * Named parts of a Chip, for the `styles` prop and `theme.components.Chip.styles`.
+ *
+ * - `root` — the chip box (fill, border, padding, radius)
+ * - `label` — the label text
+ * - `dot` — the leading status dot (`dot`)
+ * - `startSection` — wrapper around `startSection`
+ * - `endSection` — wrapper around `endSection`
+ */
+export type ChipStylesNames = 'root' | 'label' | 'dot' | 'startSection' | 'endSection';
+
 export interface ChipProps
   extends BaseProps<ViewStyle>,
+    StylesApiProps<ChipStylesNames, ChipProps>,
     PassthroughAccessibilityProps {
   children: React.ReactNode;
   /** Size token; the chip renders one step smaller than a control of the same size. */

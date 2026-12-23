@@ -1,0 +1,8 @@
+{
+  "Dialog.bottomsheet": {
+    "code": "import { Dialog } from '@plocks/ui';\n\nexport function Demo() {\n  return <Dialog visible variant=\"bottomsheet\" />;\n}\n",
+    "hash": "x",
+    "importPath": "../Dialog/demos/bottomsheet",
+    "githubUrl": "https://github.com/platform-blocks/plocks/blob/main/packages/ui/src/components/Dialog/demos/bottomsheet/index.tsx"
+  }
+}

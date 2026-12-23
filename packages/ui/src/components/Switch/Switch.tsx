@@ -17,9 +17,10 @@ import { useThemedStyles } from '../../core/hooks/useThemedStyles';
 import { useTransitionDuration } from '../../core/motion/useTransitionDuration';
 import { isWeb, webProps } from '../../core/platform';
 import { useDirection } from '../../core/providers/DirectionProvider';
+import { useSlotStyles } from '../../core/theme/slotStyles';
 import { useTheme } from '../../core/theme/ThemeProvider';
 import { literalBackgrounds, literalText } from '../../core/theme/cssVariableTheme';
-import { getControlSize, resolveShadow } from '../../core/theme/tokens';
+import { getControlSize, resolveDisabledOpacity, resolveShadow, resolveTrackColor } from '../../core/theme/tokens';
 import type { PlocksTheme, SizeValue } from '../../core/theme/types';
 import { getLayoutStyles } from '../../core/utils/layout';
 import { useMergedRef } from '../../core/utils/mergeRefs';
@@ -28,7 +29,7 @@ import { warnOnce } from '../../core/utils/logger';
 import { useControllableState } from '../../hooks/useControllableState';
 import { ChoiceField, useIsChoiceIndicator } from '../Checkbox/ChoiceField';
 import { getSwitchActiveColor } from './styles';
-import type { SwitchProps, SwitchVariant } from './types';
+import type { SwitchProps, SwitchStylesNames, SwitchVariant } from './types';
 
 /** Default on/off transition when no `transitionDuration` is given (the timing fallback). */
 const BASE_DURATION = 200;
@@ -129,9 +130,15 @@ export const Switch = factory<{ props: SwitchProps; ref: View }>((props, ref) =>
     style,
     disclaimer,
     disclaimerProps,
+    styles: stylesProp,
   } = props;
 
   const theme = useTheme();
+  const slots = useSlotStyles<SwitchStylesNames, SwitchProps>('Switch', stylesProp, props);
+  // `theme.states.disabledOpacity`: a disabled switch keeps its colors and the
+  // root fades (in `ChoiceField`) instead of the track going gray.
+  const disabledFade = resolveDisabledOpacity(theme);
+  const grayOut = disabled && disabledFade === undefined;
   const { isRTL } = useDirection();
   const decorative = useIsChoiceIndicator();
   const spacingStyles = useStyleProps(props);
@@ -185,7 +192,8 @@ export const Switch = factory<{ props: SwitchProps; ref: View }>((props, ref) =>
   const text = literalText(theme);
   const backgrounds = literalBackgrounds(theme);
   const activeColor = getSwitchActiveColor(theme, color);
-  const restTrack = backgrounds.borderStrong ?? backgrounds.border;
+  // `theme.backgrounds.track`, else `borderStrong`: the token sliders and progress bars share.
+  const restTrack = resolveTrackColor({ backgrounds });
   const restLine = text.muted;
   const thumbLight = text.onPrimary ?? backgrounds.surface;
   const errorColor = theme.colors.error[5];
@@ -218,10 +226,10 @@ export const Switch = factory<{ props: SwitchProps; ref: View }>((props, ref) =>
         height: diameter,
         borderRadius: diameter / 2,
         top: interpolate(progress.value, [0, 1], [offTop, onTop]),
-        backgroundColor: disabled ? text.disabled : interpolateColor(progress.value, [0, 1], [restLine, thumbLight]),
+        backgroundColor: grayOut ? text.disabled : interpolateColor(progress.value, [0, 1], [restLine, thumbLight]),
       };
     }
-    if (isOutline && !disabled) {
+    if (isOutline && !grayOut) {
       // The thumb is the colored element, tinting from the resting gray.
       return {
         transform: [{ translateX }],
@@ -229,23 +237,23 @@ export const Switch = factory<{ props: SwitchProps; ref: View }>((props, ref) =>
       };
     }
     return { transform: [{ translateX }] };
-  }, [direction, offX, onX, offThumb, onThumb, offTop, onTop, isAndroidVariant, isOutline, disabled, restLine, thumbLight, activeColor, text.disabled]);
+  }, [direction, offX, onX, offThumb, onThumb, offTop, onTop, isAndroidVariant, isOutline, grayOut, restLine, thumbLight, activeColor, text.disabled]);
 
   const trackAnimatedStyle = useAnimatedStyle(() => {
     if (isOutline) {
       // Transparent track whose border tints toward the active color.
-      return error || disabled
+      return error || grayOut
         ? { backgroundColor: 'transparent' }
         : { backgroundColor: 'transparent', borderColor: interpolateColor(progress.value, [0, 1], [restLine, activeColor]) };
     }
-    const backgroundColor = disabled
+    const backgroundColor = grayOut
       ? backgrounds.disabled
       : interpolateColor(progress.value, [0, 1], [restTrack, activeColor]);
-    if (isAndroidVariant && !invalid && !disabled) {
+    if (isAndroidVariant && !invalid && !grayOut) {
       return { backgroundColor, borderColor: interpolateColor(progress.value, [0, 1], [restLine, activeColor]) };
     }
     return { backgroundColor };
-  }, [isOutline, isAndroidVariant, invalid, disabled, restTrack, restLine, activeColor, backgrounds.disabled]);
+  }, [isOutline, isAndroidVariant, invalid, grayOut, restTrack, restLine, activeColor, backgrounds.disabled]);
 
   const styles = useThemedStyles(
     (t) => ({
@@ -254,14 +262,14 @@ export const Switch = factory<{ props: SwitchProps; ref: View }>((props, ref) =>
         height,
         borderRadius: height / 2,
         borderWidth: TRACK_BORDER,
-        borderColor: disabled
+        borderColor: grayOut
           ? t.text.disabled
           : invalid
             ? errorColor
             : restsGray
               ? t.text.muted
               : 'transparent',
-        opacity: disabled ? 0.5 : 1,
+        opacity: grayOut ? 0.5 : 1,
       } as ViewStyle,
       thumb: {
         position: 'absolute',
@@ -275,17 +283,17 @@ export const Switch = factory<{ props: SwitchProps; ref: View }>((props, ref) =>
         overflow: 'hidden',
         // Outline/android thumbs rest gray (tinted by the animation when on), so
         // there's no flash of the wrong color before the first frame.
-        backgroundColor: disabled ? t.text.disabled : restsGray ? t.text.muted : t.text.onPrimary,
+        backgroundColor: grayOut ? t.text.disabled : restsGray ? t.text.muted : t.text.onPrimary,
         ...(isIOSVariant ? { width: onThumb, height: onThumb, borderRadius: onThumb / 2, top: onTop } : null),
         ...resolveShadow(t, 'sm'),
       } as ViewStyle,
     }),
-    [width, height, disabled, invalid, restsGray, isIOSVariant, offTop, onTop, offThumb, onThumb, errorColor]
+    [width, height, grayOut, invalid, restsGray, isIOSVariant, offTop, onTop, offThumb, onThumb, errorColor]
   );
 
   const visual = (
-    <Animated.View style={[styles.track, trackAnimatedStyle]}>
-      <Animated.View style={[styles.thumb, thumbAnimatedStyle]}>
+    <Animated.View style={[styles.track, trackAnimatedStyle, slots.track]}>
+      <Animated.View style={[styles.thumb, thumbAnimatedStyle, slots.thumb]}>
         {isChecked ? onIcon ?? null : offIcon ?? null}
       </Animated.View>
     </Animated.View>
@@ -299,7 +307,14 @@ export const Switch = factory<{ props: SwitchProps; ref: View }>((props, ref) =>
   }
 
   // Inside a ControlField row the row is the control; this is only its picture.
-  if (decorative) return <View style={{ pointerEvents: 'none' }}>{visual}</View>;
+  // There is no field root to fade there, so the picture carries the disabled opacity itself.
+  if (decorative) {
+    return (
+      <View style={disabled && !grayOut ? { pointerEvents: 'none', opacity: disabledFade } : { pointerEvents: 'none' }}>
+        {visual}
+      </View>
+    );
+  }
 
   const webPad = isWeb ? Math.max(0, Math.ceil((MIN_TARGET_WEB - height) / 2)) : 0;
   const hitSlop = isWeb ? undefined : Math.max(0, Math.ceil((MIN_TARGET_NATIVE - height) / 2));
@@ -327,6 +342,7 @@ export const Switch = factory<{ props: SwitchProps; ref: View }>((props, ref) =>
       footerInset={width + webPad * 2 + LABEL_GAP}
       disclaimer={disclaimer}
       disclaimerProps={disclaimerProps}
+      styles={slots}
       style={[spacingStyles, layoutStyles, style]}
     >
       {({ controlProps }) => (
@@ -347,7 +363,7 @@ export const Switch = factory<{ props: SwitchProps; ref: View }>((props, ref) =>
           disabled={disabled}
           hitSlop={hitSlop}
           testID={testID}
-          style={webPad ? { padding: webPad } : undefined}
+          style={slots.control ? [webPad ? { padding: webPad } : undefined, slots.control] : webPad ? { padding: webPad } : undefined}
         >
           {visual}
         </Pressable>

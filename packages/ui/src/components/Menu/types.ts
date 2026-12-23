@@ -5,6 +5,7 @@ import type { BaseProps, RadiusValue } from '../../core/types/base';
 import type { ShadowToken } from '../../core/theme/tokens';
 import type { PlacementType } from '../../core/utils/positioning-enhanced';
 import type { MenuItemColor } from '../MenuItemButton';
+import type { ScrollAreaProps } from '../ScrollArea';
 import type { TextProps } from '../Text';
 
 export type MenuPosition = PlacementType;
@@ -76,6 +77,11 @@ export interface MenuItemProps extends BaseProps {
   startSection?: ReactNode;
   /** Content after the label (shortcut hint, badge) */
   endSection?: ReactNode;
+  /**
+   * Secondary line under the label, in muted text. It is part of the item's
+   * accessible name, read after the label.
+   */
+  description?: ReactNode;
   /** Item color. */
   color?: MenuItemColor;
   /** Close the menu when the item is pressed. @default true */
@@ -96,6 +102,47 @@ export interface MenuDropdownProps extends BaseProps {
   children: ReactNode;
   /** Wrap the items in a scroll container. @default true */
   scrollable?: boolean;
+}
+
+export interface MenuEmptyProps extends BaseProps {
+  /**
+   * The message, e.g. "No results". Render `Menu.Empty` in place of the items
+   * when there are none (or while they load); it is a `role="status"` live
+   * region, so screen readers announce it while the menu is open.
+   * @default the localized "Loading…" while `loading`, otherwise nothing
+   */
+  children?: ReactNode;
+  /** Shows the Loader beside the message and marks the region busy. @default false */
+  loading?: boolean;
+  /** Override props for the message `<Text>`. */
+  textProps?: Omit<TextProps, 'children'>;
+}
+
+export interface MenuLoadMoreProps extends BaseProps {
+  /** Row label. @default the localized "Load more" (`plocks.load_more`); "Loading…" while `loading` */
+  children?: ReactNode;
+  /**
+   * Asks for the next page. Called when the row scrolls into view, receives
+   * keyboard focus, or is pressed — never while `loading`. Pressing it does
+   * not close the menu.
+   */
+  onLoadMore?: () => void;
+  /** A page is being fetched: shows the Loader and holds further `onLoadMore` calls. @default false */
+  loading?: boolean;
+  /** Disables the row and stops it from loading. @default false */
+  disabled?: boolean;
+}
+
+/**
+ * Props of `Menu.ScrollArea`: every `ScrollArea` prop (including `scrollFade`).
+ * Put it inside a `Menu.Dropdown` to scroll part of the menu — under a pinned
+ * label or search field, say; arrow keys, Home/End and typeahead still reach
+ * every item and scroll it into view. Set `scrollable={false}` on the
+ * `Menu.Dropdown` so the two don't scroll inside each other.
+ */
+export interface MenuScrollAreaProps extends ScrollAreaProps {
+  /** Maximum height of the scrolling region. @default 240 */
+  mah?: ScrollAreaProps['mah'];
 }
 
 export interface MenuSubProps extends BaseProps {

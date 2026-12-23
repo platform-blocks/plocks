@@ -75,6 +75,9 @@ props:
   - name: "ref"
     type: "FieldHandle"
     description: "`focus()`, `blur()`, `clear()`"
+  - name: "styles"
+    type: "StylesProp<SelectStylesNames, SelectProps>"
+    description: "Style overrides per named part (root, label, description, error, helperText, frame, input, startSection, endSection, dropdown): an object, or a function of the theme and props; also settable through `theme.components.Select.styles`"
 ---
 
 Select provides a dropdown interface for choosing from predefined options. It supports single and multi-selection modes, disabled states, validation, and customizable styling.

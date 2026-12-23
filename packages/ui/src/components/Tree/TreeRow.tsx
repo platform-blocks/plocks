@@ -45,6 +45,10 @@ export interface TreeRowColors {
   chevron: string;
   disabled: string;
   guide: string;
+  /** `activeStyle="rail"`: the neutral fill behind the active row. */
+  railBg: string;
+  /** `activeStyle="rail"`: the accent bar on the active row's leading edge. */
+  railBar: string;
 }
 
 export interface TreeRowProps {
@@ -88,7 +92,14 @@ export interface TreeRowProps {
   onPress: (node: TreeNode, isBranch: boolean, event?: TreePressEvent) => void;
   onToggle: (node: TreeNode) => void;
   onCheck: (node: TreeNode) => void;
+  /** Paint the active row as a leading accent bar over a neutral fill. */
+  railActive?: boolean;
+  /** Reports the row's host view (native `scrollTo` measures it). Stable identity expected. */
+  rowRef?: (id: string, view: View | null) => void;
 }
+
+/** Thickness of the `activeStyle="rail"` bar. */
+const RAIL_BAR_WIDTH = 3;
 
 /** Web: a small caret still gets a 24px target, without widening its column. */
 const MIN_WEB_TARGET = 24;
@@ -136,6 +147,8 @@ export const TreeRow = React.memo(function TreeRow({
   onPress,
   onToggle,
   onCheck,
+  railActive = false,
+  rowRef,
 }: TreeRowProps) {
   const { t: translateBuiltin } = useI18n();
   const { node, depth, isBranch, expanded } = row;
@@ -167,8 +180,12 @@ export const TreeRow = React.memo(function TreeRow({
   // one of them at a time, and a sidebar with two competing highlights reads as
   // a bug rather than a distinction.
   const emphasized = selected || active;
+  // The rail treatment marks "you are here" only; a selected row keeps its fill.
+  const rail = railActive && active && !selected;
 
-  const background = emphasized
+  const background = rail
+    ? colors.railBg
+    : emphasized
     ? colors.selectedBg
     : hovered && !disabled
       ? colors.hoverBg
@@ -178,7 +195,7 @@ export const TreeRow = React.memo(function TreeRow({
 
   const borderColor = focused
     ? colors.focusRing
-    : emphasized
+    : emphasized && !rail
       ? colors.selectedBorder
       : 'transparent';
 
@@ -330,10 +347,17 @@ export const TreeRow = React.memo(function TreeRow({
 
   // Not in `a11yProps` (web-only, tree-specific), and RN's prop types don't
   // list them — react-native-web forwards any `aria-*` to the DOM.
+  const nodeId = node.id;
+  const setRowRef = useCallback(
+    (view: View | null) => rowRef?.(nodeId, view),
+    [nodeId, rowRef]
+  );
+
   const positionProps = isWeb ? { 'aria-posinset': row.posInSet, 'aria-setsize': row.setSize } : null;
 
   return (
     <Pressable
+      ref={rowRef ? setRowRef : undefined}
       onPress={handlePress}
       disabled={disabled}
       onHoverIn={onHoverIn}
@@ -349,6 +373,23 @@ export const TreeRow = React.memo(function TreeRow({
         tabIndex: keyboardNavigation ? -1 : undefined,
       })}
     >
+      {rail && (
+        <View
+          testID="tree-row-rail"
+          // `start` is the leading edge: left in LTR, right in RTL.
+          style={{
+            position: 'absolute',
+            start: 0,
+            top: 4,
+            bottom: 4,
+            width: RAIL_BAR_WIDTH,
+            borderRadius: RAIL_BAR_WIDTH,
+            backgroundColor: colors.railBar,
+          }}
+          {...a11yProps({ hidden: true })}
+        />
+      )}
+
       {depth > 0 && (
         <View
           style={{ width: depth * indent, alignSelf: 'stretch', flexDirection: 'row' }}
@@ -409,7 +450,9 @@ export const TreeRow = React.memo(function TreeRow({
             style={
               disabled
                 ? { color: colors.disabled }
-                : emphasized
+                : rail
+                  ? { color: colors.label }
+                  : emphasized
                   ? { color: colors.selectedLabel }
                   : heading
                     ? undefined

@@ -70,6 +70,7 @@ import {
   CONTRIBUTE_TITLE,
 } from '../apps/docs/config/contribute';
 import { iconUsageLines, readIconNames } from './lib/icons';
+import { readChangelog } from './lib/changelog';
 import { CHARTS_PACKAGE, UI_PACKAGE, listWorkspacePackages, type WorkspacePackage } from './lib/packages';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -799,6 +800,31 @@ function buildFaqPages(): LlmsPage[] {
 }
 
 /**
+ * One file per release, from the same `changelog/*.md` the site's /changelog
+ * pages render. The version heading is spelled out — in llms-full.txt a bare
+ * `# 0.5.0` sits between component pages with nothing to say what it versions.
+ */
+function buildChangelogPages(): LlmsPage[] {
+  return readChangelog(repoRoot).map(release => {
+    const title = release.unreleased ? 'Unreleased changes' : `plocks ${release.version} release notes`;
+    const route = `/changelog/${release.slug}`;
+    return {
+      slug: `changelog/${release.version}.md`,
+      title: release.unreleased ? 'Changelog: unreleased' : `Changelog: ${release.version}`,
+      summary: release.summary.replace(/\.$/, '') || undefined,
+      routes: [route],
+      body: joinLines([
+        `# ${title}`,
+        '',
+        `Docs: ${SITE_URL}${route}`,
+        '',
+        release.markdown.replace(/^#\s+.*\n?/, '').trim(),
+      ]),
+    };
+  });
+}
+
+/**
  * The index row for a component: the curated `summary` frontmatter when there
  * is one, else the opening sentence of its description, else the frontmatter
  * one-liner, else the nav config's blurb — then the sub-components and hooks
@@ -1123,7 +1149,7 @@ function guidanceLines(packages: WorkspacePackage[]): string[] {
   const addOns = packages.filter(pkg => pkg.name !== UI_PACKAGE).map(pkg => `\`${pkg.name}\``);
   return [
     `Install: \`npm install ${UI_PACKAGE}\`${addOns.length ? ` — separate packages, installed alongside it: ${addOns.join(', ')}. A component page's Import line names the package it comes from.` : ''}`,
-    `Version: generated from the \`${GITHUB_BRANCH}\` branch — ${packages.map(pkg => `\`${pkg.name}\` ${pkg.version}`).join(', ')}. The branch can be ahead of the latest npm release; a page's Since line is the release that added it, and if an API here is missing from your installed version, check the changelog: ${GITHUB_TREE}/changelog`,
+    `Version: generated from the \`${GITHUB_BRANCH}\` branch — ${packages.map(pkg => `\`${pkg.name}\` ${pkg.version}`).join(', ')}. The branch can be ahead of the latest npm release; a page's Since line is the release that added it, and if an API here is missing from your installed version, check the changelog: ${SITE_URL}/changelog (as Markdown: ${SITE_URL}/llms/changelog/<version>.md)`,
     `Website: ${SITE_URL} • GitHub: ${GITHUB_REPO} • npm: ${NPM_PACKAGE}`,
     '',
     '**Conventions**',
@@ -1254,7 +1280,7 @@ async function main(): Promise<void> {
     { heading: `Charts (${CHARTS_PACKAGE})`, pages: charts },
     { heading: 'Hooks', pages: hooks },
     // llms.txt's reserved section: links an agent can skip when context is short.
-    { heading: 'Optional', pages: [buildContributingPage(), ...faq] },
+    { heading: 'Optional', pages: [buildContributingPage(), ...faq, ...buildChangelogPages()] },
   ];
 
   const pages = sections.flatMap(section => section.pages);

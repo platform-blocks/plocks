@@ -11,6 +11,23 @@ type ThemeLike = Partial<PlocksTheme> | null | undefined;
 
 export const DAYS_PER_WEEK = 7;
 
+/**
+ * Default of `consistentWeeks` for every month grid: six week rows whatever
+ * the month, so a calendar keeps its height while paging. One constant, so a
+ * provider-level default can replace it later.
+ */
+export const DEFAULT_CONSISTENT_WEEKS = true;
+
+/**
+ * The week rows of a month grid. `consistentWeeks` keeps all six; without it
+ * the trailing rows that hold no day of `month` are dropped (4–6 rows).
+ */
+export const getMonthWeeks = (month: Date, firstDayOfWeek = 0, consistentWeeks = DEFAULT_CONSISTENT_WEEKS): Date[][] => {
+  const weeks = dateUtils.getMonthCalendar(month, firstDayOfWeek);
+  if (consistentWeeks) return weeks;
+  return weeks.filter((week) => week.some((day) => dateUtils.isSameMonth(day, month)));
+};
+
 /** Smallest day cell, so `xs` calendars stay tappable. */
 const MIN_DAY_SIZE = 24;
 

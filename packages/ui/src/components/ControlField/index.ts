@@ -3,6 +3,7 @@ export { ControlFieldGroup } from './ControlFieldGroup';
 export { useControlField, useControlFieldContext, useControlFieldGroup } from './context';
 export type {
   ControlFieldProps,
+  ControlFieldStylesNames,
   ControlFieldVariant,
   ControlFieldContextValue,
   ControlFieldIds,

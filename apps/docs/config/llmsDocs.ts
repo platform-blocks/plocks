@@ -59,6 +59,10 @@ export const LLMS_PAGE_FILES: LlmsFileEntry[] = [
     path: '/llms/faq/<key>.md',
     description: 'One question and its answer.',
   },
+  {
+    path: '/llms/changelog/<version>.md',
+    description: 'The release notes of one version, e.g. 0.5.0.',
+  },
 ];
 
 export const LLMS_USAGE_SNIPPET = `curl ${SITE_URL}/llms.txt                    # the index

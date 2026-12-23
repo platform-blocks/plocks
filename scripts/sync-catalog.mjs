@@ -30,6 +30,11 @@ function walk(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap(e => e.name.startsWith('.') || e.name === 'node_modules' ? [] : e.isDirectory() ? walk(join(dir, e.name)) : /\.md$/.test(e.name) ? [join(dir, e.name)] : []);
 }
 files.push(...walk(skills));
+// The Claude Code plugin version follows the library, so installed copies update with each release.
+const pluginManifest = join(skills, '.claude-plugin/plugin.json');
+if (existsSync(pluginManifest)) {
+  reconcile(pluginManifest, `${JSON.stringify({ ...read(pluginManifest), version: catalog.version }, null, 2)}\n`);
+}
 const componentSections = new Set(['/components', ...Object.values(components).map(meta => '/' + meta.packageName.slice('@plocks/'.length))]);
 for (const file of files) {
   const text = readFileSync(file, 'utf8');

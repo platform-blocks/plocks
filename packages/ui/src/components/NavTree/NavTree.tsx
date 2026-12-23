@@ -7,6 +7,7 @@ import { factory } from '../../core/factory/factory';
 import { useLatestCallback } from '../../core/hooks/useLatestCallback';
 import { isWeb } from '../../core/platform/flags';
 import { webProps } from '../../core/platform/webProps';
+import { resolveAccentColor } from '../../core/theme/resolveColors';
 import { useTheme } from '../../core/theme/ThemeProvider';
 import { surfaceInteractionTint } from '../../core/theme/surfaces';
 import { resolveVariantRoles } from '../../core/theme/variantRoles';
@@ -50,6 +51,8 @@ interface RailRowProps {
   intercept: boolean;
   activeBg: string;
   hoverBg: string;
+  /** `variant="rail"`: accent bar on the leading edge of the active icon. */
+  barColor?: string;
   onPress: (node: NavNode) => void;
 }
 
@@ -66,6 +69,7 @@ const RailRow = React.memo(function RailRow({
   intercept,
   activeBg,
   hoverBg,
+  barColor,
   onPress,
 }: RailRowProps) {
   const [hovered, { onHoverIn, onHoverOut }] = useHover();
@@ -112,6 +116,22 @@ const RailRow = React.memo(function RailRow({
         backgroundColor: active ? activeBg : hovered ? hoverBg : 'transparent',
       }}
     >
+      {active && barColor ? (
+        <View
+          testID="nav-tree-rail-bar"
+          // `start` is the leading edge: left in LTR, right in RTL.
+          style={{
+            position: 'absolute',
+            start: 0,
+            top: 4,
+            bottom: 4,
+            width: 3,
+            borderRadius: 3,
+            backgroundColor: barColor,
+          }}
+          {...a11yProps({ hidden: true })}
+        />
+      ) : null}
       {node.icon ?? null}
     </Pressable>
   );
@@ -124,6 +144,7 @@ const NavTreeBase = factory<{ props: NavTreeProps; ref: View }>((props, ref) => 
     items,
     activeHref,
     onNavigate,
+    variant = 'default',
     size = 'sm',
     collapsed = false,
     searchable = false,
@@ -178,13 +199,18 @@ const NavTreeBase = factory<{ props: NavTreeProps; ref: View }>((props, ref) => 
     []
   );
 
+  const isRail = variant === 'rail';
   const railColors = useMemo(
     () => ({
-      // Same `light` variant role the tree paints its active row with.
-      activeBg: resolveVariantRoles(theme, { variant: 'light', color: treeProps.selectionColor ?? 'primary' }).fill,
+      // Same `light` variant role the tree paints its active row with — or,
+      // for `variant="rail"`, the tree's neutral fill and accent bar.
+      activeBg: isRail
+        ? surfaceInteractionTint(theme, 'selected')
+        : resolveVariantRoles(theme, { variant: 'light', color: treeProps.selectionColor ?? 'primary' }).fill,
       hoverBg: surfaceInteractionTint(theme, 'hover'),
+      barColor: isRail ? resolveAccentColor(theme, treeProps.selectionColor ?? 'primary') : undefined,
     }),
-    [theme, treeProps.selectionColor]
+    [theme, treeProps.selectionColor, isRail]
   );
 
   if (collapsed) {
@@ -207,6 +233,7 @@ const NavTreeBase = factory<{ props: NavTreeProps; ref: View }>((props, ref) => 
             intercept={!!onNavigate}
             activeBg={railColors.activeBg}
             hoverBg={railColors.hoverBg}
+            barColor={railColors.barColor}
             onPress={handleNavigate}
           />
         ))}
@@ -225,6 +252,7 @@ const NavTreeBase = factory<{ props: NavTreeProps; ref: View }>((props, ref) => 
       filterQuery={query}
       highlight={highlight ?? (highlightMatches ? highlightLabel : undefined)}
       activeHref={activeHref}
+      activeStyle={isRail ? 'rail' : 'fill'}
       onNavigate={onNavigate ? handleNavigate : undefined}
       accessibilityLabel={accessibilityLabel}
       // A nav tree marks where you are through `activeHref`; a second, separate

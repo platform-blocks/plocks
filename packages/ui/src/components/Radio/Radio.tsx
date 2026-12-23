@@ -17,11 +17,12 @@ import { factory } from '../../core/factory';
 import { createThemedStyles, useThemedStyles } from '../../core/hooks/useThemedStyles';
 import { useTransitionDuration } from '../../core/motion/useTransitionDuration';
 import { isWeb, webProps, type WebKeyboardEvent } from '../../core/platform';
+import { useSlotStyles, type SlotStyle } from '../../core/theme/slotStyles';
 import { useTheme } from '../../core/theme/ThemeProvider';
 import { composite } from '../../core/theme/colorUtils';
 import { literalBackgrounds, literalText } from '../../core/theme/cssVariableTheme';
 import { resolveColorProp } from '../../core/theme/resolveColors';
-import { getControlSize, onColor, resolveSpacing } from '../../core/theme/tokens';
+import { getControlSize, onColor, resolveDisabledOpacity, resolveSpacing } from '../../core/theme/tokens';
 import { CORE_COLORS, resolveVariantRoles } from '../../core/theme/variantRoles';
 import type { PlocksTheme, SizeValue } from '../../core/theme/types';
 import { getLayoutStyles } from '../../core/utils/layout';
@@ -35,7 +36,14 @@ import { Field } from '../_internal/Field/Field';
 import { Icon } from '../Icon';
 import { Text } from '../Text';
 import { useGroupFocus } from '../Checkbox/useGroupFocus';
-import type { RadioGroupOption, RadioGroupProps, RadioGroupVariant, RadioProps, RadioVariant } from './types';
+import type {
+  RadioGroupOption,
+  RadioGroupProps,
+  RadioGroupVariant,
+  RadioProps,
+  RadioStylesNames,
+  RadioVariant,
+} from './types';
 
 /** Length of the default select animation; the deselect phase scales against it. */
 const RADIO_BASE_DURATION = 160;
@@ -117,6 +125,10 @@ interface RadioIndicatorProps {
   color?: string;
   variant?: RadioVariant;
   transitionDuration?: number;
+  /** `styles.indicator`, applied after the circle's own style. */
+  indicatorStyle?: SlotStyle;
+  /** Opacity of a disabled radio that keeps its colors and has no field root to fade. */
+  fade?: number;
 }
 
 /**
@@ -126,7 +138,17 @@ interface RadioIndicatorProps {
  * recolors the track — one continuous motion on the UI thread (reanimated),
  * shared by `Radio` and the `card` variant of `RadioGroup`.
  */
-const RadioIndicator = ({ checked, disabled, error, size, color, variant, transitionDuration }: RadioIndicatorProps) => {
+const RadioIndicator = ({
+  checked,
+  disabled,
+  error,
+  size,
+  color,
+  variant,
+  transitionDuration,
+  indicatorStyle,
+  fade,
+}: RadioIndicatorProps) => {
   const theme = useTheme();
   const radioSize = getRadioSize(theme, size);
   // The dot sits at ~40% of the control — the ratio most design systems land on.
@@ -175,17 +197,17 @@ const RadioIndicator = ({ checked, disabled, error, size, color, variant, transi
         borderRadius: radioSize / 2,
         alignItems: 'center',
         justifyContent: 'center',
-        opacity: disabled ? 0.6 : 1,
+        opacity: disabled ? 0.6 : fade ?? 1,
         pointerEvents: 'none',
       } as ViewStyle,
       track: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, borderRadius: radioSize / 2 } as ViewStyle,
       hole: { width: holeSize, height: holeSize, borderRadius: holeSize / 2 } as ViewStyle,
     }),
-    [radioSize, holeSize, disabled]
+    [radioSize, holeSize, disabled, fade]
   );
 
   return (
-    <View style={styles.radio}>
+    <View style={indicatorStyle ? [styles.radio, indicatorStyle] : styles.radio}>
       <Animated.View style={[styles.track, trackStyle]} />
       <Animated.View style={[styles.hole, holeStyle]} />
     </View>
@@ -243,9 +265,15 @@ export const Radio = factory<{ props: RadioProps; ref: View }>((props, ref) => {
     style,
     disclaimer,
     disclaimerProps,
+    styles: stylesProp,
   } = props;
 
   const theme = useTheme();
+  const slots = useSlotStyles<RadioStylesNames, RadioProps>('Radio', stylesProp, props);
+  // `theme.states.disabledOpacity`: a disabled radio keeps its colors and the
+  // root fades (in `ChoiceField`) instead of the circle going gray.
+  const disabledFade = resolveDisabledOpacity(theme);
+  const grayOut = disabled && disabledFade === undefined;
   const decorative = useIsChoiceIndicator();
   const spacingStyles = useStyleProps(props);
   const layoutStyles = getLayoutStyles(props);
@@ -278,12 +306,15 @@ export const Radio = factory<{ props: RadioProps; ref: View }>((props, ref) => {
   const indicator = (
     <RadioIndicator
       checked={checked}
-      disabled={disabled}
+      disabled={grayOut}
       error={!!error}
       size={size}
       color={color}
       variant={variant}
       transitionDuration={transitionDuration}
+      indicatorStyle={slots.indicator}
+      // As a ControlField indicator there is no field root to carry the fade.
+      fade={decorative && disabled && !grayOut ? disabledFade : undefined}
     />
   );
 
@@ -299,7 +330,7 @@ export const Radio = factory<{ props: RadioProps; ref: View }>((props, ref) => {
 
   const radioSize = getRadioSize(theme, size);
   const iconSize = getControlSize(theme, size).iconSize;
-  const adornment = renderOptionIcon(icon, iconSize, disabled ? theme.text.disabled : theme.text.primary);
+  const adornment = renderOptionIcon(icon, iconSize, grayOut ? theme.text.disabled : theme.text.primary);
   const webPad = isWeb ? Math.max(0, Math.ceil((MIN_TARGET_WEB - radioSize) / 2)) : 0;
   const hitSlop = isWeb ? undefined : Math.max(0, Math.ceil((MIN_TARGET_NATIVE - radioSize) / 2));
 
@@ -327,6 +358,7 @@ export const Radio = factory<{ props: RadioProps; ref: View }>((props, ref) => {
       footerInset={radioSize + webPad * 2 + LABEL_GAP}
       disclaimer={disclaimer}
       disclaimerProps={disclaimerProps}
+      styles={slots}
       style={[spacingStyles, layoutStyles, style]}
     >
       {({ controlProps }) => (
@@ -341,7 +373,7 @@ export const Radio = factory<{ props: RadioProps; ref: View }>((props, ref) => {
           disabled={disabled}
           hitSlop={hitSlop}
           testID={testID}
-          style={webPad ? { padding: webPad } : undefined}
+          style={slots.control ? [webPad ? { padding: webPad } : undefined, slots.control] : webPad ? { padding: webPad } : undefined}
         >
           {indicator}
         </Pressable>
@@ -471,6 +503,10 @@ export const RadioGroup = factory<{ props: RadioGroupProps; ref: View }>((props,
   } = props;
 
   const theme = useTheme();
+  // `theme.states.disabledOpacity`: disabled options keep their colors. A
+  // disabled group fades once at its `Field` root; an option disabled on its
+  // own fades by the same amount.
+  const disabledFade = resolveDisabledOpacity(theme);
   const spacingStyles = useStyleProps(props);
   const layoutStyles = getLayoutStyles(props);
   const groupFocus = useGroupFocus(onFocus, onBlur);
@@ -546,7 +582,7 @@ export const RadioGroup = factory<{ props: RadioGroupProps; ref: View }>((props,
       ? filled
         ? onAccent
         : accent
-      : optionDisabled
+      : optionDisabled && disabledFade === undefined
         ? theme.text.disabled
         : theme.text.primary;
     const item = roving.getItemProps(index);
@@ -586,7 +622,8 @@ export const RadioGroup = factory<{ props: RadioGroupProps; ref: View }>((props,
           },
           variant === 'segmented' && index === 0 && variantStyles.first,
           variant === 'segmented' && index === options.length - 1 && variantStyles.last,
-          optionDisabled && variantStyles.disabled,
+          optionDisabled &&
+            (disabledFade === undefined ? variantStyles.disabled : disabled ? null : { opacity: disabledFade }),
         ]}
       >
         {option.icon ? (
@@ -616,7 +653,7 @@ export const RadioGroup = factory<{ props: RadioGroupProps; ref: View }>((props,
           <View style={variantStyles.iconCard}>
             <RadioIndicator
               checked={isSelected}
-              disabled={optionDisabled}
+              disabled={optionDisabled && disabledFade === undefined}
               // A group-level error doesn't recolor the controls — the message carries it.
               error={false}
               size={size}

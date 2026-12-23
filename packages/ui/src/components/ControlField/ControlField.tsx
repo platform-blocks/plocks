@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pressable, Text as RNText, View, type TextStyle, type ViewStyle } from 'react-native';
+import { Pressable, Text as RNText, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 
 import { a11yProps } from '../../core/accessibility/a11yProps';
 import { consumeEvent, readKey, type KeyboardEventLike } from '../../core/accessibility/keyboard';
@@ -7,7 +7,9 @@ import { useFieldA11y } from '../../core/accessibility/useFieldA11y';
 import { factory, withStatics } from '../../core/factory';
 import { useThemedStyles } from '../../core/hooks/useThemedStyles';
 import { isNative, webProps } from '../../core/platform';
-import { getControlSize } from '../../core/theme/tokens';
+import { useSlotStyles } from '../../core/theme/slotStyles';
+import { useTheme } from '../../core/theme/ThemeProvider';
+import { getControlSize, resolveDisabledOpacity } from '../../core/theme/tokens';
 import { mergeSlotProps } from '../../core/utils/mergeSlotProps';
 import { useStyleProps } from '../../core/utils/spacing';
 import { useControllableState } from '../../hooks/useControllableState';
@@ -27,6 +29,7 @@ import type {
   ControlFieldLabelProps,
   ControlFieldPart,
   ControlFieldProps,
+  ControlFieldStylesNames,
   ControlFieldVariant,
 } from './types';
 
@@ -55,8 +58,8 @@ function usePartRegistration(part: ControlFieldPart, present: boolean) {
 }
 
 /** Renders the built-in control for a given variant, wired to field state. */
-function renderBuiltInIndicator(ctx: ControlFieldContextValue, variant: ControlFieldVariant) {
-  const { checked, disabled, invalid, size, color } = ctx;
+function renderBuiltInIndicator(ctx: ControlFieldContextValue, variant: ControlFieldVariant, disabled: boolean) {
+  const { checked, invalid, size, color } = ctx;
   // No visible label here: `error={true}` only tints the control.
   const error = invalid || undefined;
 
@@ -78,16 +81,20 @@ function renderBuiltInIndicator(ctx: ControlFieldContextValue, variant: ControlF
  */
 const ControlFieldIndicator = React.forwardRef<View, ControlFieldIndicatorProps>(({ variant, children, style, testID }, ref) => {
   const ctx = useControlField();
+  const theme = useTheme();
+  // `theme.states.disabledOpacity`: the row fades as a whole, so the picture of
+  // the control keeps its enabled look instead of dimming a second time.
+  const disabled = ctx.disabled && resolveDisabledOpacity(theme) === undefined;
   const control = children
     ? React.cloneElement(children, {
         // Inject state only when the custom control hasn't set it itself.
         checked: children.props.checked ?? ctx.checked,
-        disabled: children.props.disabled ?? ctx.disabled,
+        disabled: children.props.disabled ?? disabled,
       })
-    : renderBuiltInIndicator(ctx, variant ?? ctx.variant);
+    : renderBuiltInIndicator(ctx, variant ?? ctx.variant, disabled);
 
   return (
-    <View ref={ref} testID={testID} style={[{ pointerEvents: 'none' }, style]} {...DECORATIVE}>
+    <View ref={ref} testID={testID} style={[{ pointerEvents: 'none' }, ctx.styles?.indicator as StyleProp<ViewStyle>, style]} {...DECORATIVE}>
       <ChoiceIndicatorProvider value>{control}</ChoiceIndicatorProvider>
     </View>
   );
@@ -95,18 +102,19 @@ const ControlFieldIndicator = React.forwardRef<View, ControlFieldIndicatorProps>
 ControlFieldIndicator.displayName = 'ControlField.Indicator';
 
 const ControlFieldLabel = ({ children, ...rest }: ControlFieldLabelProps) => {
-  const { disabled, required, invalid, size, ids } = useControlField();
+  const { disabled, required, invalid, size, ids, styles: slots } = useControlField();
+  const theme = useTheme();
   usePartRegistration('label', hasContent(children));
   return (
     <FieldHeader
       label={children}
       required={required}
       withAsterisk
-      disabled={disabled}
+      disabled={disabled && resolveDisabledOpacity(theme) === undefined}
       error={invalid}
       size={size}
       marginBottom={0}
-      labelProps={rest}
+      labelProps={slots?.label ? mergeSlotProps({ style: slots.label }, rest) : rest}
       labelId={ids.label}
     />
   );
@@ -114,13 +122,20 @@ const ControlFieldLabel = ({ children, ...rest }: ControlFieldLabelProps) => {
 ControlFieldLabel.displayName = 'ControlField.Label';
 
 const ControlFieldDescription = React.forwardRef<RNText, ControlFieldDescriptionProps>(({ children, ...rest }, ref) => {
-  const { ids } = useControlField();
+  const { ids, styles: slots } = useControlField();
   usePartRegistration('description', hasContent(children));
   const styles = useThemedStyles((theme) => ({
     description: { fontSize: 12, color: theme.text.muted, marginTop: 2 } as TextStyle,
   }));
   return (
-    <Text ref={ref} selectable={false} {...mergeSlotProps({ style: styles.description, id: ids.description }, rest)}>
+    <Text
+      ref={ref}
+      selectable={false}
+      {...mergeSlotProps(
+        { style: slots?.description ? [styles.description, slots.description] : styles.description, id: ids.description },
+        rest
+      )}
+    >
       {children}
     </Text>
   );
@@ -128,7 +143,7 @@ const ControlFieldDescription = React.forwardRef<RNText, ControlFieldDescription
 ControlFieldDescription.displayName = 'ControlField.Description';
 
 const ControlFieldError = React.forwardRef<RNText, ControlFieldErrorProps>(({ children, ...rest }, ref) => {
-  const { invalid, ids } = useControlField();
+  const { invalid, ids, styles: slots } = useControlField();
   const shown = invalid && hasContent(children);
   usePartRegistration('error', shown);
   const styles = useThemedStyles((theme) => ({
@@ -138,7 +153,12 @@ const ControlFieldError = React.forwardRef<RNText, ControlFieldErrorProps>(({ ch
   return (
     // A polite alert region, so a newly shown error is announced.
     <View id={ids.error} role="alert" aria-live="polite" accessible>
-      <Text ref={ref} size="sm" selectable={false} {...mergeSlotProps({ style: styles.error }, rest)}>
+      <Text
+        ref={ref}
+        size="sm"
+        selectable={false}
+        {...mergeSlotProps({ style: slots?.error ? [styles.error, slots.error] : styles.error }, rest)}
+      >
         {children}
       </Text>
     </View>
@@ -169,8 +189,10 @@ const ControlFieldBase = factory<{ props: ControlFieldProps; ref: View }>((props
     accessibilityLabel,
     accessibilityHint,
     id,
+    styles: stylesProp,
   } = props;
 
+  const slots = useSlotStyles<ControlFieldStylesNames, ControlFieldProps>('ControlField', stylesProp, props);
   const group = useControlFieldGroup();
   const size = sizeProp ?? group?.size ?? 'md';
   const spacingStyles = useStyleProps(props);
@@ -246,14 +268,17 @@ const ControlFieldBase = factory<{ props: ControlFieldProps; ref: View }>((props
       variant,
       ids: { control: ids.control, label: ids.label, description: ids.description, error: ids.error },
       registerPart,
+      styles: slots,
     }),
-    [isChecked, setSelected, disabled, invalid, required, size, color, variant, ids, registerPart]
+    [isChecked, setSelected, disabled, invalid, required, size, color, variant, ids, registerPart, slots]
   );
 
   const styles = useThemedStyles(
     (theme) => ({
       row: { flexDirection: 'row', alignItems: 'center', gap: 12, width: '100%' } as ViewStyle,
-      rowDisabled: { opacity: 0.6 } as ViewStyle,
+      // `theme.states.disabledOpacity` replaces the built-in dimming (the label then keeps its color).
+      rowDisabled: { opacity: resolveDisabledOpacity(theme) ?? 0.6 } as ViewStyle,
+      keepsColors: resolveDisabledOpacity(theme) !== undefined,
       labelBlock: { flex: 1, minWidth: 0 } as ViewStyle,
       // The whole row is the tap target; the indicator must not intercept presses.
       indicator: { flexShrink: 0 } as ViewStyle,
@@ -291,18 +316,21 @@ const ControlFieldBase = factory<{ props: ControlFieldProps; ref: View }>((props
             label={label}
             required={required}
             withAsterisk
-            disabled={disabled}
+            disabled={disabled && !styles.keepsColors}
             error={invalid}
             size={size}
             marginBottom={0}
-            labelProps={labelProps}
+            labelProps={slots.label ? mergeSlotProps({ style: slots.label }, labelProps) : labelProps}
             labelId={ids.label}
           />
         ) : null}
         {hasContent(description) ? (
           <Text
             selectable={false}
-            {...mergeSlotProps({ style: styles.description, id: ids.description }, descriptionProps)}
+            {...mergeSlotProps(
+              { style: slots.description ? [styles.description, slots.description] : styles.description, id: ids.description },
+              descriptionProps
+            )}
           >
             {description}
           </Text>
@@ -321,7 +349,7 @@ const ControlFieldBase = factory<{ props: ControlFieldProps; ref: View }>((props
 
     errorContent = errorMessage ? (
       <View {...a11y.errorProps} accessible>
-        <RNText style={styles.error}>{errorMessage}</RNText>
+        <RNText style={slots.error ? [styles.error, slots.error] : styles.error}>{errorMessage}</RNText>
       </View>
     ) : null;
   }
@@ -335,7 +363,7 @@ const ControlFieldBase = factory<{ props: ControlFieldProps; ref: View }>((props
 
   return (
     <ControlFieldProvider value={ctx}>
-      <View style={spacingStyles}>
+      <View style={slots.root ? [slots.root as StyleProp<ViewStyle>, spacingStyles] : spacingStyles}>
         <Pressable
           ref={ref}
           onPress={toggle}
@@ -346,7 +374,7 @@ const ControlFieldBase = factory<{ props: ControlFieldProps; ref: View }>((props
           {...compoundLinks}
           {...a11yProps({ role: ROLE_FOR[variant], checked: isChecked })}
           {...webProps({ onKeyDown: disabled ? undefined : handleKeyDown })}
-          style={[styles.row, disabled && styles.rowDisabled, style]}
+          style={[styles.row, disabled && styles.rowDisabled, slots.control as StyleProp<ViewStyle>, style]}
         >
           {rowContent}
         </Pressable>

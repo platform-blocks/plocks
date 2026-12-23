@@ -44,7 +44,6 @@ let searchIndexNew: any = null;
 
 try { demosIndex = require('../data/generated/demos-navigation.json'); } catch { /* ignore */ }
 try { componentsMeta = require('../data/generated/components-meta.json'); } catch { /* ignore */ }
-try { searchIndexNew = require('../data/generated/search-new.json'); } catch { /* ignore */ }
 
 // Dynamic import map for demo React components
 let DEMO_MODULES: Record<string, () => Promise<any>> | null = null;
@@ -181,6 +180,14 @@ export function getNewComponentDemos(name: string): NewDemo[] {
 
 export interface NewSearchEntry { id: string; type: string; title: string; description?: string; category?: string; keywords?: string[] }
 
+/** Fetches the full search index (every demo and component), which is too large to ship with each page. */
+export async function loadSearchIndex(): Promise<void> {
+  if (searchIndexNew) return;
+  const module: any = await import('../data/generated/search-new.json');
+  searchIndexNew = module.default ?? module;
+}
+
+/** Matches in the full index; empty until `loadSearchIndex` resolves. */
 export function searchNewDocs(query: string): NewSearchEntry[] {
   if (!searchIndexNew || !query.trim()) return [];
   const lower = query.toLowerCase();

@@ -17,6 +17,7 @@ import { GITHUB_REPO, SITE_URL } from '../apps/docs/config/urls';
 import { EXTENSIONS } from '../apps/docs/config/extensions';
 import { LLMS_SHARED_PROPS_URL } from '../apps/docs/config/llmsDocs';
 import { CHARTS_PACKAGE, UI_PACKAGE, listWorkspacePackages, packageContaining } from './lib/packages';
+import { writeChangelogData } from './lib/changelog';
 
 const ROOT = path.resolve(__dirname, '..');
 const PACKAGES = listWorkspacePackages(ROOT);
@@ -2084,6 +2085,11 @@ function generate() {
   }
   // Persist warnings shard
   writeJsonPretty(path.join(OUTPUT_DIR, 'warnings.json'), { total: warningCounts, byComponent: componentWarnings });
+
+  // The /changelog routes import this alongside the rest of data/generated, so
+  // it is written by the same step rather than by one more script to remember.
+  const releases = writeChangelogData(ROOT);
+  console.log(`[generate-demos] Wrote ${releases.length} changelog entries.`);
 
   // Validation mode (fail build on certain warning types or regression)
   if (process.argv.includes('--validate')) {

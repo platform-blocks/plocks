@@ -4,6 +4,7 @@ export { TextInputBase } from './InputBase';
 export type {
   ExtendedTextInputProps,
   InputProps,
+  InputStylesNames,
   InputVariant,
   PasswordInputProps,
   PasswordStrengthRule,

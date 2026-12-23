@@ -55,6 +55,9 @@ export {
 export type { ColorSchemeMarkerOptions, ColorSchemeScriptOptions } from './colorSchemeMarker';
 export { breakpointsFromTheme } from './breakpoints';
 export { ThemeScope, useTheme, useOptionalTheme } from './ThemeProvider';
+export { useProps, useThemeComponents, mergeDefinedProps } from './componentOverrides';
+export { useSlotStyles } from './slotStyles';
+export type { SlotStyle, SlotStyles, StylesProp, StylesApiProps } from './slotStyles';
 export { CSSVariables, createCSSVariablesStylesheet } from './CSSVariables';
 export { useColorScheme } from './useColorScheme';
 export {
