@@ -145,10 +145,11 @@ describe('text selection lock', () => {
 type Harness = {
   handlers: Record<string, any>;
   points: any[];
+  ref: { current: any };
 };
 
 const renderHarness = (options: Parameters<typeof useDragGesture>[0] = {}) => {
-  const harness: Harness = { handlers: {}, points: [] };
+  const harness: Harness = { handlers: {}, points: [], ref: { current: null } };
 
   const Probe = () => {
     const drag = useDragGesture({
@@ -158,6 +159,7 @@ const renderHarness = (options: Parameters<typeof useDragGesture>[0] = {}) => {
       onEnd: (point) => harness.points.push({ phase: 'end', ...point }),
     });
     harness.handlers = drag.panHandlers as any;
+    harness.ref = drag.ref;
     return <View ref={drag.ref} onLayout={drag.onLayout} {...drag.panHandlers} />;
   };
 
@@ -252,6 +254,26 @@ describe('useDragGesture', () => {
     expect(harness.handlers.onStartShouldSetPanResponder()).toBe(false);
     expect(harness.handlers.onMoveShouldSetPanResponder({} as any, { dx: 4, dy: 0 } as any)).toBe(false);
     expect(harness.handlers.onMoveShouldSetPanResponder({} as any, { dx: 12, dy: 0 } as any)).toBe(true);
+  });
+
+  it('measures travel from the pointer, even when the surface moves under it', () => {
+    (Platform as any).OS = 'ios';
+    const { harness } = renderHarness();
+    let answer: (x: number, y: number, width: number, height: number) => void = () => {};
+    harness.ref.current = { measureInWindow: (callback: typeof answer) => { answer = callback; } };
+    act(() => { harness.handlers.onPanResponderGrant(grantEvent(100, 100, 0, 0), {} as any); });
+    // The surface has moved 40px by the time native answers.
+    act(() => answer(100, 140, 200, 50));
+    act(() => { harness.handlers.onPanResponderMove(moveEvent(100, 160), {} as any); });
+    expect(harness.points[harness.points.length - 1]).toMatchObject({ dx: 0, dy: 60 });
+  });
+
+  it('gives up a gesture that was granted and then refused', () => {
+    const { harness } = renderHarness();
+    act(() => { harness.handlers.onPanResponderGrant(grantEvent(0, 0, 0, 0), {} as any); });
+    expect(getPageScrollLockCount()).toBe(1);
+    act(() => { harness.handlers.onPanResponderReject(); });
+    expect(getPageScrollLockCount()).toBe(0);
   });
 
   it('releases a held lock when the component unmounts mid-drag', () => {

@@ -83,6 +83,8 @@ exports[`Dialog - rendering matches snapshot for bottom sheet dialog without clo
         accessibilityViewIsModal={true}
         aria-labelledby="dialog-title-_r_2_"
         onLayout={[Function]}
+        onMoveShouldSetResponder={[Function]}
+        onStartShouldSetResponder={[Function]}
         role="dialog"
         style={
           [
@@ -136,6 +138,9 @@ exports[`Dialog - rendering matches snapshot for bottom sheet dialog without clo
           bounces={false}
           keyboardShouldPersistTaps="handled"
           onScroll={[Function]}
+          onTouchCancel={[Function]}
+          onTouchEnd={[Function]}
+          onTouchStart={[Function]}
           scrollEventThrottle={16}
           style={
             {
@@ -275,6 +280,8 @@ exports[`Dialog - rendering matches snapshot for modal dialog with title and con
       <View
         accessibilityViewIsModal={true}
         aria-labelledby="dialog-title-_r_0_"
+        onMoveShouldSetResponder={[Function]}
+        onStartShouldSetResponder={[Function]}
         role="dialog"
         style={
           [

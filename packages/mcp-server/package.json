@@ -1,6 +1,6 @@
 {
   "name": "@plocks/mcp-server",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Model Context Protocol server for the plocks docs: components, props, hooks, demos and guides, offline.",
   "type": "module",
   "bin": {

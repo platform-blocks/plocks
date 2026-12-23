@@ -217,6 +217,49 @@ describe('Dialog close guard', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  describe('bottom sheet touches on native', () => {
+    const sheetProps = { variant: 'bottomsheet' as const, testID: 'sheet', onClose: () => {} };
+    const moveClaim = (sheet: any, dy: number) => {
+      const event = (y: number, previousY: number, time: number) => ({
+        nativeEvent: { touches: [{}] },
+        stopPropagation: jest.fn(),
+        touchHistory: {
+          numberActiveTouches: 1,
+          indexOfSingleActiveTouch: 0,
+          mostRecentTimeStamp: time,
+          touchBank: [{
+            touchActive: true,
+            startPageX: 100, startPageY: 300, startTimeStamp: 1000,
+            currentPageX: 100, currentPageY: y, currentTimeStamp: time,
+            previousPageX: 100, previousPageY: previousY, previousTimeStamp: time - 1,
+          }],
+        },
+      });
+      sheet.props.onStartShouldSetResponderCapture(event(300, 300, 1000));
+      const move = event(300 + dy, 300, 1010);
+      sheet.props.onMoveShouldSetResponderCapture(move);
+      return { claimed: sheet.props.onMoveShouldSetResponder(move), stopped: move.stopPropagation.mock.calls.length > 0 };
+    };
+
+    it('keeps an unclaimed touch from the native Modal', () => {
+      const { getByTestId } = renderDialog(sheetProps);
+      const stopPropagation = jest.fn();
+      expect(getByTestId('sheet').props.onStartShouldSetResponder({ nativeEvent: {}, stopPropagation })).toBe(false);
+      expect(stopPropagation).toHaveBeenCalledTimes(1);
+      expect(moveClaim(getByTestId('sheet'), -20)).toEqual({ claimed: false, stopped: true });
+    });
+
+    it('a scrolled body scrolls back, while a pull on the title still moves the sheet', () => {
+      const { getByTestId, UNSAFE_root } = renderDialog({ ...sheetProps, title: 'Items' });
+      const body = UNSAFE_root.find((node: any) => node.type === 'RCTScrollView');
+      act(() => body.props.onScroll({ nativeEvent: { contentOffset: { x: 0, y: 120 } } }));
+      act(() => body.props.onTouchStart());
+      expect(moveClaim(getByTestId('sheet'), 20).claimed).toBe(false);
+      act(() => body.props.onTouchEnd());
+      expect(moveClaim(getByTestId('sheet'), 20).claimed).toBe(true);
+    });
+  });
+
   describe('through DialogProvider', () => {
     function setup(guard: DialogCloseGuard) {
       const api: { current: ReturnType<typeof useDialog> | null } = { current: null };

@@ -14,6 +14,7 @@ import {
   createThemedStyles,
   factory,
   focusNode,
+  isWeb,
   readKey,
   resolveRadius,
   resolveSpacing,
@@ -535,6 +536,9 @@ export const ResourceTimelineView = factory<{ props: ResourceTimelineViewProps; 
   const handleDragActive = useCallback((rowIndex: number, active: boolean) => {
     setRaisedRow((current) => (active ? rowIndex : current === rowIndex ? null : current));
   }, []);
+  // iOS lets a scroll view keep scrolling under a drag that starts inside it, which
+  // would pull the event away from the finger. (Web holds the page with touch-action.)
+  const canScroll = isWeb || raisedRow === null;
 
   // An event moved to another row from the keyboard is a new element there: focus follows it.
   const eventNodes = useRef(new Map<string, View>());
@@ -649,6 +653,7 @@ export const ResourceTimelineView = factory<{ props: ResourceTimelineViewProps; 
         </View>
         <ScrollView
           showsVerticalScrollIndicator={false}
+          scrollEnabled={canScroll}
           onScroll={handleScroll}
           scrollEventThrottle={16}
           onLayout={measureViewport}
@@ -695,6 +700,7 @@ export const ResourceTimelineView = factory<{ props: ResourceTimelineViewProps; 
             <ScrollView
               ref={bodyScroll}
               horizontal
+              scrollEnabled={canScroll}
               onScroll={syncHead}
               scrollEventThrottle={16}
               onLayout={measureBody}

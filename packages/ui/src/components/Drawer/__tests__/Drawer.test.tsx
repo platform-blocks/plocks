@@ -358,6 +358,21 @@ describe('Drawer', () => {
       expect(dragHorizontally(getByTestId('panel'), -300)).toBe(true);
       expect(onClose).toHaveBeenCalledTimes(1);
     });
+
+    // RN Modal takes any touch nobody claims on start, and its content is not
+    // asked about moves after that: the panel must keep the question to itself.
+    it.each([true, false])('keeps an unclaimed touch from the native Modal (withSwipe=%s)', (withSwipe) => {
+      const { getByTestId } = render(<Harness withSwipe={withSwipe} />);
+      const stopPropagation = jest.fn();
+      const still = {
+        nativeEvent: {},
+        stopPropagation,
+        touchHistory: { numberActiveTouches: 1, indexOfSingleActiveTouch: 0, mostRecentTimeStamp: 1, touchBank: [] },
+      };
+      expect(getByTestId('panel').props.onStartShouldSetResponder(still)).toBe(false);
+      expect(getByTestId('panel').props.onMoveShouldSetResponder(still)).toBe(false);
+      expect(stopPropagation).toHaveBeenCalledTimes(2);
+    });
   });
 
   describe('close guard', () => {

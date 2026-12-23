@@ -121,6 +121,25 @@ describe('WeekView drag and drop', () => {
     expect(onEventDrop).not.toHaveBeenCalled();
   });
 
+  it('holds the grid still while an event is dragged, and lets go after', () => {
+    setup();
+    const scrolls = () => screen.getByTestId('schedule-time-scroll').props.scrollEnabled;
+    const [handle] = screen.getAllByTestId('schedule-resize-handle', { includeHiddenElements: true });
+    for (const target of [screen.getByTestId('schedule-event-1'), handle]) {
+      expect(scrolls()).toBe(true);
+      drag(target, 0, 50, () => expect(scrolls()).toBe(false));
+      expect(scrolls()).toBe(true);
+    }
+  });
+
+  it('the event does not ask for the drag its resize handle is in', () => {
+    setup();
+    const [handle] = screen.getAllByTestId('schedule-resize-handle', { includeHiddenElements: true });
+    const asks = () => screen.getByTestId('schedule-event-1').props.onMoveShouldSetPanResponder(at(0, 50), { dx: 0, dy: 50 });
+    drag(handle, 0, 50, () => expect(asks()).toBe(false));
+    expect(asks()).toBe(true);
+  });
+
   it('never resizes below one slot', () => {
     const { onEventResize } = setup();
     const [handle] = screen.getAllByTestId('schedule-resize-handle', { includeHiddenElements: true });

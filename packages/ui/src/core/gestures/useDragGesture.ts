@@ -71,6 +71,14 @@ type SurfaceRect = { x: number; y: number; width: number; height: number };
 const EMPTY_RECT: SurfaceRect = { x: 0, y: 0, width: 0, height: 0 };
 
 /**
+ * The surface whose drag is in flight (there is one responder at a time). While
+ * a nested surface drags — a resize handle on a movable box — React Native asks
+ * the surfaces around it whether they want each move, and on native tells them
+ * they have it before the nested one refuses. They must not say yes.
+ */
+let draggingSurface: object | null = null;
+
+/**
  * The shared pan gesture used by every value control in the library
  * (Slider, Knob, Joystick, Rating, …).
  *
@@ -111,6 +119,7 @@ export const useDragGesture = (options: UseDragGestureOptions = {}): UseDragGest
   const surfaceRef = useRef<View | null>(null);
   const rectRef = useRef<SurfaceRect>(EMPTY_RECT);
   const originRef = useRef<{ x: number; y: number } | null>(null);
+  /** Where the pointer went down, in page coordinates. */
   const startRef = useRef<{ x: number; y: number } | null>(null);
   const activeRef = useRef(false);
   const locksHeldRef = useRef(false);
@@ -183,9 +192,11 @@ export const useDragGesture = (options: UseDragGestureOptions = {}): UseDragGest
     const origin = originRef.current ?? { x: rectRef.current.x, y: rectRef.current.y };
     const x = pageX - origin.x;
     const y = pageY - origin.y;
-    const start = startRef.current ?? { x, y };
-    const dx = x - start.x;
-    const dy = y - start.y;
+    // Travel is the pointer's own: the surface may move under it (a resize handle
+    // does), and its re-measured origin would shift the distance.
+    const start = startRef.current ?? { x: pageX, y: pageY };
+    const dx = pageX - start.x;
+    const dy = pageY - start.y;
 
     return {
       x,
@@ -216,9 +227,10 @@ export const useDragGesture = (options: UseDragGestureOptions = {}): UseDragGest
     measureSurface();
 
     activeRef.current = true;
+    draggingSurface = surfaceRef;
     startRef.current = null;
     const point = toPoint(event, { isFirst: true });
-    startRef.current = { x: point.x, y: point.y };
+    startRef.current = { x: point.pageX, y: point.pageY };
 
     acquireLocks();
     setIsDragging(true);
@@ -232,6 +244,7 @@ export const useDragGesture = (options: UseDragGestureOptions = {}): UseDragGest
   ) => {
     const wasActive = activeRef.current;
     activeRef.current = false;
+    if (draggingSurface === surfaceRef) draggingSurface = null;
     releaseLocks();
     setIsDragging(false);
     if (!wasActive) return;
@@ -249,6 +262,7 @@ export const useDragGesture = (options: UseDragGestureOptions = {}): UseDragGest
 
     const shouldClaimOnMove = (_event: GestureResponderEvent, state: PanResponderGestureState) => {
       if (!handlersRef.current.enabled) return false;
+      if (draggingSurface && draggingSurface !== surfaceRef) return false;
       if (configRef.current.claimOnStart) return true;
       const { activationDistance: slop } = configRef.current;
       const travelled = axis === 'x'
@@ -274,6 +288,8 @@ export const useDragGesture = (options: UseDragGestureOptions = {}): UseDragGest
       },
       onPanResponderRelease: (event, state) => endGesture(event, state, false),
       onPanResponderTerminate: () => endGesture(null, null, true),
+      // Granted, then refused by the responder that kept the gesture.
+      onPanResponderReject: () => endGesture(null, null, true),
       ...GESTURE_RESPONDER_LOCK,
     });
   }, [axis, capture, beginGesture, endGesture, toPoint]);
@@ -282,6 +298,7 @@ export const useDragGesture = (options: UseDragGestureOptions = {}): UseDragGest
   // leave the page unscrollable or unselectable.
   useEffect(() => () => {
     activeRef.current = false;
+    if (draggingSurface === surfaceRef) draggingSurface = null;
     releaseLocks();
   }, [releaseLocks]);
 
