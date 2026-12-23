@@ -477,7 +477,7 @@ function TourOverlay(props: OverlayProps) {
               {typeof context.content === 'string' || typeof context.content === 'number'
                 ? <Text size="sm" c={theme.text.secondary}>{context.content}</Text>
                 : context.content}
-              {withProgress && <Progress value={((index + 1) / Math.max(1, total)) * 100} size="xs" />}
+              {withProgress && <Progress value={((index + 1) / Math.max(1, total)) * 100} size={4} />}
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 {withCounter && <Text size="xs" c={theme.text.secondary}>{counter}</Text>}
                 <View style={{ flex: 1 }} />

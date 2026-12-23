@@ -30,6 +30,7 @@ import { useTransitionDuration } from '../../core/motion/useTransitionDuration';
 import { LayerScope, useLayer } from '../../core/overlay/useLayer';
 import { handleModalRequestClose } from '../../core/overlay/layerStack';
 import { ModalWindow, WindowDialog } from '../../core/overlay/ModalWindow';
+import { declineTouch, modalCardTouchProps } from '../../core/overlay/modalTouch';
 import { OverlayHost, getTopOverlayHost, isOverlayHostOpen, subscribeOverlayHosts } from '../../core/overlay/OverlayHost';
 import type { OverlayApiValue } from '../../core/providers/OverlayProvider';
 import { ViewportPortal } from '../../core/overlay/ViewportPortal';
@@ -218,8 +219,9 @@ function DrawerSurface(props: DrawerSurfaceProps) {
       drag.value = instant ? 0 : withSpring(0, { damping: 25, stiffness: 280, mass: 0.7, overshootClamping: true });
     };
     return PanResponder.create({
-      onStartShouldSetPanResponder: () => false,
-      onMoveShouldSetPanResponder: (_, g) => claims(g),
+      // Never claim a touch start, but keep RN Modal from claiming it either.
+      onStartShouldSetPanResponder: declineTouch,
+      onMoveShouldSetPanResponder: (event, g) => claims(g) || declineTouch(event),
       onMoveShouldSetPanResponderCapture: (_, g) => claims(g),
       onPanResponderTerminationRequest: () => false,
       onPanResponderMove: (_, g) => {
@@ -349,7 +351,7 @@ function DrawerSurface(props: DrawerSurfaceProps) {
       testID={testID}
       onLayout={handlePanelLayout}
       {...panelA11y}
-      {...(withSwipe ? panResponder.panHandlers : null)}
+      {...(withSwipe ? panResponder.panHandlers : modalCardTouchProps)}
     >
       {hasHeader && (
         <View style={styles.header}>

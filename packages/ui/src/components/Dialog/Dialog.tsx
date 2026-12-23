@@ -2,6 +2,7 @@ import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } 
 import type { Ref } from 'react';
 import { PanResponder, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { ModalWindow, WindowDialog } from '../../core/overlay/ModalWindow';
+import { declineTouch, modalCardTouchProps } from '../../core/overlay/modalTouch';
 import type { GestureResponderEvent, LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent, PanResponderGestureState, ViewStyle } from 'react-native';
 import Animated, {
   Easing,
@@ -278,6 +279,8 @@ function DialogBase(props: DialogProps, ref: Ref<View>) {
   // Where the sheet's scroll area sits, and how tall the sheet is, so a drag only
   // takes over once the content is scrolled to the top, and the scrim fades in step.
   const scrollYRef = useRef(0);
+  /** Native: the current touch began in the scrolling body, not on the handle or title. */
+  const touchInBodyRef = useRef(false);
   const sheetHeightRef = useRef(0);
   const handleScroll = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
     scrollYRef.current = event.nativeEvent.contentOffset.y;
@@ -378,15 +381,17 @@ function DialogBase(props: DialogProps, ref: Ref<View>) {
     // A downward, mostly vertical drag with nothing above to scroll back to.
     const claimsDrag = (gestureState: PanResponderGestureState) => {
       if (!swipeEnabled) return false;
+      // A pull on the handle or title moves the sheet wherever the body is scrolled to.
+      const nothingToScroll = scrollYRef.current <= 0 || (!isWeb && !touchInBodyRef.current);
       const vertical = Math.abs(gestureState.dy) > Math.abs(gestureState.dx);
       if (!sheetRef.current.hasSnaps) {
-        return gestureState.dy > 2 && vertical && (bottomSheetSwipeZone === 'handle' || scrollYRef.current <= 0);
+        return gestureState.dy > 2 && vertical && (bottomSheetSwipeZone === 'handle' || nothingToScroll);
       }
       // Snap points: any vertical drag moves the sheet, except at the tallest
       // snap point, where the body scrolls and only a pull-down from its top does.
       if (!vertical || Math.abs(gestureState.dy) <= 2) return false;
       if (bottomSheetSwipeZone === 'handle' || !sheetRef.current.atTopSnap) return true;
-      return gestureState.dy > 0 && scrollYRef.current <= 0;
+      return gestureState.dy > 0 && nothingToScroll;
     };
     // Back to where the sheet rests (a refused or abandoned drag).
     const settle = () => {
@@ -427,10 +432,10 @@ function DialogBase(props: DialogProps, ref: Ref<View>) {
       // Never claim a touch start — taps reach children (buttons) and scrolling
       // reaches the content. The drag handle alone may take a press outright.
       onStartShouldSetPanResponderCapture: () => false,
-      onStartShouldSetPanResponder: () => swipeEnabled && bottomSheetSwipeZone === 'handle',
+      onStartShouldSetPanResponder: (event) => (swipeEnabled && bottomSheetSwipeZone === 'handle') || declineTouch(event),
       // Claim a downward drag before the scroll area does, but only at its top.
       onMoveShouldSetPanResponderCapture: (_, gestureState) => claimsDrag(gestureState),
-      onMoveShouldSetPanResponder: (_, gestureState) => claimsDrag(gestureState),
+      onMoveShouldSetPanResponder: (event, gestureState) => claimsDrag(gestureState) || declineTouch(event),
       onPanResponderTerminationRequest: () => false,
       onPanResponderGrant: (event: GestureResponderEvent) => {
         dragStart = sheetRef.current.restOffset;
@@ -772,7 +777,7 @@ function DialogBase(props: DialogProps, ref: Ref<View>) {
       testID={testID}
       {...(handleOutside ? null : cardA11y)}
       onLayout={variant === 'bottomsheet' ? handleSheetLayout : undefined}
-      {...(bottomSheetSwipeZone === 'container' ? panHandlers : null)}
+      {...((bottomSheetSwipeZone === 'container' ? panHandlers : undefined) ?? modalCardTouchProps)}
     >
       {handleInside ? handle : null}
 
@@ -783,6 +788,9 @@ function DialogBase(props: DialogProps, ref: Ref<View>) {
           style={hasSnaps || variant === 'fullscreen' ? [styles.scroll, styles.scrollContent] : styles.scroll}
           contentContainerStyle={variant === 'fullscreen' ? styles.scrollContent : undefined}
           onScroll={handleScroll}
+          onTouchStart={() => { touchInBodyRef.current = true; }}
+          onTouchEnd={() => { touchInBodyRef.current = false; }}
+          onTouchCancel={() => { touchInBodyRef.current = false; }}
           scrollEventThrottle={16}
           bounces={false}
           keyboardShouldPersistTaps="handled"

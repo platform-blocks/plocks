@@ -15,6 +15,7 @@ import {
   consumeEvent,
   createThemedStyles,
   focusNode,
+  isWeb,
   onColor,
   readKey,
   resolveRadius,
@@ -477,6 +478,9 @@ export function TimeGrid({
   const handleDragActive = useCallback((dayIndex: number, active: boolean) => {
     setRaisedColumn((current) => (active ? dayIndex : current === dayIndex ? null : current));
   }, []);
+  // iOS lets a scroll view keep scrolling under a drag that starts inside it, which
+  // would pull the event away from the finger. (Web holds the page with touch-action.)
+  const canScroll = isWeb || raisedColumn === null;
 
   const slotNodes = useRef(new Map<string, View>());
   const slotCount = slots.length;
@@ -676,6 +680,7 @@ export function TimeGrid({
         <ScrollView
           ref={bodyScroll}
           showsVerticalScrollIndicator={false}
+          scrollEnabled={canScroll}
           contentOffset={initialContentOffset}
           testID="schedule-time-scroll"
         >
@@ -692,6 +697,7 @@ export function TimeGrid({
             {scrollable ? (
               <ScrollView
                 horizontal
+                scrollEnabled={canScroll}
                 onScroll={syncHead}
                 scrollEventThrottle={16}
                 style={styles.fill}

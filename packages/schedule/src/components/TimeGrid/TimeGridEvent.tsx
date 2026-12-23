@@ -1,6 +1,6 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { a11yProps, readKey, consumeEvent, useDragGesture, webStyle, type WebKeyboardEvent } from '@plocks/ui';
+import { a11yProps, readKey, consumeEvent, isWeb, useDragGesture, webStyle, type WebKeyboardEvent } from '@plocks/ui';
 
 import { columnDayDelta, dragToColumnDelta, dragToMinuteDelta, moveEvent, resizeEvent } from '../../core/drag';
 import type { ScheduleLabels } from '../../core/labels';
@@ -144,6 +144,8 @@ export const DraggableTimeGridEvent = React.memo(function DraggableTimeGridEvent
     setPreview(IDLE);
     onDragActiveChange?.(dayIndex, false);
   };
+  // An event removed mid-drag must not leave the grid's scrolling off.
+  useEffect(() => () => onDragActiveChange?.(dayIndex, false), [onDragActiveChange, dayIndex]);
 
   // Only the piece holding the event's real start / end can be moved / resized.
   const canMove = draggable && !segment.startsBefore && !segment.continuesAfter;

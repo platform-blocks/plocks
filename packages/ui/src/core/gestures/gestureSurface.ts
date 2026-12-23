@@ -72,7 +72,10 @@ export const getGestureSurfaceStyle = (
  *
  * - `onPanResponderTerminationRequest: false` — a scroll container asking to
  *   take over gets told no, so an iOS `ScrollView` cannot yank the gesture away
- *   once the finger drifts off-axis.
+ *   once the finger drifts off-axis. It does not stop that `ScrollView` from
+ *   scrolling *as well*: iOS only holds scroll views inside the responder. A
+ *   component that owns the scroll view around its drag surface has to turn
+ *   `scrollEnabled` off while dragging (see the schedule's grids).
  * - `onShouldBlockNativeResponder: true` — on Android this is what triggers
  *   `requestDisallowInterceptTouchEvent` on the enclosing native scroll view.
  *

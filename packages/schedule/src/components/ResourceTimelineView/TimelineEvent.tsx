@@ -1,6 +1,6 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { a11yProps, consumeEvent, readKey, useDragGesture, webStyle, type WebKeyboardEvent } from '@plocks/ui';
+import { a11yProps, consumeEvent, readKey, isWeb, useDragGesture, webStyle, type WebKeyboardEvent } from '@plocks/ui';
 
 import { resizeEvent } from '../../core/drag';
 import type { ScheduleLabels } from '../../core/labels';
@@ -148,6 +148,8 @@ export const DraggableTimelineEvent = React.memo(function DraggableTimelineEvent
     setPreview(IDLE);
     onDragActiveChange?.(rowIndex, false);
   };
+  // An event removed mid-drag must not leave the grid's scrolling off.
+  useEffect(() => () => onDragActiveChange?.(rowIndex, false), [onDragActiveChange, rowIndex]);
 
   // Only a bar that shows the event's real start and end can be moved; only its real end can be resized.
   const canMove = draggable && !segment.startsBefore && !segment.continuesAfter;
