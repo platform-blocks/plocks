@@ -1,5 +1,5 @@
 {
-  "version": "0.5.0",
+  "version": "0.5.1",
   "componentCount": 194,
   "uiComponentCount": 123,
   "chartEntryCount": 31,
@@ -38,20 +38,20 @@
     "WaffleChart"
   ],
   "packages": {
-    "@plocks/brands": "0.5.0",
-    "@plocks/carousel": "0.5.0",
-    "@plocks/charts": "0.5.0",
-    "@plocks/code": "0.5.0",
-    "create-plocks": "0.5.0",
-    "@plocks/dates": "0.5.0",
-    "@plocks/emoji-picker": "0.5.0",
-    "@plocks/mcp-server": "0.5.0",
-    "@plocks/media": "0.5.0",
-    "@plocks/qrcode": "0.5.0",
-    "@plocks/schedule": "0.5.0",
-    "@plocks/spotlight": "0.5.0",
-    "@plocks/test-utils": "0.5.0",
-    "@plocks/ui": "0.5.0",
-    "@plocks/ui-snack": "0.5.0"
+    "@plocks/brands": "0.5.1",
+    "@plocks/carousel": "0.5.1",
+    "@plocks/charts": "0.5.1",
+    "@plocks/code": "0.5.1",
+    "create-plocks": "0.5.1",
+    "@plocks/dates": "0.5.1",
+    "@plocks/emoji-picker": "0.5.1",
+    "@plocks/mcp-server": "0.5.1",
+    "@plocks/media": "0.5.1",
+    "@plocks/qrcode": "0.5.1",
+    "@plocks/schedule": "0.5.1",
+    "@plocks/spotlight": "0.5.1",
+    "@plocks/test-utils": "0.5.1",
+    "@plocks/ui": "0.5.1",
+    "@plocks/ui-snack": "0.5.1"
   }
 }
