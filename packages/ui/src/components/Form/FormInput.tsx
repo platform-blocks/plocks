@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import type { TextInput } from 'react-native';
 import { factory } from '../../core/factory/factory';
+import { useMergedRef } from '../../core/utils/mergeRefs';
 import { Input } from '../Input/Input';
 import type { ExtendedTextInputProps } from '../Input/types';
 import { useFieldContext } from '../_internal/Field/Field';
@@ -20,6 +21,9 @@ export const FormInput = factory<{ props: FormInputProps; ref: TextInput }>(
     const name = nameProp ?? fieldContext?.name;
 
     const fieldBinding = useInputBinding(name);
+    // Store-backed: the binding's ref registers the input, so the form can focus it.
+    const bindingRef = fieldBinding && 'ref' in fieldBinding ? (fieldBinding.ref as React.Ref<TextInput>) : undefined;
+    const inputRef = useMergedRef<TextInput>(ref, bindingRef);
     const labelledBy =
       fieldContext?.labelId && !inputProps.label && !inputProps.accessibilityLabel ? fieldContext.labelId : undefined;
     const mergedTextInputProps = useMemo<ExtendedTextInputProps | undefined>(
@@ -37,14 +41,14 @@ export const FormInput = factory<{ props: FormInputProps; ref: TextInput }>(
       return <Input ref={ref} name={name} {...inputProps} {...shared} />;
     }
 
-    const { error: fieldError, ...binding } = fieldBinding;
+    const { error: fieldError, ref: _bindingRef, ...binding } = fieldBinding as typeof fieldBinding & { ref?: unknown };
 
     return (
       <Input
-        ref={ref}
         {...inputProps}
         {...shared}
         {...binding}
+        ref={inputRef}
         error={inputProps.error ?? (framed ? undefined : fieldError)}
       />
     );

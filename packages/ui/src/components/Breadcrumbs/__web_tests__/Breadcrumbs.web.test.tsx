@@ -56,4 +56,17 @@ describe('Breadcrumbs (react-native-web DOM)', () => {
     fireEvent.click(screen.getByRole('link', { name: 'Home' }));
     expect(onPress).toHaveBeenCalledTimes(1);
   });
+
+  it('collapse: exposes a labelled overflow button and keeps the current page', () => {
+    renderBreadcrumbs({ collapse: true });
+    // jsdom has no layout, so nothing "fits": every link but the current page
+    // sits behind the overflow trigger.
+    expect(screen.getByRole('button', { name: 'Show hidden breadcrumbs' })).toBeTruthy();
+    const current = screen.getAllByText('Desk').find((el) => !el.closest('[inert]'));
+    expect(current?.closest('[aria-current]')?.getAttribute('aria-current')).toBe('page');
+    expect(screen.queryByRole('link', { name: 'Home' })).toBeNull();
+    // The measuring copy is inert: its links are out of the tab order.
+    expect(screen.getAllByText('Home').every((el) => el.closest('[inert]'))).toBe(true);
+    expect(within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getByRole('list')).toBeTruthy();
+  });
 });

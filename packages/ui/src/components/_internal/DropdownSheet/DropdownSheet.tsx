@@ -254,7 +254,7 @@ export function DropdownSheet(props: DropdownSheetProps) {
       testID={testID}
     >
       <WindowDialog a11y={isWeb ? dialogA11y : null}>
-        <OverlayHost>
+        <OverlayHost layerId={layerId}>
           <LayerScope id={layerId}>
             <View style={FILL_FLEX}>
               <Pressable

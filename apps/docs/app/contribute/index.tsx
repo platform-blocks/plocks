@@ -12,6 +12,7 @@ import {
 } from '@plocks/ui';
 import { DocsPage } from '../../components/DocsPage';
 import { DocsPageHeader } from '../../components/DocsPageHeader';
+import { GUIDE_SOURCE_PATHS } from '../../utils/sourceLinks';
 import { Prose } from '../../components/Prose';
 import {
   CONTRIBUTE_INTRO,
@@ -64,7 +65,7 @@ export default function ContributeScreen() {
   const showToc = isWeb && (breakpoint === 'lg' || breakpoint === 'xl');
 
   return (
-    <DocsPage id={TOC_CONTAINER_ID}>
+    <DocsPage id={TOC_CONTAINER_ID} editPath={GUIDE_SOURCE_PATHS['/contribute']}>
       <View style={styles.pageRow}>
         <Column gap="xl" style={styles.contentColumn}>
           <DocsPageHeader subtitle={CONTRIBUTE_SUBTITLE}>

@@ -165,4 +165,30 @@ describe('Popover (react-native-web DOM)', () => {
     expect(document.getElementById('pop-dropdown')).toBeNull();
     expect(onPress).toHaveBeenCalledTimes(1);
   });
+
+  it('closes on an outside press even when the pressed element stops propagation', async () => {
+    // Outside presses are detected in the capture phase (core layer stack), so a
+    // target that swallows its own pointer/mouse events cannot keep the popover open.
+    render(withOverlays(
+      <>
+        <Basic />
+        <div
+          data-testid="swallow"
+          onPointerDown={(event) => event.stopPropagation()}
+          onMouseDown={(event) => event.stopPropagation()}
+          onClick={(event) => event.stopPropagation()}
+        >
+          Swallows events
+        </div>
+      </>
+    ));
+    await open();
+    expect(document.getElementById('pop-dropdown')).not.toBeNull();
+    const swallow = screen.getByTestId('swallow');
+    fireEvent.pointerDown(swallow);
+    fireEvent.mouseDown(swallow);
+    fireEvent.click(swallow);
+    await settle();
+    expect(document.getElementById('pop-dropdown')).toBeNull();
+  });
 });

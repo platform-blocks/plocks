@@ -8,8 +8,8 @@ import { useI18n } from '@plocks/ui';
 export const GlobalSpotlight: React.FC = () => {
   const { platform: { isWeb } } = useDeviceInfo();
   const router = useRouter();
-  const { getSpotlightActions } = useSpotlightData(router);
   const { state, close, setQuery } = useDirectSpotlightState();
+  const { getSpotlightActions } = useSpotlightData(router, state.opened);
   const { t } = useI18n();
   const [selectedIndex, setSelectedIndex] = React.useState(-1);
 

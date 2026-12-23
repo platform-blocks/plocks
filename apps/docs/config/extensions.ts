@@ -90,7 +90,7 @@ export const EXTENSIONS: ExtensionEntry[] = [
     name: '@plocks/charts',
     example: 'LineChart.basic',
     description:
-      '29 chart types — line, bar, area, pie, heatmap, sankey, candlestick, and more — themed by the same tokens as the UI components.',
+      '30 chart types — line, bar, area, pie, heatmap, sankey, candlestick, and more — themed by the same tokens as the UI components.',
     official: true,
     npmUrl: 'https://www.npmjs.com/package/@plocks/charts',
     repoUrl: 'https://github.com/platform-blocks/plocks/tree/main/packages/charts',
@@ -102,6 +102,14 @@ export const EXTENSIONS: ExtensionEntry[] = [
     official: true,
     npmUrl: 'https://www.npmjs.com/package/@plocks/dates',
     repoUrl: 'https://github.com/platform-blocks/plocks/tree/main/packages/dates',
+  },
+  {
+    name: '@plocks/schedule',
+    example: 'Schedule.basic',
+    description: 'Event calendar: month, week, day, agenda, year and resource views with drag and drop.',
+    official: true,
+    npmUrl: 'https://www.npmjs.com/package/@plocks/schedule',
+    repoUrl: 'https://github.com/platform-blocks/plocks/tree/main/packages/schedule',
   },
   {
     name: '@plocks/code',

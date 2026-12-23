@@ -112,6 +112,15 @@ export interface NavTreeProps<T = unknown>
    * rows stay plain links and the browser navigates.
    */
   onNavigate?: (item: NavTreeItem<T>, node: TreeNode<NavTreeItem<T>>) => void;
+  /**
+   * How the current page's row is marked.
+   * - `'default'` — the tinted fill the tree uses for its active row.
+   * - `'rail'` — a neutral background with an accent bar on the row's leading
+   *   edge (the right edge under RTL). Applies to the icons of `collapsed`
+   *   mode too.
+   * @default 'default'
+   */
+  variant?: 'default' | 'rail';
   /** Row density. @default 'sm' */
   size?: ComponentSizeValue;
   /**

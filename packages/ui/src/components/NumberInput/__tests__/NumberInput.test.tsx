@@ -1,6 +1,6 @@
 import React, { createRef, useState } from 'react';
 import { AccessibilityInfo, TextInput } from 'react-native';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import { NumberInput } from '../NumberInput';
 
@@ -87,6 +87,63 @@ describe('NumberInput (native)', () => {
     expect(onChange).toHaveBeenLastCalledWith(11);
     fireEvent(getInput(), 'keyPress', { nativeEvent: { key: 'ArrowDown' } });
     expect(onChange).toHaveBeenLastCalledWith(10);
+  });
+
+  it('steps by largeStep with Shift and smallStep with Alt', () => {
+    const onChange = jest.fn();
+    render(<NumberInput label="Qty" defaultValue={10} step={1} largeStep={25} smallStep={0.1} onChange={onChange} />);
+    fireEvent(getInput(), 'keyPress', { nativeEvent: { key: 'ArrowUp', shiftKey: true } });
+    expect(onChange).toHaveBeenLastCalledWith(35);
+    fireEvent(getInput(), 'keyPress', { nativeEvent: { key: 'ArrowDown', altKey: true } });
+    expect(onChange).toHaveBeenLastCalledWith(34.9);
+    fireEvent(getInput(), 'keyPress', { nativeEvent: { key: 'ArrowDown', altKey: true } });
+    fireEvent(getInput(), 'keyPress', { nativeEvent: { key: 'ArrowDown', altKey: true } });
+    expect(onChange).toHaveBeenLastCalledWith(34.7);
+  });
+
+  it('keeps Shift at step × shiftMultiplier and Alt at a plain step without largeStep / smallStep', () => {
+    const onChange = jest.fn();
+    render(<NumberInput label="Qty" defaultValue={0} step={2} onChange={onChange} />);
+    fireEvent(getInput(), 'keyPress', { nativeEvent: { key: 'ArrowUp', shiftKey: true } });
+    expect(onChange).toHaveBeenLastCalledWith(20);
+    fireEvent(getInput(), 'keyPress', { nativeEvent: { key: 'ArrowUp', altKey: true } });
+    expect(onChange).toHaveBeenLastCalledWith(22);
+  });
+
+  it('controlsPosition="sides" flanks the field with − / + instead of the stacked spinner', () => {
+    const onChange = jest.fn();
+    render(<NumberInput label="Qty" defaultValue={1} withControls controlsPosition="sides" onChange={onChange} />);
+    expect(screen.getAllByLabelText('Increase value')).toHaveLength(1);
+    expect(screen.getAllByLabelText('Decrease value')).toHaveLength(1);
+    expect(screen.UNSAFE_queryAllByProps({ name: 'chevron-up' })).toHaveLength(0);
+    expect(screen.UNSAFE_queryAllByProps({ name: 'plus' }).length).toBeGreaterThan(0);
+
+    fireEvent(screen.getByLabelText('Increase value'), 'pressIn');
+    fireEvent(screen.getByLabelText('Increase value'), 'pressOut');
+    expect(onChange).toHaveBeenLastCalledWith(2);
+  });
+
+  it('keeps stepping while a step button is held', () => {
+    jest.useFakeTimers();
+    try {
+      const onChange = jest.fn();
+      render(
+        <NumberInput label="Qty" defaultValue={0} withControls controlsPosition="sides" stepHoldDelay={300} stepHoldInterval={50} onChange={onChange} />
+      );
+      fireEvent(screen.getByLabelText('Increase value'), 'pressIn');
+      expect(onChange).toHaveBeenLastCalledWith(1);
+      act(() => {
+        jest.advanceTimersByTime(300 + 50 * 3);
+      });
+      expect(onChange).toHaveBeenLastCalledWith(4);
+      fireEvent(screen.getByLabelText('Increase value'), 'pressOut');
+      act(() => {
+        jest.advanceTimersByTime(500);
+      });
+      expect(onChange).toHaveBeenLastCalledWith(4);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('clamps on blur', () => {

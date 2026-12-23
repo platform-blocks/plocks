@@ -1,6 +1,7 @@
 import type React from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
 
+import type { SlotStyles, StylesApiProps } from '../../core/theme/slotStyles';
 import type { BaseProps, RadiusValue } from '../../core/types/base';
 import type { ThemeColor } from '../../core/theme/resolveColors';
 import type { SizeValue } from '../../core/theme/types';
@@ -10,13 +11,26 @@ import type { TextProps } from '../Text';
 export type ControlFieldVariant = 'checkbox' | 'radio' | 'switch';
 
 /**
+ * Named parts of a ControlField, for the `styles` prop and
+ * `theme.components.ControlField.styles`.
+ *
+ * - `root` — the outer wrapper (the row and the error message)
+ * - `control` — the pressable row (the control itself)
+ * - `label` — the label text
+ * - `description` — the description text under the label
+ * - `indicator` — the wrapper of the Switch / Checkbox / Radio
+ * - `error` — the error message text
+ */
+export type ControlFieldStylesNames = 'root' | 'control' | 'label' | 'description' | 'indicator' | 'error';
+
+/**
  * Props for `ControlField` — a label, description and control (Switch,
  * Checkbox or Radio) as one pressable row.
  *
  * `style`, `ref` and `testID` go to the pressable row (the control itself);
  * style props go to the outer wrapper that also holds the error message.
  */
-export interface ControlFieldProps extends BaseProps {
+export interface ControlFieldProps extends BaseProps, StylesApiProps<ControlFieldStylesNames, ControlFieldProps> {
   /** Controlled on/selected state. */
   checked?: boolean;
   /** Initial state for uncontrolled usage. */
@@ -100,6 +114,8 @@ export interface ControlFieldContextValue {
   ids: ControlFieldIds;
   /** Compound parts report themselves so the row can reference them. */
   registerPart: (part: ControlFieldPart, present: boolean) => void;
+  /** The row's resolved part styles, read by the compound parts. */
+  styles?: SlotStyles<ControlFieldStylesNames>;
 }
 
 export interface ControlFieldGroupContextValue {

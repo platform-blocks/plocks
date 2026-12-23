@@ -1,7 +1,7 @@
 # plocks
 
-> A cross-platform React Native UI library — 141 components, 29 charts,
-> and 52 hooks that render natively on iOS and Android and as real DOM on the web,
+> A cross-platform React Native UI library — 163 components, 30 charts,
+> and 85 hooks that render natively on iOS and Android and as real DOM on the web,
 > from one themeable component model.
 
 This index lists plocks documentation pages formatted for LLMs.
@@ -9,13 +9,13 @@ Each link points to a standalone Markdown file under the /llms path; any docs UR
 with `.md` appended (https://plocks.dev/ui/Button.md) serves the same file.
 
 Whole-library files:
-- https://plocks.dev/llms-small.txt (~195k tokens) — every component, chart and hook: imports, own props, one example each. Loads the whole API at once.
-- https://plocks.dev/llms-full.txt (~490k tokens) — every page in full, nothing truncated. Larger than most context windows; suited to search and embedding.
+- https://plocks.dev/llms-small.txt (~240k tokens) — every component, chart and hook: imports, own props, one example each. Loads the whole API at once.
+- https://plocks.dev/llms-full.txt (~600k tokens) — every page in full, nothing truncated. Larger than most context windows; suited to search and embedding.
 
 Agent skills for Claude Code, Cursor and others: https://github.com/platform-blocks/skills (`npx skills add https://github.com/platform-blocks/skills --skill plocks-setup`)
 
-Install: `npm install @plocks/ui` — separate packages, installed alongside it: `@plocks/brands`, `@plocks/carousel`, `@plocks/charts`, `@plocks/code`, `@plocks/dates`, `@plocks/emoji-picker`, `@plocks/media`, `@plocks/qrcode`, `@plocks/spotlight`. A component page's Import line names the package it comes from.
-Version: generated from the `main` branch — `@plocks/ui` 0.4.0, `@plocks/brands` 0.4.0, `@plocks/carousel` 0.4.0, `@plocks/charts` 0.4.0, `@plocks/code` 0.4.0, `@plocks/dates` 0.4.0, `@plocks/emoji-picker` 0.4.0, `@plocks/media` 0.4.0, `@plocks/qrcode` 0.4.0, `@plocks/spotlight` 0.4.0. The branch can be ahead of the latest npm release; a page's Since line is the release that added it, and if an API here is missing from your installed version, check the changelog: https://github.com/platform-blocks/plocks/tree/main/changelog
+Install: `npm install @plocks/ui` — separate packages, installed alongside it: `@plocks/brands`, `@plocks/carousel`, `@plocks/charts`, `@plocks/code`, `@plocks/dates`, `@plocks/emoji-picker`, `@plocks/media`, `@plocks/qrcode`, `@plocks/schedule`, `@plocks/spotlight`. A component page's Import line names the package it comes from.
+Version: generated from the `main` branch — `@plocks/ui` 0.5.0, `@plocks/brands` 0.5.0, `@plocks/carousel` 0.5.0, `@plocks/charts` 0.5.0, `@plocks/code` 0.5.0, `@plocks/dates` 0.5.0, `@plocks/emoji-picker` 0.5.0, `@plocks/media` 0.5.0, `@plocks/qrcode` 0.5.0, `@plocks/schedule` 0.5.0, `@plocks/spotlight` 0.5.0. The branch can be ahead of the latest npm release; a page's Since line is the release that added it, and if an API here is missing from your installed version, check the changelog: https://plocks.dev/changelog (as Markdown: https://plocks.dev/llms/changelog/<version>.md)
 Website: https://plocks.dev • GitHub: https://github.com/platform-blocks/plocks • npm: https://www.npmjs.com/package/@plocks/ui
 
 **Conventions**
@@ -53,8 +53,9 @@ Website: https://plocks.dev • GitHub: https://github.com/platform-blocks/plock
 
 ## Components
 
-- [Accordion](https://plocks.dev/llms/components/Accordion.md): Groups related content into expandable sections
+- [Accordion](https://plocks.dev/llms/components/Accordion.md): Groups related content into expandable sections. Also: `useAccordion`
 - [ActionBar](https://plocks.dev/llms/components/ActionBar.md): Use ActionBar for actions that apply to selected content. Also: `ActionBarDivider`, `ActionBarCloseButton`, `ActionBar.CloseButton`, `ActionBar.Divider`
+- [AgendaView](https://plocks.dev/llms/components/AgendaView.md): `@plocks/schedule` — Events grouped by day in a virtualized list with sticky day headers and an empty state
 - [Alert](https://plocks.dev/llms/components/Alert.md): Alert displays prominent messages with severity styles and optional actions
 - [AppShell](https://plocks.dev/llms/components/AppShell.md): AppShell arranges an app’s header, navigation, aside, footer, and mobile navigation in a responsive frame. Also: `AppShellHeader`, `AppShellNavbar`, `AppShellAside`, `AppShellFooter`, `AppShellBottomNav`, `useAppShell`, `useAppShellApi`, `useAppShellLayout`, …
 - [AudioPlayer](https://plocks.dev/llms/components/AudioPlayer.md): `@plocks/media` — AudioPlayer combines audio playback controls with a seekable waveform
@@ -69,7 +70,7 @@ Website: https://plocks.dev • GitHub: https://github.com/platform-blocks/plock
 - [Breadcrumbs](https://plocks.dev/llms/components/Breadcrumbs.md): Breadcrumbs displays the path to the current page as navigation links
 - [Button](https://plocks.dev/llms/components/Button.md): A flexible interactive button element supporting variants, sizes, icons, loading state, and full-width layout
 - [Calendar](https://plocks.dev/llms/components/Calendar.md): `@plocks/dates` — Calendar displays a month grid for choosing dates
-- [Card](https://plocks.dev/llms/components/Card.md): Provides a flexible container for displaying content
+- [Card](https://plocks.dev/llms/components/Card.md): Provides a flexible container for displaying content. Also: `Card.Section`
 - [Carousel](https://plocks.dev/llms/components/Carousel.md): `@plocks/carousel` — Displays a series of content in a horizontal scrollable view with optional navigation dots and controls
 - [Cascader](https://plocks.dev/llms/components/Cascader.md): Only leaves are selected by default. Set changeOnSelect to allow intermediate levels
 - [Checkbox](https://plocks.dev/llms/components/Checkbox.md): Checkbox lets users select options individually or in a group
@@ -79,27 +80,35 @@ Website: https://plocks.dev • GitHub: https://github.com/platform-blocks/plock
 - [ColorInput](https://plocks.dev/llms/components/ColorInput.md): ColorInput combines a hex field with a palette of preset colors
 - [ColorPicker](https://plocks.dev/llms/components/ColorPicker.md): ColorPicker opens a compact palette for choosing a preset color
 - [ColorSwatch](https://plocks.dev/llms/components/ColorSwatch.md): A simple square component for displaying colors, designed as a building block for color pickers and palette interfaces
+- [ColorWheel](https://plocks.dev/llms/components/ColorWheel.md): ColorWheel selects a hue by dragging around a circular color ring
 - [ComboboxPopover](https://plocks.dev/llms/components/ComboboxPopover.md): Use a ref-forwarding child inside Target. On phones the list opens in a centered dialog. Also: `ComboboxPopoverTarget`, `ComboboxPopover.Target`
+- [CompareSlider](https://plocks.dev/llms/components/CompareSlider.md): CompareSlider overlays two pieces of content and reveals one over the other with a draggable divider
 - [ContextMenu](https://plocks.dev/llms/components/ContextMenu.md): ContextMenu shows actions for a target on right-click or long-press
 - [ControlField](https://plocks.dev/llms/components/ControlField.md): ControlField combines a label, description, and a control (Switch, Checkbox, or Radio) into a single pressable row. Also: `ControlFieldGroup`, `ControlField.Description`, `ControlField.Group`, `ControlField.Indicator`, `ControlField.Label`, `useControlField`, `useControlFieldContext`, `useControlFieldGroup`
 - [CopyButton](https://plocks.dev/llms/components/CopyButton.md): Small utility component for copying text values to the clipboard with optional toast feedback
 - [DataList](https://plocks.dev/llms/components/DataList.md): DataList displays label and value pairs in an aligned list. Also: `DataList.Item`, `DataList.ItemLabel`, `DataList.ItemValue`
-- [DataTable](https://plocks.dev/llms/components/DataTable.md): DataTable displays tabular data with sorting, pagination, selection, and editable cells
+- [DataTable](https://plocks.dev/llms/components/DataTable.md): DataTable displays tabular data with sorting, pagination, selection, and editable cells. Also: `DataTableGlobalFilter`, `DataTableColumnVisibilityToggle`, `DataTableExportButton`, `DataTableSelectionBar`, `DataTable.ColumnVisibilityToggle`, `useDataTable`, `useDataTableState`, …
 - [DatePicker](https://plocks.dev/llms/components/DatePicker.md): `@plocks/dates` — DatePicker renders an inline calendar focused on keyboard-friendly, accessible selection flows. Also: `Month`, `Day`
 - [DatePickerInput](https://plocks.dev/llms/components/DatePickerInput.md): `@plocks/dates` — DatePickerInput opens a calendar from a form field to select a date
-- [Dialog](https://plocks.dev/llms/components/Dialog.md): Presents content above the app, supporting focus trapping, scroll locking, and multiple presentation styles (modal, confirmation, bottom sheet). Also: `DialogProvider`, `DialogRenderer`, `useDialog`, `useDialogApi`, `useDialogs`, …
+- [DateTimePicker](https://plocks.dev/llms/components/DateTimePicker.md): `@plocks/dates` — DateTimePicker is a form field that picks a date and a time of day in one panel, composing the Calendar and the TimePicker wheels. Also: `InlineDateTimePicker`, `DateTimePicker.Inline`
+- [DayView](https://plocks.dev/llms/components/DayView.md): `@plocks/schedule` — One day on a vertical time grid with an all-day row, side-by-side overlapping events and a current-time line
+- [Dialog](https://plocks.dev/llms/components/Dialog.md): Presents content above the app, supporting focus trapping, scroll locking, and multiple presentation styles (modal, confirmation, bottom sheet). Also: `DialogProvider`, `DialogRenderer`, `Dialog.Footer`, `useDialog`, `useDialogApi`, `useDialogs`, …
 - [Diff](https://plocks.dev/llms/components/Diff.md): `@plocks/code` — Compare two strings in unified or split view
 - [Divider](https://plocks.dev/llms/components/Divider.md): Divider separates content with a line or optional label
+- [DownloadTrigger](https://plocks.dev/llms/components/DownloadTrigger.md): DownloadTrigger saves client-side content as a file from any trigger element, downloading on web and opening the share sheet on native
+- [Drawer](https://plocks.dev/llms/components/Drawer.md): Drawer slides a panel in from an edge of the screen, as a modal overlay or a non-modal side panel. Also: `Drawer.Footer`
+- [Editable](https://plocks.dev/llms/components/Editable.md): Editable shows text that turns into a text field in place when pressed, then commits or reverts the change. Also: `EditablePreview`, `EditableInput`, `EditableControl`, `EditableEditTrigger`, `EditableSubmitTrigger`, `useEditableContext`, …
 - [EmojiPicker](https://plocks.dev/llms/components/EmojiPicker.md): `@plocks/emoji-picker` — EmojiPicker lets users browse and select Unicode emoji
 - [EmojiPickerInput](https://plocks.dev/llms/components/EmojiPickerInput.md): `@plocks/emoji-picker` — EmojiPickerInput opens an emoji picker from a form field and stores the selected Unicode emoji
 - [EmojiPickerPopover](https://plocks.dev/llms/components/EmojiPickerPopover.md): `@plocks/emoji-picker` — Open an emoji picker from a custom pressable
 - [EmptyState](https://plocks.dev/llms/components/EmptyState.md): Use shorthand content for a simple placeholder, or compound members for custom layout and actions. Also: `EmptyStateIndicator`, `EmptyStateTitle`, `EmptyStateDescription`, `EmptyStateActions`, `EmptyState.Actions`, …
 - [FileInput](https://plocks.dev/llms/components/FileInput.md): Provides a user-friendly interface for file uploads with drag-and-drop functionality, file validation, and preview capabilities
+- [FileSize](https://plocks.dev/llms/components/FileSize.md): FileSize renders a byte count as a human-readable size such as 1.45 kB
 - [Flex](https://plocks.dev/llms/components/Flex.md): Flex provides a powerful and intuitive way to create flexible layouts using CSS Flexbox principles. Also: `Row`, `Column`
 - [FloatingActions](https://plocks.dev/llms/components/FloatingActions.md): FloatingActions places related commands above a trigger or fans them out in a flower layout
 - [FloatingIndicator](https://plocks.dev/llms/components/FloatingIndicator.md): Give the parent position: 'relative'. On native, placement updates when the target or parent changes or the screen dimensions change
 - [FloatingWindow](https://plocks.dev/llms/components/FloatingWindow.md): Use DragHandle when controls inside the window need their own pointer interactions. Also: `FloatingWindowDragHandle`, `FloatingWindowResizeHandle`, `FloatingWindow.DragHandle`, `FloatingWindow.ResizeHandle`, `useFloatingWindow`
-- [Form](https://plocks.dev/llms/components/Form.md): Form manages values, validation, and submission state for a group of inputs. Also: `Form.Field`, `Form.Input`, `Form.Submit`, `useFormContext`, `useOptionalFormContext`
+- [Form](https://plocks.dev/llms/components/Form.md): Form manages values, validation, and submission state for a group of inputs, on its own or bound to a useForm object passed as form. Also: `Form.Field`, `Form.Input`, `Form.Submit`, `useFormContext`, `useOptionalFormContext`
 - [FormLayout](https://plocks.dev/llms/components/FormLayout.md): FormLayout arranges fields in spaced form sections. Also: `FormSection`, `FormGroup`
 - [Gauge](https://plocks.dev/llms/components/Gauge.md): Use Gauge for a value within a known range. Also: `Gauge.Center`, `Gauge.Labels`, `Gauge.Needle`, `Gauge.Range`, `Gauge.Ticks`, …
 - [Gradient](https://plocks.dev/llms/components/Gradient.md): Gradient fills a layout container with a color transition
@@ -110,6 +119,7 @@ Website: https://plocks.dev • GitHub: https://github.com/platform-blocks/plock
 - [Icon](https://plocks.dev/llms/components/Icon.md): Renders an icon from the built-in Tabler registry by `name`, or any icon component or element passed as `icon`
 - [IconButton](https://plocks.dev/llms/components/IconButton.md): IconButton triggers an action with an icon instead of a text label
 - [Image](https://plocks.dev/llms/components/Image.md): Displays images with optional captions and overlays, providing a flexible way to present visual content in your application
+- [ImageCropper](https://plocks.dev/llms/components/ImageCropper.md): ImageCropper lets the user pan, zoom, rotate and flip an image inside a crop frame and reports the cropped region in source pixels
 - [Indicator](https://plocks.dev/llms/components/Indicator.md): Indicator places a status dot or count on a parent element
 - [Input](https://plocks.dev/llms/components/Input.md): Input provides a styled text field with labels, validation states, and helper text. Also: `PasswordInput`, `TextInputBase`
 - [Joystick](https://plocks.dev/llms/components/Joystick.md): Joystick captures two-axis input as a spring-return stick or persistent XY pad
@@ -133,14 +143,17 @@ Website: https://plocks.dev • GitHub: https://github.com/platform-blocks/plock
 - [Menubar](https://plocks.dev/llms/components/Menubar.md): Menubar wraps the existing Menu dropdowns and keeps only one menu open at a time. Also: `MenubarMenu`, `MenubarTarget`, `MenubarDropdown`, `Menubar.Dropdown`, `Menubar.Menu`, …
 - [MenuItemButton](https://plocks.dev/llms/components/MenuItemButton.md): A row button used inside menus and command palettes
 - [MiniCalendar](https://plocks.dev/llms/components/MiniCalendar.md): `@plocks/dates` — A compact calendar component for displaying a month view with selectable dates
+- [MobileMonthView](https://plocks.dev/llms/components/MobileMonthView.md): `@plocks/schedule` — A compact month for phones: dots under the days that have events and the selected day listed below
 - [MonthPicker](https://plocks.dev/llms/components/MonthPicker.md): `@plocks/dates` — Interactive grid for selecting a month within a given year
 - [MonthPickerInput](https://plocks.dev/llms/components/MonthPickerInput.md): `@plocks/dates` — MonthPickerInput opens a month picker from a form field
+- [MonthView](https://plocks.dev/llms/components/MonthView.md): `@plocks/schedule` — A month grid with event bars that span days and collapse into a "+N more" list when a day overflows
 - [MotionBlock](https://plocks.dev/llms/components/MotionBlock.md): MotionBlock animates a layout container using React Native animated values
 - [NavTree](https://plocks.dev/llms/components/NavTree.md): Sidebar navigation that groups a flat list of routes into a collapsible tree, opening and marking the current page
 - [NumberInput](https://plocks.dev/llms/components/NumberInput.md): NumberInput provides a numeric field with step controls and optional formatting
 - [OverflowList](https://plocks.dev/llms/components/OverflowList.md): Items are measured offscreen before the list is shown
 - [Overlay](https://plocks.dev/llms/components/Overlay.md): Overlay dims or blurs content behind a foreground element
 - [Pagination](https://plocks.dev/llms/components/Pagination.md): Pagination provides controls for moving through pages of content
+- [Persona](https://plocks.dev/llms/components/Persona.md): Persona shows a person's avatar, presence status and up to four lines of identifying text
 - [PhoneInput](https://plocks.dev/llms/components/PhoneInput.md): Provides a flexible way to capture telephone numbers with built-in masking and formatting
 - [PinInput](https://plocks.dev/llms/components/PinInput.md): PinInput provides a sequence of fields for entering a PIN or verification code
 - [Popover](https://plocks.dev/llms/components/Popover.md): Popover sits on the same overlay primitives as Menu and Tooltip, making it suitable for interactive content like forms, lists, and quick action menus while keeping focus management predictable. Also: `Popover.Dropdown`, `Popover.Target`
@@ -151,9 +164,12 @@ Website: https://plocks.dev • GitHub: https://github.com/platform-blocks/plock
 - [Radio](https://plocks.dev/llms/components/Radio.md): Radio lets users select one option from a group of choices. Also: `RadioGroup`
 - [Rating](https://plocks.dev/llms/components/Rating.md): An interactive component for displaying star ratings and allowing users to provide ratings with customizable appearance
 - [ReorderableList](https://plocks.dev/llms/components/ReorderableList.md): ReorderableList accepts an ordered data array and calls onReorder({ data, from, to }) after a move
+- [ResourceDayView](https://plocks.dev/llms/components/ResourceDayView.md): `@plocks/schedule` — One day with a time-grid column per resource beside a shared time gutter, with drag and drop between resources
+- [ResourceTimelineView](https://plocks.dev/llms/components/ResourceTimelineView.md): `@plocks/schedule` — Resources as rows on a horizontal time axis covering a day or a week, with stacked event bars and windowed rows
 - [Ring](https://plocks.dev/llms/components/Ring.md): Ring displays progress or status in a circular indicator
 - [RollingNumber](https://plocks.dev/llms/components/RollingNumber.md): RollingNumber animates changing digits in a numeric readout
 - [SafeArea](https://plocks.dev/llms/components/SafeArea.md): SafeArea extends a layout container through the device safe area
+- [Schedule](https://plocks.dev/llms/components/Schedule.md): `@plocks/schedule` — An event calendar with a header and day, week, month, year, agenda and resource views over one date and one set of events
 - [ScrollArea](https://plocks.dev/llms/components/ScrollArea.md): ScrollArea provides a scrollable container with named layout and spacing props
 - [Scroller](https://plocks.dev/llms/components/Scroller.md): Use Scroller for horizontal content that should preserve native scrolling and expose visible navigation controls. Also: `useScroller`
 - [Search](https://plocks.dev/llms/components/Search.md): Search provides a text field with debouncing, loading feedback, and a clear control
@@ -167,6 +183,7 @@ Website: https://plocks.dev • GitHub: https://github.com/platform-blocks/plock
 - [Splitter](https://plocks.dev/llms/components/Splitter.md): Use handles={[{ disabled: true, label: "Sidebar divider" }]} to label and lock the first divider. Also: `SplitterPane`, `Splitter.Pane`, `useSplitter`
 - [Spoiler](https://plocks.dev/llms/components/Spoiler.md): Collapses content taller than `mah` behind a show more / show less toggle
 - [Spotlight](https://plocks.dev/llms/components/Spotlight.md): `@plocks/spotlight` — Spotlight provides a searchable command palette for actions, routes, and other items. Also: `SpotlightProvider`, `useSpotlightStore`, `useSpotlightStoreInstance`, `useDirectSpotlightState`
+- [Stat](https://plocks.dev/llms/components/Stat.md): Stat shows a dashboard metric with its label, value, trend and description. Also: `StatLabel`, `StatValue`, `StatDiff`, `StatDescription`, `StatCountdown`, …
 - [Stepper](https://plocks.dev/llms/components/Stepper.md): Step-by-step navigation interface, perfect for multi-step forms, wizards, and progress tracking. Also: `Stepper.Completed`, `Stepper.Step`
 - [StickyNote](https://plocks.dev/llms/components/StickyNote.md): StickyNote displays reminders and annotations on a colorful paper-like surface
 - [Surface](https://plocks.dev/llms/components/Surface.md): Surface provides the base container for the library's elevated components. Also: `useSurfaceLevel`
@@ -177,23 +194,28 @@ Website: https://plocks.dev • GitHub: https://github.com/platform-blocks/plock
 - [Tabs](https://plocks.dev/llms/components/Tabs.md): Tabs organize content into multiple sections that users can navigate between
 - [Text](https://plocks.dev/llms/components/Text.md): Render typography with various variants, colors, and styling options for displaying content. Also: `Small`, `Strong`, `Bold`, `Italic`, `Emphasis`, …
 - [TextArea](https://plocks.dev/llms/components/TextArea.md): Provides a multi-line text input with support for auto-resizing, character counting, validation states, and flexible sizing options
+- [Tilt](https://plocks.dev/llms/components/Tilt.md): Tilt rotates its content in 3D toward the pointer or with the device, with optional glare and parallax layers. Also: `TiltLayer`, `Tilt.Layer`
 - [Timeline](https://plocks.dev/llms/components/Timeline.md): Displays a sequence of events or steps in chronological order with customizable styling and layout options. Also: `Timeline.Item`
 - [TimePicker](https://plocks.dev/llms/components/TimePicker.md): `@plocks/dates` — TimePicker provides an inline panel for choosing hours, minutes, and optional seconds
 - [TimePickerInput](https://plocks.dev/llms/components/TimePickerInput.md): `@plocks/dates` — TimePickerInput opens a time picker from a form field and displays the selected time
+- [Timer](https://plocks.dev/llms/components/Timer.md): Timer shows a countdown or stopwatch readout driven by useTimer, with compound segments, separators and controls for custom layouts. Also: `TimerSegment`, `TimerSeparator`, `TimerControl`, `Timer.Control`, `Timer.Segment`, `useTimerContext`, …
 - [Title](https://plocks.dev/llms/components/Title.md): Semantic heading component mapping order={1..6} to typography variants h1..h6 while offering decorative enhancements like underline, afterline, and prefix adornments. Also: `Heading1`, `Heading2`, `Heading3`, `Heading4`, `Heading5`, …
 - [Toast](https://plocks.dev/llms/components/Toast.md): Toast displays a temporary notification about an action or event. Also: `ToastProvider`, `useToast`, `useToastApi`, `useToastViewportOffset`, …
 - [Toggle](https://plocks.dev/llms/components/Toggle.md): Toggle provides an intuitive way to select between multiple options. Also: `ToggleButton`, `ToggleGroup`, `ToggleBar`
 - [Toolbar](https://plocks.dev/llms/components/Toolbar.md): Toolbar groups formatting and tool toggles the way an editor does. Also: `ToolbarToggle`, `ToolbarToggleGroup`, `ToolbarToggleItem`, `ToolbarDivider`, `Toolbar.Divider`, …
 - [Tooltip](https://plocks.dev/llms/components/Tooltip.md): Tooltip provides contextual information without disrupting the user's workflow
+- [Tour](https://plocks.dev/llms/components/Tour.md): Tour walks users through an interface step by step, dimming the screen around a highlighted Tour.Target and showing a card next to it. Also: `TourTarget`, `Tour.Target`, `useTour`
 - [Tree](https://plocks.dev/llms/components/Tree.md): Tree displays hierarchical data with expandable branches. Also: `useTreeState`
 - [TreeSelect](https://plocks.dev/llms/components/TreeSelect.md): Branches open within the dropdown; in single and multiple mode, leaves are selectable
 - [Video](https://plocks.dev/llms/components/Video.md): `@plocks/media` — Video plays video sources with playback controls and a seekable timeline
 - [Waveform](https://plocks.dev/llms/components/Waveform.md): Waveform visualizes audio data and can provide a seek control. Also: `WaveformSkeleton`
 - [WeekPicker](https://plocks.dev/llms/components/WeekPicker.md): `@plocks/dates` — Select weeks individually, in multiples, or as a range
 - [WeekPickerInput](https://plocks.dev/llms/components/WeekPickerInput.md): `@plocks/dates` — Select weeks individually, in multiples, or as a range
+- [WeekView](https://plocks.dev/llms/components/WeekView.md): `@plocks/schedule` — A week on a vertical time grid whose day columns scroll sideways on narrow screens beside a fixed time gutter
 - [Wheel](https://plocks.dev/llms/components/Wheel.md): Use one Wheel for a single choice or place columns together for related values
 - [YearPicker](https://plocks.dev/llms/components/YearPicker.md): `@plocks/dates` — Grid-based selector for choosing a year within a configurable range
 - [YearPickerInput](https://plocks.dev/llms/components/YearPickerInput.md): `@plocks/dates` — YearPickerInput opens a year picker from a form field
+- [YearView](https://plocks.dev/llms/components/YearView.md): `@plocks/schedule` — A year as twelve mini months that mark the days with events, today and the selected day
 
 ## Charts (@plocks/charts)
 
@@ -225,6 +247,7 @@ Website: https://plocks.dev • GitHub: https://github.com/platform-blocks/plock
 - [StackedAreaChart](https://plocks.dev/llms/components/StackedAreaChart.md): Area chart with multiple series stacked to show cumulative contributions
 - [StackedBarChart](https://plocks.dev/llms/components/StackedBarChart.md): Bar chart with segments stacked to show part-to-whole by category
 - [SunburstChart](https://plocks.dev/llms/components/SunburstChart.md): Show a hierarchy as concentric rings, with the root at the center and each node's arc sized by its value
+- [TreemapChart](https://plocks.dev/llms/components/TreemapChart.md): Show a hierarchy as nested tiles, each sized by its value and grouped by color
 - [ViolinChart](https://plocks.dev/llms/components/ViolinChart.md): ViolinChart shows a data distribution with a mirrored density shape and summary statistics
 - [WaffleChart](https://plocks.dev/llms/components/WaffleChart.md): Show parts of a whole as a grid of colored cells, with each segment taking cells in proportion to its value
 
@@ -234,14 +257,20 @@ Website: https://plocks.dev • GitHub: https://github.com/platform-blocks/plock
 - [useAccessibility](https://plocks.dev/llms/hooks/useAccessibility.md): Read the whole AccessibilityProvider context at once: announce(), the announcement log, focus tracking, and screen reader and reduced-motion state
 - [useActiveElement](https://plocks.dev/llms/hooks/useActiveElement.md): Track the focused DOM element. Native and server renders return null
 - [useAdjustable](https://plocks.dev/llms/hooks/useAdjustable.md): Make a custom value control (a slider, knob or meter) adjustable
+- [useAppVisibility](https://plocks.dev/llms/hooks/useAppVisibility.md): Know whether the app is visible or hidden, from the page visibility on the web and the app state on native
 - [useBreakpoint](https://plocks.dev/llms/hooks/useBreakpoint.md): Get the current breakpoint name (base, xs, sm, md, lg or xl) from the theme's breakpoint table, re-rendering only when the viewport crosses a breakpoint rather than on every resize
 - [useClipboard](https://plocks.dev/llms/hooks/useClipboard.md): Copy values to the system clipboard with optimistic status updates and optional reset timers
 - [useColorScheme](https://plocks.dev/llms/hooks/useColorScheme.md): Read the operating system's light/dark preference and re-render when it changes (prefers-color-scheme on web, Appearance on native)
 - [useControllableState](https://plocks.dev/llms/hooks/useControllableState.md): Back a value-bearing component with either a controlled value prop or internal state, decided by one call
+- [useCountdown](https://plocks.dev/llms/hooks/useCountdown.md): Count down to a date or through a duration without drift, returning the time left split into days, hours, minutes and seconds
+- [useCounter](https://plocks.dev/llms/hooks/useCounter.md): Keep a number with increment, decrement, set and reset handlers, clamped between a minimum and a maximum
 - [useDebouncedCallback](https://plocks.dev/llms/hooks/useDebouncedCallback.md): Wrap an imperative function in a stable debounced callback that exposes cancel and flush
+- [useDebouncedEffect](https://plocks.dev/llms/hooks/useDebouncedEffect.md): Run an effect only after its dependencies have stopped changing for a set time
+- [useDebouncedState](https://plocks.dev/llms/hooks/useDebouncedState.md): Hold state whose setter applies the new value only after calls stop for a set time
 - [useDebouncedValue](https://plocks.dev/llms/hooks/useDebouncedValue.md): Derive a debounced copy of a changing value so renders and effects react only once it settles
 - [useDeviceInfo](https://plocks.dev/llms/hooks/useDeviceInfo.md): Gather a complete snapshot of runtime details, OS metadata, safe area insets, screen metrics, locale, input capabilities, and helper booleans
 - [useDeviceLocale](https://plocks.dev/llms/hooks/useDeviceLocale.md): Read the preferred locale to seed a language picker
+- [useDidUpdate](https://plocks.dev/llms/hooks/useDidUpdate.md): Run an effect when its dependencies change but not on the first render
 - [useDirection](https://plocks.dev/llms/hooks/useDirection.md): Read the text direction (dir, isRTL) and switch it with setDirection or toggleDirection, for logic that has to know which way the layout runs
 - [useDisclosure](https://plocks.dev/llms/hooks/useDisclosure.md): Manage boolean open/close state with open, close, and toggle handlers plus callbacks that fire only on real transitions
 - [useDragGesture](https://plocks.dev/llms/hooks/useDragGesture.md): The drag gesture behind Slider, RangeSlider, Joystick and Rating: spread its handlers, ref and style onto a View to get pointer samples in that View's own coordinates, which keep tracking after the finger leaves it, without the page or a ScrollView stealing the drag
@@ -249,37 +278,64 @@ Website: https://plocks.dev • GitHub: https://github.com/platform-blocks/plock
 - [useEscapeKey](https://plocks.dev/llms/hooks/useEscapeKey.md): Listen for user to press the Escape key to dismiss transient UI like modals, drawers, or menus
 - [useFieldA11y](https://plocks.dev/llms/hooks/useFieldA11y.md): Wire a custom form control to its label, description, error and helper text, using the same contract as every plocks field
 - [useFloating](https://plocks.dev/llms/hooks/useFloating.md): Anchor a floating element such as a popover, menu or tooltip to a trigger: it places it with flip and shift, renders it through the app's overlay host, registers it in the layer stack for Escape, back, outside press and focus, and returns the ARIA props for both ends
+- [useFocusReturn](https://plocks.dev/llms/hooks/useFocusReturn.md): Return keyboard focus to the element that had it once a custom surface closes (web only; a no-op on native)
+- [useFocusWithin](https://plocks.dev/llms/hooks/useFocusWithin.md): Track whether focus is anywhere inside a container, on the web and on native
+- [useForm](https://plocks.dev/llms/hooks/useForm.md): Manage form values, validation, errors, touched and dirty state headlessly, with nested paths, list helpers and per-field subscriptions so typing in one input re-renders only that input; bind inputs yourself with FormController / getInputProps, or pass the form to <Form form={form}> to drive Form.Field, Form.Input and Form.Submit from it
 - [useGlobalHotkeys](https://plocks.dev/llms/hooks/useGlobalHotkeys.md): Attach application-wide shortcuts that persist even when the originating component unmounts
 - [useHaptics](https://plocks.dev/llms/hooks/useHaptics.md): Trigger platform-native vibration patterns with throttling and graceful fallbacks when haptics are unavailable
 - [useHapticsSettings](https://plocks.dev/llms/hooks/useHapticsSettings.md): Read and flip the app-wide haptics switch that useHaptics, and every component built on it such as Button, Toast and Wheel, obeys: enabled, setEnabled(on) and temporarilyDisable(ms)
+- [useHoldRepeat](https://plocks.dev/llms/hooks/useHoldRepeat.md): Fire a callback once on press and then repeatedly while the press is held, for steppers and other auto-repeat buttons
 - [useHotkeys](https://plocks.dev/llms/hooks/useHotkeys.md): Register scoped keyboard shortcuts that only run while the component using them stays mounted
 - [useHover](https://plocks.dev/llms/hooks/useHover.md): Track hover state and spread handlers that satisfy both React Native's hover props and the DOM's mouse events
 - [useI18n](https://plocks.dev/llms/hooks/useI18n.md): Translate keys with t, switch the active locale with setLocale, and format numbers, dates and relative times for that locale
+- [useIdle](https://plocks.dev/llms/hooks/useIdle.md): Detect when the user has been inactive for a set time, with a reset to report activity yourself
+- [useInterval](https://plocks.dev/llms/hooks/useInterval.md): Run a function on a fixed interval with start, stop and toggle controls, always calling the latest function without restarting the timer
+- [useInViewport](https://plocks.dev/llms/hooks/useInViewport.md): Know whether an element is inside the visible window, through an IntersectionObserver on the web and a check() you call on scroll on native
 - [useKeyboardHeight](https://plocks.dev/llms/hooks/useKeyboardHeight.md): The height of the on-screen keyboard currently covering the app, or 0 when it's hidden, for keeping footers, floating buttons and sheets above the keyboard on native and mobile browsers
 - [useKeyboardManager](https://plocks.dev/llms/hooks/useKeyboardManager.md): Read the on-screen keyboard's visibility, height and animation timing from KeyboardManagerProvider, dismiss it, or hand focus to an input by id; for layout that only needs the height, useKeyboardHeight is simpler
 - [useLatestCallback](https://plocks.dev/llms/hooks/useLatestCallback.md): Wrap a callback in a function whose identity never changes but always calls the latest version, so effects, timers and subscriptions that call it don't restart when an inline handler changes
 - [useLayer](https://plocks.dev/llms/hooks/useLayer.md): Register a custom overlay in the app-wide layer stack (no provider needed), so Escape and Android back close only the topmost layer, a press inside a nested layer doesn't close its parent, and focus moves in on open, can be trapped, and returns on close
 - [useListNavigation](https://plocks.dev/llms/hooks/useListNavigation.md): Keyboard navigation for a combobox or listbox with virtual focus
+- [useListState](https://plocks.dev/llms/hooks/useListState.md): Manage an array in state with handlers for appending, inserting, removing, reordering and updating items
 - [useLongPress](https://plocks.dev/llms/hooks/useLongPress.md): Fire a callback once a press is held for a threshold, with handlers that cover React Native's press events and the DOM's mouse and touch events
+- [useMap](https://plocks.dev/llms/hooks/useMap.md): Use a Map as component state: setting, deleting and clearing entries re-render the component
 - [useMaskedInput](https://plocks.dev/llms/hooks/useMaskedInput.md): Keep controlled inputs in sync with formatted masks while exposing the unmasked value and completion status
 - [useMediaQuery](https://plocks.dev/llms/hooks/useMediaQuery.md): Evaluate a CSS media query on web and width/height queries on native, updating as the viewport changes
 - [useMergedRef](https://plocks.dev/llms/hooks/useMergedRef.md): Combine any number of object or callback refs into one stable callback ref, so a component can keep its own ref to a node and still honor the ref its parent forwarded
 - [useModifierKeys](https://plocks.dev/llms/hooks/useModifierKeys.md): Know which modifier keys (alt, ctrl, meta, shift) are held right now from one shared, document-wide tracker: useModifierKeys() re-renders only when one changes, and getModifierKeys() reads the state inside an event or gesture handler without a render
+- [useMounted](https://plocks.dev/llms/hooks/useMounted.md): Know whether the component has mounted, to defer client-only rendering until after the first commit
+- [useNetwork](https://plocks.dev/llms/hooks/useNetwork.md): Read whether the device is online and, where the platform reports it, the connection type
+- [useOrientation](https://plocks.dev/llms/hooks/useOrientation.md): Read whether the window is in portrait or landscape, along with its width and height, updating on rotation and resize
 - [useOverlayApi](https://plocks.dev/llms/hooks/useOverlayApi.md): Open, update and close overlays imperatively in the nearest OverlayProvider (PlocksProvider mounts one along with its renderer): openOverlay(config) returns an id for updateOverlay and closeOverlay, and closeAllOverlays clears them all
 - [useOverlayMode](https://plocks.dev/llms/hooks/useOverlayMode.md): Return consistent booleans for deciding whether a component should render as a fullscreen modal or an anchored overlay/portal across web and native platforms
 - [usePagination](https://plocks.dev/llms/hooks/usePagination.md): Headless pagination: the current page, the page numbers to render with ellipses for the gaps, and handlers to move between pages
 - [usePersistedState](https://plocks.dev/llms/hooks/usePersistedState.md): useState that survives reloads: the value is saved under a key in localStorage on the web (AsyncStorage on native when installed, or any storage you pass) and shared by every component using that key
 - [usePopoverPositioning](https://plocks.dev/llms/hooks/usePopoverPositioning.md): The measure-and-place engine under useFloating: attach anchorRef (and popoverRef) and it returns where the popover fits in the viewport — coordinates, the side it landed on after flipping, and the space available
+- [usePrevious](https://plocks.dev/llms/hooks/usePrevious.md): Read the value a prop or state held before its latest change
+- [useQueue](https://plocks.dev/llms/hooks/useQueue.md): Split a list into a limited number of active items and a waiting queue that fills freed slots
 - [useReducedMotion](https://plocks.dev/llms/hooks/useReducedMotion.md): Whether animations should be reduced: the OS preference (prefers-reduced-motion on web, AccessibilityInfo on native), or the override set by the nearest ReducedMotionProvider
 - [useRovingFocus](https://plocks.dev/llms/hooks/useRovingFocus.md): Give a composite widget (toolbar, tab list, radio group, grid) a single tab stop
 - [useScrollSpy](https://plocks.dev/llms/hooks/useScrollSpy.md): Collect headings from the DOM or title registry and track which section is currently visible, in the page or inside a nested scroll container (scrollHost)
+- [useSelection](https://plocks.dev/llms/hooks/useSelection.md): Track which items of a list are selected, with select-all state for a header checkbox
+- [useSet](https://plocks.dev/llms/hooks/useSet.md): Use a Set as component state: adding, deleting and clearing re-render the component
+- [useSetState](https://plocks.dev/llms/hooks/useSetState.md): Hold an object in state and update it by shallow-merging partial objects
 - [useSpotlightToggle](https://plocks.dev/llms/hooks/useSpotlightToggle.md): Provide a convenience wrapper for the global command palette shortcut so feature teams can open Spotlight without touching implementation details
+- [useStateHistory](https://plocks.dev/llms/hooks/useStateHistory.md): Keep every value a piece of state has held and step back and forward through them for undo and redo
 - [useStyleProps](https://plocks.dev/llms/hooks/useStyleProps.md): Turn the library's style props (m, p, w, h, bg, opacity, …) into a React Native style resolved against the current theme, so your own components can accept them like the built-in ones do
 - [useTheme](https://plocks.dev/llms/hooks/useTheme.md): Read the active PlocksTheme (color ramps, text and background roles, spacing, radii, font sizes) to style your own primitives; outside a provider it returns DEFAULT_THEME
 - [useThemedStyles](https://plocks.dev/llms/hooks/useThemedStyles.md): Build a style table from the theme once per theme and dependency list instead of on every render
 - [useThemeMode](https://plocks.dev/llms/hooks/useThemeMode.md): Read and change the user's color-scheme choice ('light', 'dark' or 'auto') along with the scheme it resolves to, for building a theme switcher
+- [useThrottledCallback](https://plocks.dev/llms/hooks/useThrottledCallback.md): Wrap a function in a stable throttled callback that keeps the trailing call and exposes cancel and flush
+- [useThrottledEffect](https://plocks.dev/llms/hooks/useThrottledEffect.md): Run an effect at most once per interval while its dependencies keep changing
+- [useThrottledState](https://plocks.dev/llms/hooks/useThrottledState.md): Hold state whose setter applies updates at most once per interval
+- [useThrottledValue](https://plocks.dev/llms/hooks/useThrottledValue.md): Derive a copy of a fast-changing value that updates at most once per interval
+- [useTilt](https://plocks.dev/llms/hooks/useTilt.md): Track the pointer position over an element, and optionally the device orientation, as normalized roll and tilt shared values
+- [useTimeout](https://plocks.dev/llms/hooks/useTimeout.md): Schedule a function to run once after a delay, with start and clear controls that clean up on unmount
+- [useTimer](https://plocks.dev/llms/hooks/useTimer.md): Drive a drift-free stopwatch or countdown with start, pause, resume, restart and reset controls
 - [useTitleRegistration](https://plocks.dev/llms/hooks/useTitleRegistration.md): Register headings with the shared title registry so sticky TOCs and scrollspy hooks stay in sync
+- [useToggle](https://plocks.dev/llms/hooks/useToggle.md): Switch between two or more values in order, as a boolean toggle by default
 - [useToggleColorScheme](https://plocks.dev/llms/hooks/useToggleColorScheme.md): Bind a keyboard shortcut to cycle through available color schemes provided by the theme mode context
+- [useValidatedState](https://plocks.dev/llms/hooks/useValidatedState.md): Validate a value every time it is set and keep the last value that passed
 - [useViewport](https://plocks.dev/llms/hooks/useViewport.md): Read the current viewport { width, height, breakpoint } from one shared, hydration-safe store, re-rendering on every resize
 - [useVisibility](https://plocks.dev/llms/hooks/useVisibility.md): Decide whether your own component should render from the visibility props every library component accepts: hiddenFrom and visibleFrom (breakpoints) and lightHidden and darkHidden (color scheme)
 
@@ -292,3 +348,9 @@ Website: https://plocks.dev • GitHub: https://github.com/platform-blocks/plock
 - [Can I customize the theme?](https://plocks.dev/llms/faq/can-customize.md): Yes, plocks has a comprehensive theming system
 - [Can I use custom fonts?](https://plocks.dev/llms/faq/can-use-custom-fonts.md): Yes, you can configure custom fonts through the theme system
 - [How do I report bugs or request features?](https://plocks.dev/llms/faq/how-report-bugs.md): You can report bugs and request features on our GitHub repository
+- [Changelog: 0.5.0](https://plocks.dev/llms/changelog/0.5.0.md): This release adds theme-level component defaults, a Styles API, a headless useForm, 31 hooks, 13 components, an event calendar package, an MCP server for coding agents, and OKLCH palette generation
+- [Changelog: 0.4.0](https://plocks.dev/llms/changelog/0.4.0.md): This release adds mention editing, emoji popovers, date pickers and code review components. It also improves form validation, chart accessibility, localization and starter setup, adds a theme designer, and reduces the JavaScript loaded by the documentation site
+- [Changelog: 0.3.1](https://plocks.dev/llms/changelog/0.3.1.md): This release adds Waveform regions and an external playhead, key-up hotkeys and held-modifier tracking, and fixes how dialogs and field labels read to assistive technology on web
+- [Changelog: 0.3.0](https://plocks.dev/llms/changelog/0.3.0.md): This release rebuilds Knob around a physical body renderer and grows its visual variants from five to seventeen
+- [Changelog: 0.2.0](https://plocks.dev/llms/changelog/0.2.0.md): This release adds accessible list interactions, improves chart layouts and touch feedback on small screens, and expands the component documentation and examples
+- [Changelog: 0.1.0](https://plocks.dev/llms/changelog/0.1.0.md): The first release of plocks: a component library for React Native and the web, built on one theme and one set of layout, color and overlay primitives

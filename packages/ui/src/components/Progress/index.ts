@@ -6,6 +6,7 @@ export {
 } from './Progress';
 export type {
   ProgressProps,
+  ProgressStylesNames,
   ProgressRootProps,
   ProgressSectionProps,
   ProgressLabelProps,

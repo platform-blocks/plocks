@@ -6,6 +6,8 @@ export type {
   ToastSeverity,
   ToastDirection,
   ToastAction,
+  ToastPresentation,
+  ToastAutoCloseProgressPosition,
   ToastAnimationType,
   ToastAnimationConfig,
   ToastSwipeConfig,

@@ -219,3 +219,41 @@ describe('NavTree', () => {
     });
   });
 });
+
+describe('NavTree variant="rail"', () => {
+  const { StyleSheet } = require('react-native');
+  const flat = (node: any) => StyleSheet.flatten(node.props.style) as Record<string, any>;
+  const hidden = { includeHiddenElements: true };
+
+  it('marks only the active row, with a bar on the logical leading edge', () => {
+    const view = render(<NavTree items={ITEMS} activeHref="/components/Button" variant="rail" />);
+    const bars = view.getAllByTestId('tree-row-rail', hidden);
+    expect(bars).toHaveLength(1);
+    expect(flat(bars[0])).toMatchObject({ position: 'absolute', start: 0 });
+    expect(flat(bars[0]).left).toBeUndefined();
+    expect(flat(bars[0]).backgroundColor).toBeTruthy();
+  });
+
+  it('paints the active row neutral instead of the tinted selection fill', () => {
+    const fill = render(<NavTree items={ITEMS} activeHref="/getting-started" />);
+    const rail = render(<NavTree items={ITEMS} activeHref="/getting-started" variant="rail" />);
+    const rowBg = (view: ReturnType<typeof render>) => flat(view.getByLabelText('Getting Started')).backgroundColor;
+    expect(rowBg(rail)).toBeTruthy();
+    expect(rowBg(rail)).not.toBe(rowBg(fill));
+  });
+
+  it('draws no bar by default', () => {
+    const view = render(<NavTree items={ITEMS} activeHref="/components/Button" />);
+    expect(view.queryByTestId('tree-row-rail', hidden)).toBeNull();
+  });
+
+  it('carries the bar into collapsed mode', () => {
+    const view = render(<NavTree items={ITEMS} activeHref="/components/Button" variant="rail" collapsed />);
+    const bars = view.getAllByTestId('nav-tree-rail-bar', hidden);
+    expect(bars).toHaveLength(1);
+    expect(flat(bars[0]).start).toBe(0);
+    const plain = render(<NavTree items={ITEMS} activeHref="/components/Button" collapsed />);
+    expect(plain.queryByTestId('nav-tree-rail-bar', hidden)).toBeNull();
+  });
+});
+

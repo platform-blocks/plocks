@@ -31,6 +31,7 @@ export { MatrixChart } from './components/MatrixChart';
 export { BulletChart } from './components/BulletChart';
 export { CalendarHeatmapChart } from './components/CalendarHeatmapChart';
 export { SunburstChart } from './components/SunburstChart';
+export { TreemapChart } from './components/TreemapChart';
 export { ChartBrush } from './components/ChartBrush';
 
 // Core chart building blocks and context

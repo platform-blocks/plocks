@@ -19,6 +19,7 @@ props:
   control: Custom control element used instead of the built-in variant indicator
   color: Indicator color (theme color name or literal)
   size: Indicator + label size
+  styles: Style overrides per named part (root, control, label, description, indicator, error) — an object, or a function of the theme and props; also settable for every instance through `theme.components.ControlField.styles`
 examples:
   - Basic switch row
   - Checkbox variant with description and validation

@@ -1,5 +1,6 @@
 import type { TextFieldBaseProps } from '../_internal/Field/fieldProps';
-import type { ExtendedTextInputProps } from '../Input/types';
+import type { StylesApiProps } from '../../core/theme/slotStyles';
+import type { ExtendedTextInputProps, InputStylesNames } from '../Input/types';
 
 /**
  * Built-in country presets. Any other string is accepted and falls back to the
@@ -53,8 +54,26 @@ export interface PhoneChangeMeta {
   extension?: string;
 }
 
+/**
+ * Named parts of a PhoneInput, for the `styles` prop and
+ * `theme.components.PhoneInput.styles`.
+ *
+ * - `root` — the outer wrapper (label, frame and messages)
+ * - `label` — the label text
+ * - `description` — the description text under the label
+ * - `error` — the error message text
+ * - `helperText` — the helper (or success) message text
+ * - `frame` — the bordered box around the number and its sections
+ * - `input` — the editable number
+ * - `startSection` — wrapper around the dial code / country picker and `startSection`
+ * - `endSection` — wrapper around the extension field and `endSection`
+ * - `dialCode` — the dial code text
+ */
+export type PhoneInputStylesNames = InputStylesNames | 'dialCode';
+
 export interface PhoneInputProps
-  extends Omit<TextFieldBaseProps, 'value' | 'defaultValue' | 'onChangeText'> {
+  extends Omit<TextFieldBaseProps, 'value' | 'defaultValue' | 'onChangeText'>,
+    StylesApiProps<PhoneInputStylesNames, PhoneInputProps> {
   /** Id of the TextInput; label/error ids derive from it. Generated when omitted. */
   id?: string;
   /** Show a separate extension field. Extensions are excluded from E.164. */

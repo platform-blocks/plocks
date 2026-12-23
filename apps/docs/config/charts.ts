@@ -499,6 +499,21 @@ const RAW_CHART_DOCS: RawChartDoc[] = [
     ],
   },
   {
+    slug: 'TreemapChart',
+    title: 'Treemap Chart',
+    summary: 'A hierarchy as nested tiles, each sized by its value and grouped by color.',
+    icon: 'chart-heatmap',
+    category: 'composition',
+    tags: ['hierarchy', 'part-to-whole', 'tiles'],
+    packageName: '@plocks/charts',
+    demoIds: ['TreemapChart.basic', 'TreemapChart.nested', 'TreemapChart.zoom'],
+    related: ['SunburstChart', 'WaffleChart'],
+    sourcePath: 'charts/src/components/TreemapChart',
+    resources: [
+      { label: 'Data Viz Catalogue – Treemap', href: 'https://datavizcatalogue.com/methods/treemap.html' },
+    ],
+  },
+  {
     slug: 'CalendarHeatmapChart',
     title: 'Calendar Heatmap',
     summary: 'Daily values laid out as a year calendar of weeks and weekdays, colored by intensity.',

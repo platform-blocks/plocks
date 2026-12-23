@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { useLatestCallback } from '../../../core/hooks/useLatestCallback';
-import { filterData, getValue, sortData } from '../utils';
+import { getFullRows, getPageRows, type RowPipelineInput } from '../pipeline';
+import { getValue } from '../utils';
+import { useExternalState, type ExternalValue } from './useColumnLayout';
 import type {
   DataTableColumn,
   DataTableFilter,
   DataTablePagination,
   DataTableProps,
-  DataTableRowFeatures,
   DataTableSort,
   DataTableValue,
 } from '../types';
@@ -34,6 +35,13 @@ interface UseTableDataOptions<T> {
   groupingActive: boolean;
   /** Whether groups start expanded. */
   groupsDefaultExpanded: boolean;
+  /** Keep the toggled groups in an external store instead of local state. */
+  toggledGroupsControl?: ExternalValue<ReadonlySet<string>>;
+  /**
+   * Replaces the filter + sort step. A store passes its cached pipeline here so
+   * the table and the store's derived getters compute the rows once between them.
+   */
+  computeFullRows?: (input: RowPipelineInput<T>) => T[];
 }
 
 export interface TableData<T> {
@@ -73,43 +81,24 @@ export function useTableData<T>({
   groupBy,
   groupingActive,
   groupsDefaultExpanded,
+  toggledGroupsControl,
+  computeFullRows = getFullRows,
 }: UseTableDataOptions<T>): TableData<T> {
   // Full filtered + sorted row set (before pagination). Grouping and grand-total
   // aggregation operate on this so groups/totals span all matching rows, not
   // just the current page.
-  const fullRows = useMemo(() => {
-    if (manualPagination) return data;
-
-    const filtered = filterData(data, activeFilters, columns, searchValue, rowFeatureToggle);
-
-    if (!rowFeatureToggle) return sortData(filtered, sortBy, columns);
-
-    // Sort only rows permitting it; rows opting out keep their relative order after the sorted portion.
-    const sortable: T[] = [];
-    const fixed: T[] = [];
-    filtered.forEach((row, i) => {
-      const features: DataTableRowFeatures = rowFeatureToggle?.(row, i) || {};
-      if (features.sortable === false) fixed.push(row);
-      else sortable.push(row);
-    });
-
-    const sortedPortion = sortBy.length ? sortData(sortable, sortBy, columns) : sortable;
-    return [...sortedPortion, ...fixed];
-  }, [data, activeFilters, sortBy, searchValue, columns, rowFeatureToggle, manualPagination]);
+  const fullRows = useMemo(
+    () => computeFullRows({ data, columns, activeFilters, searchValue, sortBy, rowFeatureToggle, manualPagination }),
+    [computeFullRows, data, activeFilters, sortBy, searchValue, columns, rowFeatureToggle, manualPagination]
+  );
 
   const pageIndex = pagination?.page;
   const pageSize = pagination?.pageSize;
 
-  const processedData = useMemo(() => {
-    if (manualPagination) return data;
-    // Grouping renders every group (pagination is bypassed), so show all rows.
-    if (groupBy) return fullRows;
-    if (pageIndex !== undefined && pageSize !== undefined) {
-      const startIndex = (pageIndex - 1) * pageSize;
-      return fullRows.slice(startIndex, startIndex + pageSize);
-    }
-    return fullRows;
-  }, [fullRows, data, pageIndex, pageSize, manualPagination, groupBy]);
+  const processedData = useMemo(
+    () => getPageRows(fullRows, data, { manualPagination, groupBy, page: pageIndex, pageSize }),
+    [fullRows, data, pageIndex, pageSize, manualPagination, groupBy]
+  );
 
   // In manual mode the server owns the count; trust `pagination.total`.
   const totalFiltered = manualPagination ? (pagination?.total ?? data.length) : fullRows.length;
@@ -149,7 +138,10 @@ export function useTableData<T>({
   }, [columns, groupBy, groupingActive, fullRows]);
 
   // Group expansion: keys toggled away from the `groupsDefaultExpanded` default.
-  const [toggledGroups, setToggledGroups] = useState<ReadonlySet<string>>(() => new Set());
+  const [toggledGroups, setToggledGroups] = useExternalState(
+    useState<ReadonlySet<string>>(() => new Set()),
+    toggledGroupsControl
+  );
   const isGroupExpanded = useCallback(
     (key: string) => (groupsDefaultExpanded ? !toggledGroups.has(key) : toggledGroups.has(key)),
     [groupsDefaultExpanded, toggledGroups]
@@ -161,7 +153,7 @@ export function useTableData<T>({
       else next.add(key);
       return next;
     });
-  }, []);
+  }, [setToggledGroups]);
 
   const flatRows = useMemo(() => {
     if (!groups) return processedData;

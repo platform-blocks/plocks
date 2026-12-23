@@ -1,6 +1,8 @@
 import React from 'react';
 import { fireEvent, render as rtlRender, screen } from '@testing-library/react';
 
+import { Pressable, Text } from 'react-native';
+
 import { PlocksProvider } from '../../../core/theme/PlocksProvider';
 import { TextArea } from '../TextArea';
 
@@ -46,5 +48,34 @@ describe('TextArea (react-native-web DOM)', () => {
     const before = countViews();
     fireEvent.focus(screen.getByRole('textbox', { name: 'Notes' }));
     expect(countViews()).toBe(before);
+  });
+
+  it('renders bottomSection inside the frame and focuses the textarea when its empty space is pressed', () => {
+    const onPress = jest.fn();
+    render(
+      <TextArea
+        label="Message"
+        testID="msg"
+        bottomSection={<Pressable role="button" aria-label="Attach" onPress={onPress} />}
+      />
+    );
+    const textarea = screen.getByRole('textbox', { name: 'Message' });
+    const section = screen.getByTestId('msg-bottom-section');
+    expect(textarea.parentElement?.contains(section)).toBe(true);
+    expect(textarea.compareDocumentPosition(section) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // The section's own chrome does not join the field's accessible name.
+    expect(screen.getByRole('button', { name: 'Attach' })).toBeTruthy();
+
+    expect(document.activeElement).not.toBe(textarea);
+    fireEvent.mouseDown(section);
+    fireEvent.mouseUp(section);
+    expect(document.activeElement).toBe(textarea);
+  });
+
+  it('makes bottomSection display-only with bottomSectionPointerEvents="none"', () => {
+    render(<TextArea label="Message" testID="msg" bottomSection={<Text>0 / 200</Text>} bottomSectionPointerEvents="none" />);
+    const content = screen.getByTestId('msg-bottom-section').firstElementChild as HTMLElement;
+    expect(content.textContent).toBe('0 / 200');
+    expect(window.getComputedStyle(content).pointerEvents).toBe('none');
   });
 });

@@ -1,10 +1,12 @@
 import React from 'react';
+import { StyleSheet } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import { DEFAULT_THEME } from '../../../core/theme/defaultTheme';
 import type { FieldHandle } from '../../../core/types/base';
 import { OverlayProvider } from '../../../core/providers/OverlayProvider';
 import { ColorInput } from '../ColorInput';
+import { getColorInputMetrics } from '../styles';
 import type { ColorInputProps } from '../types';
 
 // Native / small-screen presentation: swatches open in a DropdownSheet.
@@ -129,6 +131,20 @@ describe('ColorInput (native)', () => {
     expect(input().props.value).toBe('#4ECDC4');
     expect(screen.queryAllByRole('radio')).toHaveLength(0);
     expect(toggleExpanded()).toBe(false);
+  });
+
+  it('wraps swatches to the available width unless swatchesPerRow fixes the row length', () => {
+    const gridWidth = () => {
+      fireEvent.press(screen.getByTestId('color-toggle'));
+      return StyleSheet.flatten(screen.getByTestId('color-swatches').props.style).width;
+    };
+    const wrapping = renderInput();
+    expect(gridWidth()).toBeUndefined();
+    wrapping.unmount();
+
+    renderInput({ swatchesPerRow: 2 });
+    const { swatchSize, swatchGap } = getColorInputMetrics(DEFAULT_THEME, 'md');
+    expect(gridWidth()).toBe(2 * swatchSize + swatchGap);
   });
 
   it('has no swatch toggle without swatches', () => {

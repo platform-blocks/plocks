@@ -1,2 +1,2 @@
 export { TimePickerInput } from './TimePickerInput';
-export type { TimePickerInputProps, TimePickerInputHandle, TimePickerValue } from './types';
+export type { TimePickerInputProps, TimePickerInputHandle, TimePickerInputStylesNames, TimePickerValue } from './types';

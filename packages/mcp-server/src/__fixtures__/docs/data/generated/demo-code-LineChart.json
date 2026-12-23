@@ -1,0 +1,18 @@
+{
+  "LineChart.basic": {
+    "code": "import { LineChart } from '@plocks/charts';\nimport { SERIES } from './data';\n\nexport function Demo() {\n  return <LineChart series={SERIES} />;\n}\n",
+    "hash": "x",
+    "importPath": "../LineChart/demos/basic",
+    "githubUrl": "https://github.com/platform-blocks/plocks/blob/main/packages/ui/src/components/LineChart/demos/basic/index.tsx",
+    "files": [
+      {
+        "name": "index.tsx",
+        "code": "import { LineChart } from '@plocks/charts';\nimport { SERIES } from './data';\n\nexport function Demo() {\n  return <LineChart series={SERIES} />;\n}\n"
+      },
+      {
+        "name": "data.ts",
+        "code": "export const SERIES = [{ id: 'a', data: [{ x: 1, y: 2 }] }];\n"
+      }
+    ]
+  }
+}

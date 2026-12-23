@@ -1,4 +1,4 @@
-import type { SizeValue, BaseProps, FieldBaseProps } from '@plocks/ui';
+import type { BaseProps } from '@plocks/ui';
 import type {
   CalendarProps as CoreCalendarProps,
   CalendarType,
@@ -28,30 +28,6 @@ export interface DatePickerProps extends BaseProps, CalendarLevelSelectProps {
   accessibilityLabel?: string;
   /** Extra description of the inline calendar (native `accessibilityHint`). */
   accessibilityHint?: string;
-}
-
-/**
- * DateTimePickerProps – combines calendar date + time selection.
- * (Type only: no component implements it yet.)
- */
-export interface DateTimePickerProps extends FieldBaseProps {
-  value?: Date | null;
-  defaultValue?: Date | null;
-  onChange?: (value: Date | null) => void;
-  calendarProps?: Partial<CoreCalendarProps>;
-  withTime?: boolean; // enable time selection
-  timeFormat?: 12 | 24;
-  withSeconds?: boolean;
-  minuteStep?: number;
-  secondStep?: number;
-  placeholder?: string;
-  displayFormat?: string;
-  clearable?: boolean;
-  dropdownType?: 'modal' | 'popover';
-  closeOnSelect?: boolean;
-  onOpen?: () => void;
-  onClose?: () => void;
-  size?: SizeValue;
 }
 
 // Re-export core calendar related types

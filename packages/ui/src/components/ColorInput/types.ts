@@ -1,10 +1,38 @@
 import type { ViewStyle, StyleProp } from 'react-native';
 
 import type { PlacementType } from '../../core/utils/positioning-enhanced';
+import type { StylesApiProps } from '../../core/theme/slotStyles';
+import type { FieldStylesNames } from '../_internal/Field/Field';
 import type { FieldBaseProps, TextFieldBaseProps } from '../_internal/Field/fieldProps';
+
+/**
+ * Named parts of a ColorInput, for the `styles` prop and
+ * `theme.components.ColorInput.styles`.
+ *
+ * - `root` — the outer wrapper (label, frame and messages)
+ * - `label` — the label text
+ * - `description` — the description text under the label
+ * - `error` — the error message text
+ * - `helperText` — the helper (or success) message text
+ * - `frame` — the bordered box around the preview, hex text and buttons
+ * - `input` — the editable hex text
+ * - `startSection` — wrapper around `startSection`
+ * - `endSection` — wrapper around `endSection`
+ * - `preview` — the color preview square
+ * - `dropdown` — the floating swatch palette
+ */
+export type ColorInputStylesNames =
+  | FieldStylesNames
+  | 'frame'
+  | 'input'
+  | 'startSection'
+  | 'endSection'
+  | 'preview'
+  | 'dropdown';
 
 export interface ColorInputProps
   extends FieldBaseProps<ViewStyle>,
+    StylesApiProps<ColorInputStylesNames, ColorInputProps>,
     Pick<
       TextFieldBaseProps,
       'placeholder' | 'placeholderTextColor' | 'clearable' | 'clearButtonLabel' | 'onClear' | 'startSection' | 'endSection'
@@ -35,6 +63,14 @@ export interface ColorInputProps
 
   /** Whether to show the swatch dropdown (and its toggle button) */
   withSwatches?: boolean;
+
+  /**
+   * Fixed number of swatches per row. The anchored dropdown is then sized to
+   * the grid (never narrower than the field with `dropdownFullWidth`). Without
+   * it the swatches wrap to the dropdown's width.
+   * @default undefined (as many as fit)
+   */
+  swatchesPerRow?: number;
 
   /**
    * Size the anchored dropdown exactly to the field's width (the swatch grid

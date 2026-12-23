@@ -23,7 +23,8 @@
 | --- | --- | --- |
 | [`@plocks/ui`](./packages/ui) | 100+ components — inputs, navigation, overlays, layout, theming, and more | [![npm](https://img.shields.io/npm/v/@plocks/ui)](https://www.npmjs.com/package/@plocks/ui) |
 | [`@plocks/dates`](./packages/dates) | Calendars and date, month, year and time pickers | [![npm](https://img.shields.io/npm/v/@plocks/dates)](https://www.npmjs.com/package/@plocks/dates) |
-| [`@plocks/charts`](./packages/charts) | 29 data visualization chart types with animations and interactions | [![npm](https://img.shields.io/npm/v/@plocks/charts)](https://www.npmjs.com/package/@plocks/charts) |
+| [`@plocks/schedule`](./packages/schedule) | Event calendar with month, week, day, agenda, year and resource views | [![npm](https://img.shields.io/npm/v/@plocks/schedule)](https://www.npmjs.com/package/@plocks/schedule) |
+| [`@plocks/charts`](./packages/charts) | 30 data visualization chart types with animations and interactions | [![npm](https://img.shields.io/npm/v/@plocks/charts)](https://www.npmjs.com/package/@plocks/charts) |
 | [`@plocks/code`](./packages/code) | `CodeBlock` with syntax highlighting, and `Markdown` | [![npm](https://img.shields.io/npm/v/@plocks/code)](https://www.npmjs.com/package/@plocks/code) |
 | [`@plocks/media`](./packages/media) | `AudioPlayer`, `Video`, and sound feedback | [![npm](https://img.shields.io/npm/v/@plocks/media)](https://www.npmjs.com/package/@plocks/media) |
 | [`@plocks/carousel`](./packages/carousel) | A swipeable `Carousel` | [![npm](https://img.shields.io/npm/v/@plocks/carousel)](https://www.npmjs.com/package/@plocks/carousel) |
@@ -31,6 +32,8 @@
 | [`@plocks/brands`](./packages/brands) | Brand icons and buttons | [![npm](https://img.shields.io/npm/v/@plocks/brands)](https://www.npmjs.com/package/@plocks/brands) |
 | [`@plocks/qrcode`](./packages/qrcode) | Themeable QR codes | [![npm](https://img.shields.io/npm/v/@plocks/qrcode)](https://www.npmjs.com/package/@plocks/qrcode) |
 | [`@plocks/emoji-picker`](./packages/emoji-picker) | Searchable emoji picker | [![npm](https://img.shields.io/npm/v/@plocks/emoji-picker)](https://www.npmjs.com/package/@plocks/emoji-picker) |
+| [`@plocks/test-utils`](./packages/test-utils) | Jest presets and test helpers for native and web | [![npm](https://img.shields.io/npm/v/@plocks/test-utils)](https://www.npmjs.com/package/@plocks/test-utils) |
+| [`@plocks/mcp-server`](./packages/mcp-server) | MCP server that gives coding agents the component docs | [![npm](https://img.shields.io/npm/v/@plocks/mcp-server)](https://www.npmjs.com/package/@plocks/mcp-server) |
 | [`@plocks/ui-snack`](./packages/ui-snack) | Curated bundle for Expo Snack examples | [![npm](https://img.shields.io/npm/v/@plocks/ui-snack)](https://www.npmjs.com/package/@plocks/ui-snack) |
 | [`create-plocks`](./packages/create-plocks) | Template based app generator | [![npm](https://img.shields.io/npm/v/create-plocks)](https://www.npmjs.com/package/create-plocks) |
 
@@ -62,7 +65,7 @@ The built-in `Icon` glyphs ship with `@plocks/ui`. See the [package README](./pa
 
 - **Cross-platform** — iOS, Android, and Web from a single codebase
 - **100+ UI components** — Inputs, navigation, overlays, layout, and more in `@plocks/ui`
-- **29 chart types** — Bar, Line, Area, Pie, Scatter, Radar, Heatmap, and more
+- **30 chart types** — Bar, Line, Area, Pie, Scatter, Radar, Heatmap, and more
 - **Themeable** — Built-in light/dark themes with full customization support
 - **Accessible** — Screen reader, keyboard navigation, and RTL support
 - **Animated** — Smooth transitions powered by `react-native-reanimated`

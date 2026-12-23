@@ -1,0 +1,46 @@
+{
+  "name": "@plocks/mcp-server",
+  "version": "0.5.0",
+  "description": "Model Context Protocol server for the plocks docs: components, props, hooks, demos and guides, offline.",
+  "type": "module",
+  "bin": {
+    "plocks-mcp-server": "dist/index.js"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "node --import tsx --test src/*.test.ts",
+    "start": "node dist/index.js"
+  },
+  "keywords": [
+    "plocks",
+    "mcp",
+    "model-context-protocol",
+    "react-native",
+    "expo",
+    "docs",
+    "ai"
+  ],
+  "author": "Josh Stovall",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/platform-blocks/plocks.git",
+    "directory": "packages/mcp-server"
+  },
+  "bugs": {
+    "url": "https://github.com/platform-blocks/plocks/issues"
+  },
+  "homepage": "https://plocks.dev",
+  "devDependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "zod": "^4.4.3"
+  }
+}

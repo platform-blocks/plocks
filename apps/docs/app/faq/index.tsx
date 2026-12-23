@@ -2,6 +2,7 @@ import { Linking } from 'react-native';
 import { Text, Accordion, P, Flex, Column, Bold, Link } from '@plocks/ui';
 import { DocsPage } from '../../components/DocsPage';
 import { DocsPageHeader } from '../../components/DocsPageHeader';
+import { GUIDE_SOURCE_PATHS } from '../../utils/sourceLinks';
 import { useBrowserTitle, formatPageTitle } from 'hooks/useBrowserTitle';
 
 // NOTE: The question/answer text here is mirrored as plain strings in
@@ -44,7 +45,7 @@ export default function FAQScreen() {
   useBrowserTitle(formatPageTitle('FAQ'));
 
   return (
-    <DocsPage>
+    <DocsPage editPath={GUIDE_SOURCE_PATHS['/faq']}>
       <Column gap="xl">
         {/* DocsPageHeader, not a bare Title: Title defaults to order 2, so this
             page shipped its own name as an <h2> and had no <h1> at all. */}

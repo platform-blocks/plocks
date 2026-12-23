@@ -6,6 +6,7 @@ import { publicPath } from '../apps/docs/config/publicPaths';
 import { SITE_URL as BASE_URL } from '../apps/docs/config/urls';
 import { EXAMPLE_APPS } from '../apps/docs/config/exampleApps';
 import { componentRoute } from '../apps/docs/utils/componentRoute';
+import { readChangelog } from './lib/changelog';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -77,7 +78,13 @@ async function generateSitemap(): Promise<void> {
     { path: '/contribute', priority: 0.7 },
     { path: '/llms', priority: 0.6 },
     { path: '/faq', priority: 0.6 },
+    { path: '/changelog', priority: 0.6 },
   ];
+
+  // One page per release with notes, read from changelog/*.md.
+  for (const release of readChangelog(repoRoot)) {
+    mainSections.push({ path: `/changelog/${release.slug}`, priority: 0.5 });
+  }
 
   for (const extension of EXTENSIONS.filter(entry => entry.official)) {
     mainSections.push({ path: extensionPath(extension.name), priority: 0.8 });

@@ -76,10 +76,15 @@ const SKILL_COMPONENTS: Record<string, string[]> = {
   'plocks-feedback-overlays': [
     'Toast', 'Dialog', 'Popover', 'Menu', 'Tooltip', 'ContextMenu', 'Alert',
     'Overlay', 'LoadingOverlay', 'Loader', 'Progress', 'Ring', 'Skeleton', 'EmojiPickerPopover',
+    'Drawer', 'Tour',
   ],
   'plocks-data-display': [
-    'DataTable', 'Table', 'DataList', 'Tree', 'Timeline', 'Accordion', 'Collapse', 'Spoiler',
+    'DataTable', 'Table', 'DataList', 'Tree', 'Timeline', 'Accordion', 'Collapse', 'Spoiler', 'Stat', 'Persona',
     'ListGroup', 'Badge', 'Chip', 'Avatar', 'Indicator', 'Rating', 'QRCode', 'Markdown', 'JsonViewer', 'Diff',
+  ],
+  'plocks-dates': [
+    'Calendar', 'DatePicker', 'DatePickerInput', 'DateTimePicker', 'MaskedDateInput', 'MonthPickerInput',
+    'YearPickerInput', 'WeekPickerInput', 'QuarterPickerInput', 'TimePicker', 'TimePickerInput', 'Schedule',
   ],
   'plocks-navigation': [
     'Tabs', 'Breadcrumbs', 'Pagination', 'Stepper', 'TableOfContents', 'Spotlight',
@@ -179,6 +184,24 @@ function readSubpathExports(subpath: string): Set<string> {
     if (existsSync(candidate)) return readBarrelExports(candidate);
   }
   return new Set();
+}
+
+/** What `@plocks/test-utils/native` and `/web` pass through from Testing Library. */
+const TESTING_LIBRARY_EXPORTS = ['screen', 'render', 'renderHook', 'fireEvent', 'waitFor', 'within', 'act', 'cleanup'];
+
+/** Subpaths an add-on package declares in its `exports` and backs with `src/<subpath>/index.ts`. */
+function readDeclaredSubpaths(pkg: WorkspacePackage): Array<readonly [string, Set<string>]> {
+  if (pkg.name === UI_PACKAGE) return [];
+  const manifest = JSON.parse(readFileSync(join(pkg.root, 'package.json'), 'utf8')) as { exports?: Record<string, unknown> };
+  return Object.keys(manifest.exports ?? {}).flatMap((key) => {
+    const entry = join(pkg.src, key, 'index.ts');
+    if (key === '.' || key.includes('*') || !existsSync(entry)) return [];
+    const names = readBarrelExports(entry);
+    if (/export\s+\*\s+from\s+'@testing-library\//.test(readFileSync(entry, 'utf8'))) {
+      TESTING_LIBRARY_EXPORTS.forEach((name) => names.add(name));
+    }
+    return [[`${pkg.name}/${key.slice(2)}`, names] as const];
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -536,7 +559,10 @@ function main() {
 
   // --- drift checks --------------------------------------------------------
   const resolvers = {
-    packages: new Map(packages.map((pkg) => [pkg.name, readBarrelExports(pkg.entry)])),
+    packages: new Map(listWorkspacePackages(repoRoot, 'src/index.ts').flatMap((pkg) => [
+      [pkg.name, readBarrelExports(pkg.entry)] as const,
+      ...readDeclaredSubpaths(pkg),
+    ])),
     subpath: (name: string) => readSubpathExports(name),
     icons: new Set(iconNames),
     props: Object.fromEntries(

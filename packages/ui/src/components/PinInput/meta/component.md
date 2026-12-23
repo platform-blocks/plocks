@@ -26,6 +26,7 @@ props:
   enforceOrderInitialOnly: Only force sequential entry until the PIN has been complete once
   labelProps: Override props applied to the label `<Text>`
   descriptionProps: Override props applied to the description `<Text>`
+  styles: Style overrides per named part (root, label, description, error, helperText, cells, cell, input) — an object, or a function of the theme and props; also settable for every instance through `theme.components.PinInput.styles`
 related:
   - Input
   - PasswordInput

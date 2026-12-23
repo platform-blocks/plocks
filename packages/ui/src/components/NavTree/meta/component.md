@@ -17,6 +17,8 @@ props:
   openDepth: Groups shallower than this start open (default 1 — top level open, categories closed)
   openGroups: Group labels or `A/B` paths to open regardless of depth
   getGroupNode: Decorate each group row — counts, badges, an index `href`
+  variant: '`default` (tinted fill on the current page) or `rail` (leading accent bar over a neutral background)'
+  showGuides: Draw the vertical line joining a group to its children
   collapsed: Rail mode — only the top level renders, as icons
   searchable: Show a filter field above the tree, wired to `filterQuery`
   searchPlaceholder: Placeholder for the filter field
@@ -29,6 +31,7 @@ examples:
   - counts
   - search
   - collapsed
+  - rail
 ---
 
 NavTree turns a flat route list into a collapsible sidebar navigation tree.

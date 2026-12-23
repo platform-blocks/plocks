@@ -1,13 +1,46 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, type ViewStyle } from 'react-native';
+import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { factory } from '../../core/factory/factory';
 import { useThemedStyles } from '../../core/hooks/useThemedStyles';
+import { useSlotStyles } from '../../core/theme/slotStyles';
 import { useStyleProps } from '../../core/utils/spacing';
 import { Field } from '../_internal/Field/Field';
-import { FormFieldContextProvider, useOptionalFormContext, type FormFieldContextValue } from './FormContext';
-import type { FormFieldProps, FormFieldValidation } from './types';
+import { getPath } from '../../form/paths';
+import { FormFieldContextProvider, useInternalFormContext, useStoreDerived, useStoreFieldError, type FormFieldContextValue } from './FormContext';
+import type { FormFieldDependency, FormFieldProps, FormFieldStylesNames, FormFieldValidation, FormValues } from './types';
 
 const FULL_WIDTH: ViewStyle = { width: '100%' };
+
+/** What `dependsOn` makes of the current values. `nested` reads dependency fields as dotted paths (store-backed forms). */
+function resolveDependencies(dependsOn: FormFieldDependency[] | undefined, values: FormValues | undefined, nested: boolean) {
+  let visible = true;
+  let enabled = true;
+  let required = false;
+  if (values && dependsOn) {
+    for (const dependency of dependsOn) {
+      const value = nested ? getPath(values, dependency.field) : values[dependency.field];
+      const conditionMet = dependency.condition(value, values);
+      switch (dependency.action) {
+        case 'show':
+          visible = conditionMet;
+          break;
+        case 'hide':
+          visible = !conditionMet;
+          break;
+        case 'enable':
+          enabled = conditionMet;
+          break;
+        case 'disable':
+          enabled = !conditionMet;
+          break;
+        case 'require':
+          required = conditionMet;
+          break;
+      }
+    }
+  }
+  return { visible, enabled, required };
+}
 
 const hasContent = (node: React.ReactNode) =>
   node !== undefined && node !== null && node !== false && node !== '';
@@ -21,8 +54,8 @@ const hasContent = (node: React.ReactNode) =>
  * named by this label.
  */
 export const FormField = factory<{ props: FormFieldProps; ref: View }>(
-  (
-    {
+  (props, ref) => {
+    const {
       name,
       dependsOn,
       validateWhen,
@@ -35,12 +68,15 @@ export const FormField = factory<{ props: FormFieldProps; ref: View }>(
       labelPosition = 'top',
       children,
       style,
+      styles: stylesProp,
       testID,
       ...spacing
-    },
-    ref
-  ) => {
-    const form = useOptionalFormContext();
+    } = props;
+    const slots = useSlotStyles<FormFieldStylesNames, FormFieldProps>('FormField', stylesProp, props);
+    // The root part goes on the wrapper below, not on the frame inside it.
+    const frameSlots = useMemo(() => (slots.root ? { ...slots, root: undefined } : slots), [slots]);
+    const form = useInternalFormContext();
+    const store = form?.store;
     const spacingStyles = useStyleProps(spacing);
     const styles = useThemedStyles(
       () => ({
@@ -50,34 +86,17 @@ export const FormField = factory<{ props: FormFieldProps; ref: View }>(
     );
 
     // Dependencies: show / hide / enable / disable / require from other values.
-    const fieldState = useMemo(() => {
-      let visible = true;
-      let enabled = true;
-      let required = false;
-      if (form && dependsOn) {
-        for (const dependency of dependsOn) {
-          const conditionMet = dependency.condition(form.values[dependency.field], form.values);
-          switch (dependency.action) {
-            case 'show':
-              visible = conditionMet;
-              break;
-            case 'hide':
-              visible = !conditionMet;
-              break;
-            case 'enable':
-              enabled = conditionMet;
-              break;
-            case 'disable':
-              enabled = !conditionMet;
-              break;
-            case 'require':
-              required = conditionMet;
-              break;
-          }
-        }
-      }
-      return { visible, enabled, required };
-    }, [dependsOn, form]);
+    // Store-backed, the field follows the outcome, not every value change.
+    const outcome = useStoreDerived(dependsOn ? store : undefined, (current) => {
+      const state = resolveDependencies(dependsOn, current.getValues(), true);
+      return `${+state.visible}${+state.enabled}${+state.required}`;
+    });
+    const fieldState = useMemo(
+      () => resolveDependencies(dependsOn, store ? store.getValues() : form?.values, !!store),
+      // `outcome` is an input: it changes when the store's values change the result.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+      [dependsOn, form, store, outcome]
+    );
 
     // Field-level validation, read lazily by the form so it always sees the latest props.
     const validationRef = useRef<FormFieldValidation>({ rules: validation, when: validateWhen });
@@ -95,6 +114,10 @@ export const FormField = factory<{ props: FormFieldProps; ref: View }>(
       return () => setLabelId((current) => (current === id ? undefined : current));
     }, []);
 
+    const framed = hasContent(label) || hasContent(description) || hasContent(helperText) || hasContent(error);
+    // Store-backed: the frame follows this field's error only (it has none to show without a frame).
+    const storeError = useStoreFieldError(framed ? store : undefined, name);
+
     const disabled = !!form?.disabled || !fieldState.enabled;
     const required = requiredProp ?? fieldState.required;
 
@@ -108,9 +131,9 @@ export const FormField = factory<{ props: FormFieldProps; ref: View }>(
     }
 
     // Full width unless `w` says otherwise.
-    const rootStyle = [FULL_WIDTH, spacingStyles, style];
-    const framed = hasContent(label) || hasContent(description) || hasContent(helperText) || hasContent(error);
-
+    const rootStyle = slots.root
+      ? [FULL_WIDTH, slots.root as StyleProp<ViewStyle>, spacingStyles, style]
+      : [FULL_WIDTH, spacingStyles, style];
     if (!framed) {
       return (
         <FormFieldContextProvider value={fieldContext}>
@@ -122,7 +145,11 @@ export const FormField = factory<{ props: FormFieldProps; ref: View }>(
     }
 
     // With a label, the frame shows the form's error for this field (once touched).
-    const formError = name && form?.touched[name] ? form.errors[name] || undefined : undefined;
+    const formError = store
+      ? storeError || undefined
+      : name && form?.touched[name]
+        ? form.errors[name] || undefined
+        : undefined;
 
     return (
       <FormFieldContextProvider value={fieldContext}>
@@ -135,6 +162,7 @@ export const FormField = factory<{ props: FormFieldProps; ref: View }>(
             required={required}
             disabled={disabled}
             labelPosition={labelPosition}
+            styles={frameSlots}
           >
             {labelPosition === 'top' ? children : <View style={styles.control}>{children}</View>}
           </Field>

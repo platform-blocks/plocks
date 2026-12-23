@@ -1,0 +1,21 @@
+{
+  "hooks": [
+    {
+      "id": "useToggle.basic",
+      "component": "useToggle",
+      "demo": "basic",
+      "title": "Boolean toggle",
+      "description": "With no arguments `useToggle()` flips between `false` and `true`.",
+      "tags": [
+        "usetoggle"
+      ],
+      "category": "usage",
+      "order": 10,
+      "status": "stable",
+      "hidden": false,
+      "codeSpoiler": false,
+      "kind": "hook",
+      "code": "import { Button, useToggle } from '@plocks/ui';\n\nexport function Demo() {\n  const [on, toggle] = useToggle();\n  return <Button onPress={() => toggle()}>{on ? 'On' : 'Off'}</Button>;\n}\n"
+    }
+  ]
+}

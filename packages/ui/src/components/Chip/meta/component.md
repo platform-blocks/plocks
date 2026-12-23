@@ -16,6 +16,7 @@ props:
   onRemove: Show a remove button named "Remove <label>" (also `removePosition`, `removeButtonLabel`)
   textStyle: Raw TextStyle escape hatch
   labelProps: Override props applied to the inner label `<Text>` (style, fw, ff, size, c)
+  styles: Style overrides per named part (root, label, dot, startSection, endSection) — an object, or a function of the theme and props; also settable for every instance through `theme.components.Chip.styles`
 examples:
   - basic
   - variants

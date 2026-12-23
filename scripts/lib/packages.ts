@@ -30,11 +30,14 @@ export interface WorkspacePackage {
   entry: string;
 }
 
-/** `@plocks/ui` first, then the rest by folder name. */
-export function listWorkspacePackages(repoRoot: string): WorkspacePackage[] {
+/**
+ * `@plocks/ui` first, then the rest by folder name. Only packages with
+ * components by default; pass a different `marker` to list by another path.
+ */
+export function listWorkspacePackages(repoRoot: string, marker = 'src/components'): WorkspacePackage[] {
   const packagesDir = join(repoRoot, 'packages');
   return readdirSync(packagesDir, { withFileTypes: true })
-    .filter(entry => entry.isDirectory() && existsSync(join(packagesDir, entry.name, 'src', 'components')))
+    .filter(entry => entry.isDirectory() && existsSync(join(packagesDir, entry.name, marker)))
     .map(entry => {
       const root = join(packagesDir, entry.name);
       let manifest: { name?: string; version?: string } = {};

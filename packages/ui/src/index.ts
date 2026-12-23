@@ -15,6 +15,9 @@ export { PlocksProvider, BUILT_IN_DARK_THEME } from './core/theme/PlocksProvider
 export { HapticsProvider, useHapticsSettings } from './core/haptics/HapticsProvider';
 export { useTheme, useThemeVisuals, useThemeLayout } from './core/theme/ThemeProvider';
 export type { ThemeVisuals, ThemeLayout } from './core/theme/ThemeProvider';
+export { useProps } from './core/theme/componentOverrides';
+export { useSlotStyles } from './core/theme/slotStyles';
+export type { SlotStyle, SlotStyles, StylesProp, StylesApiProps } from './core/theme/slotStyles';
 export { useThemeMode, type ThemeModeConfig, type ColorSchemeMode } from './core/theme/ThemeModeProvider';
 export { createTheme } from './core/theme/utils';
 export { DEFAULT_THEME } from './core/theme/defaultTheme';
@@ -22,6 +25,16 @@ export { DARK_THEME } from './core/theme/darkTheme';
 export { resolveVariantRoles, CORE_COLORS } from './core/theme/variantRoles';
 export type { VariantRole, VariantRoles, ResolveVariantOptions } from './core/theme/variantRoles';
 export { withAlpha, readableTextOn, contrastRatio, composite, pickReadable } from './core/theme/colorUtils';
+export {
+  generateColors,
+  generateColorPair,
+  tintColors,
+  mixColors,
+  monochromePalette,
+  hexToOklch,
+  oklchToHex,
+} from './core/theme/colorGeneration';
+export type { GenerateColorsOptions, OklchColor } from './core/theme/colorGeneration';
 export {
   withCssVariableColors,
   createThemeColorVariablesCss,
@@ -92,7 +105,7 @@ export {
   parsePx,
 } from './core/theme/tokens';
 export type { ControlSizeMetrics, BreakpointValues, ShadowToken, RadiusInput } from './core/theme/tokens';
-export { resolveScrim } from './core/theme/tokens';
+export { resolveScrim, resolveTrackColor, resolveDisabledOpacity } from './core/theme/tokens';
 export { SCALE_KEYS } from './core/theme/scales';
 export type { ScaleKey } from './core/theme/scales';
 export {
@@ -234,6 +247,92 @@ export {
 } from './hooks';
 export type { UseHapticsOptions, UseHapticsReturn } from './hooks';
 export type { UseLongPressEvent, UseLongPressHandlers, UseLongPressOptions } from './hooks';
+export {
+  useInterval,
+  useTimeout,
+  useCountdown,
+  splitDuration,
+  useTimer,
+  useHoldRepeat,
+  useDebouncedEffect,
+  useThrottledEffect,
+  useDebouncedState,
+  useThrottledValue,
+  useThrottledCallback,
+  useThrottledState,
+  useDidUpdate,
+  useMounted,
+  useIdle,
+} from './hooks';
+export type {
+  UseIntervalOptions,
+  UseIntervalReturn,
+  UseTimeoutOptions,
+  UseTimeoutReturn,
+  DurationParts,
+  UseCountdownOptions,
+  UseCountdownReturn,
+  UseTimerOptions,
+  UseTimerReturn,
+  UseTimerStatus,
+  UseHoldRepeatOptions,
+  UseHoldRepeatReturn,
+  UseDebouncedStateOptions,
+  UseDebouncedStateReturn,
+  UseThrottledCallbackReturn,
+  UseThrottledStateReturn,
+  UseIdleOptions,
+  UseIdleReturn,
+} from './hooks';
+export {
+  usePrevious,
+  useToggle,
+  useCounter,
+  useListState,
+  useSet,
+  useMap,
+  useQueue,
+  useStateHistory,
+  useSelection,
+  useSetState,
+  useValidatedState,
+  useInViewport,
+  useOrientation,
+  useAppVisibility,
+  useNetwork,
+  useFocusWithin,
+  useFocusReturn,
+} from './hooks';
+export type {
+  UseToggleAction,
+  UseToggleReturn,
+  UseCounterHandlers,
+  UseCounterOptions,
+  UseCounterReturn,
+  UseListStateHandlers,
+  UseListStateReturn,
+  UseQueueOptions,
+  UseQueueReturn,
+  UseStateHistoryHandlers,
+  UseStateHistoryReturn,
+  UseStateHistoryValue,
+  UseSelectionHandlers,
+  UseSelectionOptions,
+  UseSelectionReturn,
+  UseSetStatePatch,
+  UseSetStateReturn,
+  UseValidatedStateReturn,
+  UseValidatedStateValue,
+  UseInViewportReturn,
+  DeviceOrientation,
+  UseOrientationReturn,
+  AppVisibility,
+  NetworkStatus,
+  UseFocusWithinHandlers,
+  UseFocusWithinOptions,
+  UseFocusWithinReturn,
+  UseFocusReturnOptions,
+} from './hooks';
 
 // =============================================================================
 // COMPONENT EXPORTS (organized by category for better mental model)
@@ -710,3 +809,87 @@ export { resolveOptionalModule } from './utils/optionalModule';
 export type { ResolveOptionalModuleOptions } from './utils/optionalModule';
 // Dev-only logging (silent in production builds).
 export { devLog, devWarn, devError, warnOnce } from './core/utils/logger';
+
+// =============================================================================
+// Added in 0.5.0
+// =============================================================================
+export { CompareSlider } from './components/CompareSlider';
+export type { CompareSliderProps, CompareSliderHandleState, CompareSliderOrientation } from './components/CompareSlider';
+export { ColorWheel, hueToColor } from './components/ColorWheel';
+export type { ColorWheelProps } from './components/ColorWheel';
+export { DownloadTrigger, downloadFile } from './components/DownloadTrigger';
+export type {
+  DownloadTriggerProps,
+  DownloadTriggerApi,
+  DownloadFileOptions,
+  DownloadFileResult,
+  DownloadData,
+  DownloadContent,
+} from './components/DownloadTrigger';
+export { Stat, StatLabel, StatValue, StatDiff, StatDescription } from './components/Stat';
+export type { StatProps, StatLabelProps, StatValueProps, StatDiffProps, StatDescriptionProps, StatValueFormatProps, StatSize, StatAlign } from './components/Stat';
+export { Persona, getInitials, getPresenceLabel } from './components/Persona';
+export type { PersonaProps, PersonaAvatarConfig, PersonaPresenceStatus, PersonaPresenceValue, PersonaSize } from './components/Persona';
+export { FileSize, formatBytes } from './components/FileSize';
+export type { FileSizeProps, FormatBytesOptions } from './components/FileSize';
+export { Editable, EditablePreview, EditableInput, EditableControl, EditableEditTrigger, EditableSubmitTrigger, EditableCancelTrigger, useEditableContext } from './components/Editable';
+export type { EditableProps, EditablePreviewProps, EditableInputProps, EditableControlProps, EditableTriggerProps, EditableContextValue, EditableActivationMode } from './components/Editable';
+export { Timer, TimerSegment, TimerSeparator, TimerControl, useTimerContext, formatTimerLabel, resolveTimerFormat, timerSegmentValue } from './components/Timer';
+export type { TimerProps, TimerSegmentProps, TimerSeparatorProps, TimerControlProps, TimerContextValue, TimerFormat, TimerSegmentType, TimerControlAction, TimerTypographyProps } from './components/Timer';
+export { useForm, FormController, useFormField, useWatchValue, useDirty, useTouched, useFormErrors, useSubmitting, createFormContext, schemaResolver, isStandardSchema, when, isNotEmpty, isEmail, matches, isInRange, hasLength, matchesField, formRootRule, runValidationRules } from './form';
+export type { UseFormOptions, UseFormReturn, UseFormFieldReturn, FormControllerProps, UseFormProviderProps, StandardSchemaV1, StandardSchemaIssue, StandardSchemaResult, FormValidator, Path, FormPath, PathValue, FormErrors, FormStatus, FormRule, FormRuleFunction, FormRulesRecord, FormValidateInput, FormValidationResult, FormFieldValidationResult, FormInputType, GetInputPropsReturn, FormTextInputProps, FormCheckedInputProps, FormValueInputProps, FormInputCommonProps, GetInputPropsOptions, SetFieldValueOptions, FormWatchPayload, FormFieldHandle, EnhanceGetInputPropsPayload, FormStoreChange, FormSubscribeOptions } from './form';
+export type { SliderThumbVariant } from './components/Slider';
+export { MenuEmpty, MenuLoadMore, MenuScrollArea } from './components/Menu';
+export type { MenuEmptyProps, MenuLoadMoreProps, MenuScrollAreaProps } from './components/Menu';
+export type { ScrollAreaFade } from './components/ScrollArea';
+export type { ToastPresentation, ToastAutoCloseProgressPosition } from './components/Toast';
+export type { AlertSize } from './components/Alert';
+export { useAccordion } from './components/Accordion';
+export type { AccordionController } from './components/Accordion';
+export type { BreadcrumbsCollapseOptions } from './components/Breadcrumbs';
+export type { TreeController, TreeScrollAlign, TreeScrollToOptions, TreeScrollHandler, TreeScrollable } from './components/Tree';
+export { Tour, TourTarget, useTour } from './components/Tour';
+export type { TourProps, TourTargetProps, TourStep, TourStepContext, TourCardContext, TourController, TourLabels, TourRect, TourScrollRef, UseTourOptions } from './components/Tour';
+export { Drawer } from './components/Drawer';
+export type { DrawerProps, DrawerPosition, DrawerSize } from './components/Drawer';
+export { useDialogCloseGuard } from './components/Dialog';
+export type { DialogCloseReason, DialogCloseGuard, DialogCloseOptions, DialogSnapPoint, DialogFooterProps } from './components/Dialog';
+export { createDataTableStore, useDataTable, useDataTableState, DataTableGlobalFilter, DataTableColumnVisibilityToggle, DataTableExportButton, DataTableSelectionBar } from './components/DataTable';
+export type { DataTableStore, DataTableStoreOptions, DataTableState, DataTableFacet, DataTableGlobalFilterProps, DataTableColumnVisibilityToggleProps, DataTableExportButtonProps, DataTableSelectionBarProps, DataTableSelectionBarContext } from './components/DataTable';
+export { ImageCropper } from './components/ImageCropper';
+export type { ImageCropperProps, ImageCropperRef, ImageCropperLabels, ImageCropperShape, ImageCropperExportOptions, ImageCropperFile, CropRect, CropFlip, CropSize } from './components/ImageCropper';
+export { Tilt, TiltLayer } from './components/Tilt';
+export type { TiltProps, TiltLayerProps } from './components/Tilt';
+export { StatCountdown, formatCountdown } from './components/Stat';
+export type { StatCountdownProps } from './components/Stat';
+export { useTilt } from './hooks';
+export type { UseTiltOptions, UseTiltReturn, UseTiltHandlers, UseTiltValues } from './hooks';
+export type { ButtonStylesNames } from './components/Button';
+export type { IconButtonStylesNames } from './components/IconButton';
+export type { InputStylesNames } from './components/Input';
+export type { TextAreaStylesNames } from './components/TextArea';
+export type { NumberInputStylesNames } from './components/NumberInput';
+export type { SelectStylesNames } from './components/Select';
+export type { CheckboxStylesNames } from './components/Checkbox';
+export type { RadioStylesNames } from './components/Radio';
+export type { SwitchStylesNames } from './components/Switch';
+export type { SliderStylesNames } from './components/Slider';
+export type { BadgeStylesNames } from './components/Badge';
+export type { ChipStylesNames } from './components/Chip';
+export type { CardStylesNames } from './components/Card';
+export type { SegmentedControlStylesNames } from './components/SegmentedControl';
+export type { ProgressStylesNames } from './components/Progress';
+export type { TourCloseReason } from './components/Tour';
+export type { ComponentPluralMessageKey, PluralCategory } from './core/i18n';
+export type { AutoCompleteStylesNames } from './components/AutoComplete';
+export type { CascaderStylesNames } from './components/Cascader';
+export type { ColorInputStylesNames } from './components/ColorInput';
+export type { FileInputStylesNames } from './components/FileInput';
+export type { PinInputStylesNames } from './components/PinInput';
+export type { TreeSelectStylesNames } from './components/TreeSelect';
+export type { PhoneInputStylesNames } from './components/PhoneInput';
+export type { SearchStylesNames } from './components/Search';
+export type { RatingStylesNames } from './components/Rating';
+export type { ControlFieldStylesNames } from './components/ControlField';
+export type { FormFieldStylesNames } from './components/Form';
+export type { FormContextValue, FormFieldBinding } from './components/Form';

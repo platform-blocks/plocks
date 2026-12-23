@@ -30,3 +30,4 @@ export * from './components/StackedBarChart/types';
 export * from './components/ViolinChart/types';
 export * from './components/WaffleChart/types';
 export * from './components/SunburstChart/types';
+export * from './components/TreemapChart/types';

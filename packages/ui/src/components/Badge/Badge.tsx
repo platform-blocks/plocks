@@ -6,15 +6,16 @@ import { a11yProps } from '../../core/accessibility/a11yProps';
 import { getNodeText } from '../../core/accessibility/useA11yId';
 import { factory } from '../../core/factory';
 import { webStyle } from '../../core/platform';
+import { useSlotStyles } from '../../core/theme/slotStyles';
 import { useTheme } from '../../core/theme/ThemeProvider';
-import { getControlSize, resolveRadius, resolveShadow } from '../../core/theme/tokens';
+import { getControlSize, resolveDisabledOpacity, resolveRadius, resolveShadow } from '../../core/theme/tokens';
 import { resolveGradientStops, resolveVariantRoles } from '../../core/theme/variantRoles';
 import { mergeSlotProps } from '../../core/utils/mergeSlotProps';
 import { extractStyleProps, resolveStyleProps } from '../../core/utils/spacing';
 import { resolveLinearGradient } from '../../utils/optionalDependencies';
 import { RemoveButton } from '../Chip/RemoveButton';
 import { Text } from '../Text';
-import type { BadgeProps, BadgeVariant } from './types';
+import type { BadgeProps, BadgeStylesNames, BadgeVariant } from './types';
 
 const { LinearGradient: OptionalLinearGradient, hasLinearGradient } = resolveLinearGradient();
 
@@ -62,10 +63,12 @@ export const Badge = factory<{ props: BadgeProps; ref: View }>((props, ref) => {
     radius = 'full',
     shadow = 'none',
     testID,
+    styles: stylesProp,
     ...rest
   } = props;
 
   const theme = useTheme();
+  const slots = useSlotStyles<BadgeStylesNames, BadgeProps>('Badge', stylesProp, props);
   const { styleProps, otherProps: a11yRest } = extractStyleProps(rest);
 
   // The canonical name wins over its shorthand, matching Text and RollingNumber.
@@ -104,7 +107,7 @@ export const Badge = factory<{ props: BadgeProps; ref: View }>((props, ref) => {
     borderRadius,
     backgroundColor: roles.fill,
     borderColor: roles.border,
-    opacity: disabled ? 0.5 : 1,
+    opacity: disabled ? resolveDisabledOpacity(theme) ?? 0.5 : 1,
     position: 'relative',
     ...(effectiveVariant === 'gradient' ? { overflow: 'hidden' } : null),
     // Badges are flat unless the consumer opts in via `shadow`.
@@ -144,13 +147,17 @@ export const Badge = factory<{ props: BadgeProps; ref: View }>((props, ref) => {
 
   const label = (
     <>
-      {startSection ? <View style={{ marginEnd: gap }}>{startSection}</View> : null}
-      <Text {...mergeSlotProps({ fw: '500' as const, style: [labelStyle, textStyle] }, labelProps)}>{children}</Text>
-      {endSection ? <View style={{ marginStart: gap }}>{endSection}</View> : null}
+      {startSection ? (
+        <View style={slots.startSection ? [{ marginEnd: gap }, slots.startSection] : { marginEnd: gap }}>{startSection}</View>
+      ) : null}
+      <Text {...mergeSlotProps({ fw: '500' as const, style: [labelStyle, slots.label, textStyle] }, labelProps)}>{children}</Text>
+      {endSection ? (
+        <View style={slots.endSection ? [{ marginStart: gap }, slots.endSection] : { marginStart: gap }}>{endSection}</View>
+      ) : null}
     </>
   );
 
-  const rootStyle = [badgeStyle, resolveStyleProps(styleProps, theme), style];
+  const rootStyle = [badgeStyle, slots.root, resolveStyleProps(styleProps, theme), style];
   const accessibility = onPress ? a11yProps({ role: 'button', disabled }) : {};
   const cursorStyle = webStyle({ cursor: disabled ? 'not-allowed' : 'pointer' });
   const handlePress = disabled ? undefined : onPress;

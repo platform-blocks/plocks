@@ -78,4 +78,14 @@ describe('NavTree (react-native-web DOM)', () => {
     render(<NavTree ref={ref as never} items={ITEMS} collapsed accessibilityLabel="Docs" />);
     expect(ref.current).toBe(screen.getByRole('navigation'));
   });
+
+  it('variant="rail" keeps the current-page semantics and hides its bar from assistive technology', () => {
+    render(<NavTree items={ITEMS} activeHref="/components/Button" variant="rail" />);
+    const button = screen.getByRole('treeitem', { name: 'Button' });
+    expect(button.getAttribute('aria-current')).toBe('page');
+    const bar = screen.getByTestId('tree-row-rail');
+    expect(button.contains(bar)).toBe(true);
+    expect(bar.getAttribute('aria-hidden')).toBe('true');
+  });
 });
+

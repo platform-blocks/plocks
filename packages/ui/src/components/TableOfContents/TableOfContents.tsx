@@ -9,6 +9,7 @@ import { useLatestCallback } from '../../core/hooks/useLatestCallback';
 import { isWeb } from '../../core/platform';
 import { withAlpha } from '../../core/theme/colorUtils';
 import { resolveAccentColor } from '../../core/theme/resolveColors';
+import { surfaceInteractionTint } from '../../core/theme/surfaces';
 import { useTheme } from '../../core/theme/ThemeProvider';
 import { onColor, resolveFontSize, resolveRadius, resolveSpacing } from '../../core/theme/tokens';
 import type { PlocksTheme, SizeValue } from '../../core/theme/types';
@@ -18,6 +19,10 @@ import { Text } from '../Text';
 import type { TableOfContentsProps, TocItem } from './types';
 
 type TocVariant = NonNullable<TableOfContentsProps['variant']>;
+
+/** `rail` variant: the continuous line, and the active bar laid over it. */
+const RAIL_LINE_WIDTH = 1;
+const RAIL_BAR_WIDTH = 3;
 
 const DEFAULT_CONTAINER = 'main, [role="main"], .main-content, #main-content, article, .content, #content';
 
@@ -33,6 +38,7 @@ const getTocStyles = createThemedStyles(
   ) => {
     const fill = resolveAccentColor(theme, color) ?? theme.colors.primary[5];
     const filled = variant === 'filled';
+    const rail = variant === 'rail';
     // On a filled background the text must read against the fill: the theme's
     // on-accent color, or (autoContrast) whichever text color contrasts best.
     const onFill = autoContrast ? onColor(theme, fill) : theme.text.onPrimary ?? onColor(theme, fill);
@@ -44,19 +50,37 @@ const getTocStyles = createThemedStyles(
         width: '100%',
         borderRadius: radius,
         ...(filled ? { backgroundColor: fill } : variant === 'ghost' ? { backgroundColor: 'transparent' } : null),
+        // The rail sits on the container's own leading edge.
+        ...(rail ? { padding: 0, borderRadius: 0 } : null),
       } as ViewStyle,
+      // One line for the whole list (per-item borders would break at every gap),
+      // centered under the active bar. `start` flips with the layout direction.
+      rail: rail
+        ? ({
+            position: 'absolute',
+            top: 0,
+            bottom: 0,
+            start: (RAIL_BAR_WIDTH - RAIL_LINE_WIDTH) / 2,
+            width: RAIL_LINE_WIDTH,
+            backgroundColor: theme.backgrounds.border,
+          } as ViewStyle)
+        : undefined,
       item: {
         paddingVertical: 4,
         paddingEnd: 6,
         flexDirection: 'row',
         alignItems: 'center',
         minHeight: 32,
-        borderStartWidth: 2,
-        borderStartColor: theme.backgrounds.border,
+        borderStartWidth: rail ? RAIL_BAR_WIDTH : 2,
+        borderStartColor: rail ? 'transparent' : theme.backgrounds.border,
         backgroundColor: 'transparent',
       } as ViewStyle,
       activeItem: {
-        backgroundColor: filled ? withAlpha(onFill, 0.15) : theme.backgrounds.selected,
+        backgroundColor: filled
+          ? withAlpha(onFill, 0.15)
+          : rail
+            ? surfaceInteractionTint(theme, 'selected')
+            : theme.backgrounds.selected,
         borderStartColor: filled ? onFill : fill,
       } as ViewStyle,
       ancestorItem: { opacity: 0.85 } as ViewStyle,
@@ -185,6 +209,7 @@ export const TableOfContents = factory<{ props: TableOfContentsProps; ref: View 
       {...a11yProps({ role: 'navigation', label: accessibilityLabel })}
       style={[styles.container, spacingStyles, style]}
     >
+      {styles.rail ? <View testID="toc-rail" style={styles.rail} {...a11yProps({ hidden: true })} /> : null}
       {items.map(renderItem)}
     </View>
   );

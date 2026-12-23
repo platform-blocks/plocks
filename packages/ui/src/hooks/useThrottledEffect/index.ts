@@ -1,0 +1,1 @@
+export { useThrottledEffect } from './useThrottledEffect';

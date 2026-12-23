@@ -25,6 +25,9 @@ props:
     type: "boolean | { buffer?: number }"
     description: "Protects diagonal pointer travel into an open child column; buffer is in pixels."
     default: true
+  - name: "styles"
+    type: "StylesProp<CascaderStylesNames>"
+    description: "Style overrides per named part (root, label, description, error, helperText, frame, input, startSection, endSection, dropdown, option) — an object, or a function of the theme and props; also settable for every instance through `theme.components.Cascader.styles`"
 examples:
   - basic
 ---

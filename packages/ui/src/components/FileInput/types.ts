@@ -1,4 +1,6 @@
 import type React from 'react';
+import type { StylesApiProps } from '../../core/theme/slotStyles';
+import type { FieldStylesNames } from '../_internal/Field/Field';
 import type { FieldBaseProps } from '../_internal/Field/fieldProps';
 
 /** A file from `expo-document-picker` (native). */
@@ -59,7 +61,25 @@ export interface FileInputUploadSettings {
   formData?: Record<string, string>;
 }
 
-export interface FileInputProps extends Omit<FieldBaseProps, 'variant'> {
+/**
+ * Named parts of a FileInput, for the `styles` prop and
+ * `theme.components.FileInput.styles`.
+ *
+ * - `root` — the outer wrapper (label, picker and messages)
+ * - `label` — the label text
+ * - `description` — the description text under the label
+ * - `error` — the error message text
+ * - `helperText` — the helper text
+ * - `control` — the pressable that opens the picker (the button, or the drop zone)
+ * - `controlLabel` — the prompt text on the button (the main line of the drop zone)
+ * - `fileList` — the list of selected files
+ * - `file` — one row of the built-in file list (not applied to `PreviewComponent`)
+ */
+export type FileInputStylesNames = FieldStylesNames | 'control' | 'controlLabel' | 'fileList' | 'file';
+
+export interface FileInputProps
+  extends Omit<FieldBaseProps, 'variant'>,
+    StylesApiProps<FileInputStylesNames, FileInputProps> {
   /** Id of the picker button; label/error ids derive from it. Generated when omitted. */
   id?: string;
 

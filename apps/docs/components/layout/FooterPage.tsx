@@ -101,7 +101,7 @@ export function FooterContent() {
               <Text size="xs" fw="semibold" c="info" lts={1} tt="uppercase">Resources</Text>
               <Flex direction="column" gap="xs">
                 <Link {...routeLink('/faq')} variant="hover-underline" size="sm" c="gray">FAQ</Link>
-                <Link href={`${GITHUB_REPO}/releases`} target="_blank" variant="hover-underline" size="sm" c="gray">Changelog</Link>
+                <Link {...routeLink('/changelog')} variant="hover-underline" size="sm" c="gray">Changelog</Link>
                 <Link {...routeLink('/contribute')} variant="hover-underline" size="sm" c="gray">Contributing</Link>
               </Flex>
             </Flex>

@@ -171,7 +171,7 @@ export interface DataTableAggregateRowProps<T> {
  * (with the group toggle) in the first data column and each aggregate column's
  * value in its own cell, so totals line up under their columns.
  */
-export function DataTableAggregateRow<T>({
+function DataTableAggregateRowInner<T>({
   colors,
   density,
   columns,
@@ -245,6 +245,12 @@ export function DataTableAggregateRow<T>({
     </TableTr>
   );
 }
+
+/**
+ * Memoized: aggregating walks every row of the group (or of the table, for the
+ * footer), so it is redone only when the rows, the columns or the label change.
+ */
+export const DataTableAggregateRow = React.memo(DataTableAggregateRowInner) as typeof DataTableAggregateRowInner;
 
 const styles = StyleSheet.create({
   center: {

@@ -1,0 +1,27 @@
+// Build config: `@plocks/ui` resolves through node_modules to its built types
+// (build packages/ui first), so declarations reference it as an external package.
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "declaration": true,
+    "outDir": "./lib",
+    "rootDir": "./src",
+    "paths": {
+      "@plocks/test-utils": [
+        "./src/index.ts"
+      ]
+    }
+  },
+  "include": [
+    "src/**/*"
+  ],
+  "exclude": [
+    "node_modules",
+    "lib",
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    "src/**/__tests__/**/*",
+    "src/**/__web_tests__/**/*",
+    "src/**/__fixtures__/**/*"
+  ]
+}

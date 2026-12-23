@@ -1,0 +1,222 @@
+{
+  "Button": [
+    {
+      "name": "title",
+      "type": "string",
+      "required": false,
+      "description": "Button text."
+    },
+    {
+      "name": "onPress",
+      "type": "() => void",
+      "required": true,
+      "description": "Called when the button is pressed."
+    },
+    {
+      "name": "variant",
+      "type": "ButtonVariant",
+      "required": false,
+      "defaultValue": "'default'",
+      "values": "'default' | 'filled' | 'outline'",
+      "description": "Visual variant. A long explanation of every variant. A long explanation of every variant. A long explanation of every variant. A long explanation of every variant. A long explanation of every variant. A long explanation of every variant. A long explanation of every variant. A long explanation of every variant. A long explanation of every variant. A long explanation of every variant. A long explanation of every variant. A long explanation of every variant. END-OF-VARIANT"
+    },
+    {
+      "name": "debugId",
+      "type": "string",
+      "required": false,
+      "description": "Internal.",
+      "internal": true
+    },
+    {
+      "name": "labelProps",
+      "type": "TextProps",
+      "required": false,
+      "description": "Props for the label.",
+      "from": "ButtonLabelProps"
+    },
+    {
+      "name": "m",
+      "type": "SpacingValue",
+      "required": false,
+      "description": "Margin on all sides.",
+      "from": "SpacingProps"
+    },
+    {
+      "name": "p",
+      "type": "SpacingValue",
+      "required": false,
+      "description": "Padding on all sides.",
+      "from": "SpacingProps"
+    }
+  ],
+  "IconButton": [
+    {
+      "name": "icon",
+      "type": "string",
+      "required": true,
+      "description": "Icon name."
+    },
+    {
+      "name": "m",
+      "type": "SpacingValue",
+      "required": false,
+      "description": "Margin on all sides.",
+      "from": "SpacingProps"
+    },
+    {
+      "name": "p",
+      "type": "SpacingValue",
+      "required": false,
+      "description": "Padding on all sides.",
+      "from": "SpacingProps"
+    }
+  ],
+  "Card": [
+    {
+      "name": "variant",
+      "type": "string",
+      "required": false,
+      "description": "Card style."
+    },
+    {
+      "name": "m",
+      "type": "SpacingValue",
+      "required": false,
+      "description": "Margin on all sides.",
+      "from": "SpacingProps"
+    },
+    {
+      "name": "p",
+      "type": "SpacingValue",
+      "required": false,
+      "description": "Padding on all sides.",
+      "from": "SpacingProps"
+    }
+  ],
+  "Dialog": [
+    {
+      "name": "visible",
+      "type": "boolean",
+      "required": true,
+      "description": "Whether it is open."
+    },
+    {
+      "name": "m",
+      "type": "SpacingValue",
+      "required": false,
+      "description": "Margin on all sides.",
+      "from": "SpacingProps"
+    },
+    {
+      "name": "p",
+      "type": "SpacingValue",
+      "required": false,
+      "description": "Padding on all sides.",
+      "from": "SpacingProps"
+    }
+  ],
+  "Toast": [
+    {
+      "name": "m",
+      "type": "SpacingValue",
+      "required": false,
+      "description": "Margin on all sides.",
+      "from": "SpacingProps"
+    },
+    {
+      "name": "p",
+      "type": "SpacingValue",
+      "required": false,
+      "description": "Padding on all sides.",
+      "from": "SpacingProps"
+    }
+  ],
+  "Select": [
+    {
+      "name": "onSelectionChange",
+      "type": "(value: string) => void",
+      "required": false,
+      "description": "Called with the new value."
+    },
+    {
+      "name": "m",
+      "type": "SpacingValue",
+      "required": false,
+      "description": "Margin on all sides.",
+      "from": "SpacingProps"
+    },
+    {
+      "name": "p",
+      "type": "SpacingValue",
+      "required": false,
+      "description": "Padding on all sides.",
+      "from": "SpacingProps"
+    }
+  ],
+  "DatePicker": [
+    {
+      "name": "value",
+      "type": "Date | null",
+      "required": false,
+      "description": "Selected date."
+    },
+    {
+      "name": "m",
+      "type": "SpacingValue",
+      "required": false,
+      "description": "Margin on all sides.",
+      "from": "SpacingProps"
+    },
+    {
+      "name": "p",
+      "type": "SpacingValue",
+      "required": false,
+      "description": "Padding on all sides.",
+      "from": "SpacingProps"
+    }
+  ],
+  "DatePickerInput": [
+    {
+      "name": "value",
+      "type": "Date | null",
+      "required": false,
+      "description": "Selected date."
+    },
+    {
+      "name": "m",
+      "type": "SpacingValue",
+      "required": false,
+      "description": "Margin on all sides.",
+      "from": "SpacingProps"
+    },
+    {
+      "name": "p",
+      "type": "SpacingValue",
+      "required": false,
+      "description": "Padding on all sides.",
+      "from": "SpacingProps"
+    }
+  ],
+  "LineChart": [
+    {
+      "name": "series",
+      "type": "LineChartSeries[]",
+      "required": true,
+      "description": "Series to draw."
+    },
+    {
+      "name": "m",
+      "type": "SpacingValue",
+      "required": false,
+      "description": "Margin on all sides.",
+      "from": "SpacingProps"
+    },
+    {
+      "name": "p",
+      "type": "SpacingValue",
+      "required": false,
+      "description": "Padding on all sides.",
+      "from": "SpacingProps"
+    }
+  ]
+}

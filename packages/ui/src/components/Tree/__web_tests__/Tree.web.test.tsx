@@ -3,7 +3,7 @@ import { act, fireEvent, render as rtlRender, screen } from '@testing-library/re
 
 import { PlocksProvider } from '../../../core/theme/PlocksProvider';
 import { Tree } from '../Tree';
-import type { TreeNode } from '../types';
+import type { TreeController, TreeNode } from '../types';
 
 const render = (ui: React.ReactElement) => rtlRender(<PlocksProvider>{ui}</PlocksProvider>);
 
@@ -141,5 +141,38 @@ describe('Tree (react-native-web DOM)', () => {
     const ref = React.createRef<HTMLElement>();
     render(<Tree ref={ref as never} data={DATA} accessibilityLabel="Files" />);
     expect(ref.current).toBe(screen.getByRole('tree'));
+  });
+
+  it('controllerRef: scrollTo opens the ancestors and scrolls the row into view', () => {
+    const scrollIntoView = jest.fn();
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = scrollIntoView;
+    try {
+      const controller = React.createRef<TreeController>();
+      render(<Tree data={DATA} controllerRef={controller} scrollActiveIntoView={false} />);
+      expect(screen.queryByRole('treeitem', { name: 'API' })).toBeNull();
+      expect(controller.current!.getNodePath('api')).toEqual(['docs', 'api']);
+
+      act(() => controller.current!.scrollTo('api', { align: 'center', animated: false }));
+      expect(item('Docs').getAttribute('aria-expanded')).toBe('true');
+      expect(scrollIntoView).toHaveBeenCalledTimes(1);
+      expect(scrollIntoView.mock.instances[0]).toBe(item('API'));
+      expect(scrollIntoView).toHaveBeenLastCalledWith({ block: 'center', behavior: 'auto' });
+
+      // Already visible: no commit to wait for, and `nearest` by default.
+      act(() => controller.current!.scrollTo('blog', { animated: false }));
+      expect(scrollIntoView.mock.instances[1]).toBe(item('Blog'));
+      expect(scrollIntoView).toHaveBeenLastCalledWith({ block: 'nearest', behavior: 'auto' });
+    } finally {
+      Element.prototype.scrollIntoView = original;
+    }
+  });
+
+  it('activeStyle="rail" keeps aria-current and adds only a hidden bar', () => {
+    render(<Tree data={DATA} activeId="blog" activeStyle="rail" scrollActiveIntoView={false} />);
+    expect(item('Blog').getAttribute('aria-current')).toBe('page');
+    const bar = screen.getByTestId('tree-row-rail');
+    expect(bar.getAttribute('aria-hidden')).toBe('true');
+    expect(item('Blog').contains(bar)).toBe(true);
   });
 });

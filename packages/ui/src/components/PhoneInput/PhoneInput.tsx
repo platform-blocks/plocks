@@ -2,12 +2,15 @@ import React, { useCallback, useMemo, useState } from 'react';
 import {
   Pressable,
   type NativeSyntheticEvent,
+  type StyleProp,
   TextInput,
+  type TextStyle,
   type TextInputSelectionChangeEventData
 } from 'react-native';
 import { a11yProps } from '../../core/accessibility/a11yProps';
 import { getNodeText } from '../../core/accessibility/useA11yId';
 import { useI18n } from '../../core/i18n/I18nContext';
+import { useSlotStyles } from '../../core/theme/slotStyles';
 import { useTheme } from '../../core/theme/ThemeProvider';
 import { factory } from '../../core/factory/factory';
 import { isWeb } from '../../core/platform';
@@ -15,7 +18,8 @@ import {
   PhoneChangeMeta,
   PhoneCountryCode,
   PhoneFormat,
-  PhoneInputProps
+  PhoneInputProps,
+  PhoneInputStylesNames
 } from './types';
 import { TextInputBase } from '../Input/InputBase';
 import { Flex } from '../Flex';
@@ -220,10 +224,13 @@ export const PhoneInput = factory<{ props: PhoneInputProps; ref: TextInput }>((p
     size = 'md',
     textInputProps,
     countryPickerLabel = defaultCountryPickerLabel,
+    styles: stylesProp,
     ...base
   } = props;
 
   const theme = useTheme();
+  const slots = useSlotStyles<PhoneInputStylesNames, PhoneInputProps>('PhoneInput', stylesProp, props);
+  const dialCodeStyle = slots.dialCode as StyleProp<TextStyle>;
   const [activeCountry, setActiveCountry] = useControllableState<PhoneCountryCode>({
     value: country === undefined ? undefined : resolvePhoneCountry(country),
     defaultValue: defaultCountry === undefined ? undefined : resolvePhoneCountry(defaultCountry),
@@ -401,11 +408,11 @@ export const PhoneInput = factory<{ props: PhoneInputProps; ref: TextInput }>((p
   const dialCodeLabel = useMemo(() => {
     if (!dialCodeText) return null;
     return (
-      <Text size="sm" fw="semibold" c="secondary">
+      <Text size="sm" fw="semibold" c="secondary" style={dialCodeStyle}>
         {dialCodeText}
       </Text>
     );
-  }, [dialCodeText]);
+  }, [dialCodeText, dialCodeStyle]);
 
   const countryPicker = useMemo(() => {
     if (!selectableCountry) return dialCodeLabel;
@@ -422,7 +429,7 @@ export const PhoneInput = factory<{ props: PhoneInputProps; ref: TextInput }>((p
           disabled={base.disabled}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 24 }}
         >
-          <Text size="sm" fw="semibold" c="secondary">
+          <Text size="sm" fw="semibold" c="secondary" style={dialCodeStyle}>
             {dialCodeText || currentFormat.name}
           </Text>
           <Icon name="chevron-down" size={12} />
@@ -443,6 +450,7 @@ export const PhoneInput = factory<{ props: PhoneInputProps; ref: TextInput }>((p
     selectableCountry,
     dialCodeLabel,
     dialCodeText,
+    dialCodeStyle,
     currentFormat,
     base.disabled,
     handleCountrySelect,
@@ -472,6 +480,7 @@ export const PhoneInput = factory<{ props: PhoneInputProps; ref: TextInput }>((p
     <TextInputBase
       ref={ref}
       {...base}
+      styles={slots}
       value={displayValue}
       onChangeText={handleChangeText}
       placeholder={effectivePlaceholder}

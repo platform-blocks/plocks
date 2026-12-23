@@ -8,20 +8,23 @@ import {
   useLatestCallback,
   isNative,
   webStyle,
+  useSlotStyles,
   useTheme,
   getControlSize,
+  resolveDisabledOpacity,
   useControllableState,
-  DropdownSheet,
   Icon,
   Input,
 } from '@plocks/ui';
 import type { FieldHandle } from '@plocks/ui';
 import { PickerActions } from '../DatePickerInput/PickerActions';
-import { PickerField } from '../DatePickerInput/PickerField';
+import { useDropdownKind } from '../DatePickerInput/dropdownType';
+import { PickerField, usePickerPanel } from '../DatePickerInput/PickerField';
+import { usePickerDraft } from '../DatePickerInput/usePickerDraft';
 import { TimePicker, buildTimeValue } from '../TimePicker/TimePicker';
 import { TimePresets } from '../TimePicker/TimePresets';
 import type { TimePickerValue } from '../TimePicker/types';
-import type { TimePickerInputHandle, TimePickerInputProps } from './types';
+import type { TimePickerInputHandle, TimePickerInputProps, TimePickerInputStylesNames } from './types';
 
 const pad = (n: number) => n.toString().padStart(2, '0');
 const TIME_PATTERN = /^(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM|am|pm)?$/;
@@ -70,6 +73,10 @@ export const TimePickerInput = factory<{ props: TimePickerInputProps; ref: TimeP
       pickerButtonLabel = 'Choose time',
       presets,
       closeDropdownOnPresetSelect = false,
+      dropdownType = 'modal',
+      applyOnSubmit = false,
+      applyLabel,
+      cancelLabel,
       label = 'Time',
       clearable = false,
       clearButtonLabel = 'Clear time',
@@ -78,10 +85,12 @@ export const TimePickerInput = factory<{ props: TimePickerInputProps; ref: TimeP
       readOnly = false,
       size = 'md',
       style,
+      styles,
       ...fieldProps
     } = props;
 
     const theme = useTheme();
+    const slots = useSlotStyles<TimePickerInputStylesNames, TimePickerInputProps>('TimePickerInput', styles, props);
     const is12h = format === 12;
     const onChangeLatest = useLatestCallback(onChange);
 
@@ -115,7 +124,17 @@ export const TimePickerInput = factory<{ props: TimePickerInputProps; ref: TimeP
       onClose?.();
     }, [onClose]);
 
-    const commit = useCallback((next: TimePickerValue) => setCurrent(next), [setCurrent]);
+    // `applyOnSubmit`: a sheet / modal edits a draft that Apply commits.
+    const kind = useDropdownKind(dropdownType);
+    const pending = usePickerDraft<TimePickerValue | null>({
+      value: current,
+      onCommit: setCurrent,
+      enabled: applyOnSubmit && kind !== 'popover',
+      opened,
+    });
+    const drafting = pending.drafting;
+    const setPanelValue = pending.setValue;
+    const commit = useCallback((next: TimePickerValue) => setPanelValue(next), [setPanelValue]);
 
     const clearValue = useCallback(() => {
       if (disabled) return;
@@ -147,12 +166,27 @@ export const TimePickerInput = factory<{ props: TimePickerInputProps; ref: TimeP
       [allowInput, clearValue]
     );
 
+    const computedPanelWidth =
+      panelWidth ?? (withSeconds ? 3 : 2) * columnWidth + (is12h ? columnWidth : 0) + 48;
+    // The typed field anchors / hosts its own panel (the button field uses PickerField's).
+    const host = usePickerPanel({
+      opened: opened && allowInput,
+      onClose: close,
+      dropdownType,
+      title,
+      panelWidth: computedPanelWidth,
+      scrollable: false,
+      padded: false,
+      popoverStyle: slots.dropdown,
+      testID: fieldProps.testID,
+    });
+
     const panel = (
-      <View style={PANEL}>
+      <View style={[PANEL, allowInput && host.isPopover ? PANEL_POPOVER : null]}>
         <TimePicker
-          value={current ?? buildTimeValue(format, withSeconds, defaultValue ?? null)}
+          value={pending.value ?? buildTimeValue(format, withSeconds, defaultValue ?? null)}
           onChange={commit}
-          onChangeComplete={autoClose ? close : undefined}
+          onChangeComplete={autoClose && !drafting ? close : undefined}
           format={format}
           withSeconds={withSeconds}
           minuteStep={minuteStep}
@@ -166,24 +200,41 @@ export const TimePickerInput = factory<{ props: TimePickerInputProps; ref: TimeP
             presets={presets}
             format={format}
             withSeconds={withSeconds}
-            value={current}
+            value={pending.value}
             onSelect={(time) => {
-              commit(buildTimeValue(format, withSeconds, time));
-              if (closeDropdownOnPresetSelect) close();
+              const next = buildTimeValue(format, withSeconds, time);
+              // Closing on a preset commits it, draft or not; otherwise it fills the panel in.
+              if (closeDropdownOnPresetSelect) {
+                pending.commit(next);
+                close();
+              } else {
+                commit(next);
+              }
             }}
             disabled={disabled || readOnly}
           />
         ) : null}
-        {!autoClose ? <PickerActions onDone={close} /> : null}
+        {drafting ? (
+          <PickerActions
+            onCancel={close}
+            cancelLabel={cancelLabel}
+            onDone={() => {
+              pending.apply();
+              close();
+            }}
+            doneLabel={applyLabel}
+          />
+        ) : !autoClose ? (
+          <PickerActions onDone={close} />
+        ) : null}
       </View>
     );
 
-    const computedPanelWidth =
-      panelWidth ?? (withSeconds ? 3 : 2) * columnWidth + (is12h ? columnWidth : 0) + 48;
     if (!allowInput) {
       return (
         <PickerField
           {...fieldProps}
+          styles={slots}
           handleRef={handleRef}
           label={label}
           placeholder={placeholder ?? (is12h ? 'hh:mm AM' : 'hh:mm')}
@@ -199,7 +250,7 @@ export const TimePickerInput = factory<{ props: TimePickerInputProps; ref: TimeP
           onOpenRequest={open}
           onCloseRequest={close}
           onClearValue={clearValue}
-          dropdownType="modal"
+          dropdownType={dropdownType}
           panelTitle={title}
           panelWidth={computedPanelWidth}
           icon="clock"
@@ -225,14 +276,17 @@ export const TimePickerInput = factory<{ props: TimePickerInputProps; ref: TimeP
         style={[PICKER_BUTTON, webStyle({ cursor: disabled ? 'not-allowed' : 'pointer' })]}
         testID={fieldProps.testID ? `${fieldProps.testID}-picker-button` : undefined}
       >
-        <Icon name="clock" size={iconSize} color={disabled ? theme.text.disabled : theme.text.muted} decorative />
+        <Icon name="clock" size={iconSize} color={disabled && resolveDisabledOpacity(theme) === undefined ? theme.text.disabled : theme.text.muted}
+          decorative
+        />
       </Pressable>
     );
 
     return (
-      <View style={style}>
+      <View ref={host.setReference} style={style}>
         <Input
           {...fieldProps}
+          styles={slots}
           ref={inputRef}
           label={label}
           value={draft ?? display}
@@ -254,16 +308,8 @@ export const TimePickerInput = factory<{ props: TimePickerInputProps; ref: TimeP
           }}
           endSection={fieldProps.endSection ?? pickerButton}
         />
-        <DropdownSheet
-          opened={opened}
-          onClose={close}
-          title={title}
-          withCloseButton
-          maxWidth={computedPanelWidth}
-          testID={fieldProps.testID ? `${fieldProps.testID}-sheet` : undefined}
-        >
-          {panel}
-        </DropdownSheet>
+        {host.renderPopover(panel)}
+        {host.renderSheet(panel)}
       </View>
     );
   },
@@ -271,6 +317,7 @@ export const TimePickerInput = factory<{ props: TimePickerInputProps; ref: TimeP
 );
 
 const PANEL: ViewStyle = { alignItems: 'center', paddingHorizontal: 16, paddingBottom: 16 };
+const PANEL_POPOVER: ViewStyle = { paddingTop: 16 };
 const PICKER_BUTTON: ViewStyle = {
   minWidth: 24,
   minHeight: 24,

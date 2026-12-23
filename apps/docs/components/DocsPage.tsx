@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
+import { EditPageLink } from './EditPageLink';
 import { PageLayout, usePageContentInset } from './PageLayout';
 
 /**
@@ -49,6 +50,7 @@ export function DocsPage({
   id,
   style,
   contentContainerStyle,
+  editPath,
 }: {
   children: React.ReactNode;
   id?: string;
@@ -56,11 +58,17 @@ export function DocsPage({
   style?: any;
   /** Passed through to PageLayout's scroll content container. */
   contentContainerStyle?: any;
+  /**
+   * Repo path of the file this page's content is written in. Adds an "Edit this
+   * page" link under the content; see utils/sourceLinks.ts for the paths.
+   */
+  editPath?: string;
 }) {
   return (
     <PageLayout contentContainerStyle={contentContainerStyle}>
       <DocsPageContent id={id} style={style}>
         {children}
+        {editPath ? <EditPageLink path={editPath} /> : null}
       </DocsPageContent>
     </PageLayout>
   );

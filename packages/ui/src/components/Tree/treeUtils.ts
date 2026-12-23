@@ -253,6 +253,37 @@ export const findNodeByHref = (
   return undefined;
 };
 
+/**
+ * Scroll offset that puts a row where `align` asks, for a scroll container
+ * whose current offset is not known directly: `rowY` is the row's position in
+ * the content, `rowTop` its position inside the viewport right now. Returns
+ * `null` when `'nearest'` finds the row already fully visible.
+ */
+export const alignScrollOffset = (
+  align: 'start' | 'center' | 'end' | 'nearest',
+  metrics: { rowY: number; rowHeight: number; rowTop: number; viewportHeight: number }
+): number | null => {
+  const { rowY, rowHeight, rowTop, viewportHeight } = metrics;
+  const toEnd = rowY - (viewportHeight - rowHeight);
+  let target: number;
+  switch (align) {
+    case 'start':
+      target = rowY;
+      break;
+    case 'center':
+      target = rowY - (viewportHeight - rowHeight) / 2;
+      break;
+    case 'end':
+      target = toEnd;
+      break;
+    default:
+      if (rowTop < 0) target = rowY;
+      else if (rowTop + rowHeight > viewportHeight) target = toEnd;
+      else return null;
+  }
+  return Math.max(0, target);
+};
+
 type ModifierKey = 'shiftKey' | 'metaKey' | 'ctrlKey' | 'altKey';
 type ModifierFlags = Partial<Record<ModifierKey, unknown>>;
 

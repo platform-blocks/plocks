@@ -96,4 +96,17 @@ describe('RangeSlider (react-native-web DOM)', () => {
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(low.getAttribute('aria-valuenow')).toBe('45');
   });
+
+  it('shows a decorative halo behind the thumb while it has focus', () => {
+    render(<Slider label="Volume" defaultValue={40} withThumbHalo testID="vol" />);
+    expect(screen.queryByTestId('vol-thumb-halo')).toBeNull();
+
+    fireEvent.focus(screen.getByRole('slider'));
+    const halo = screen.getByTestId('vol-thumb-halo');
+    expect(halo.getAttribute('aria-hidden')).toBe('true');
+    expect(screen.getAllByRole('slider')).toHaveLength(1);
+
+    fireEvent.blur(screen.getByRole('slider'));
+    expect(screen.queryByTestId('vol-thumb-halo')).toBeNull();
+  });
 });

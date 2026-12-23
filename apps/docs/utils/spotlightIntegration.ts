@@ -6,6 +6,7 @@ import { Linking } from 'react-native';
 import { NAV_SECTIONS } from '../config/navigationConfig';
 import {
   getAllNewComponents,
+  loadSearchIndex,
   type NewComponentIndexEntry,
   searchNewDocs
 } from './demosLoader';
@@ -134,9 +135,18 @@ function createNavigationActions(router: any, cycleColorScheme: () => void): Spo
 }
 
 /**
- * Hook for Spotlight integration with unified docs
+ * Hook for Spotlight integration with unified docs. The demo index is fetched
+ * the first time the palette opens; navigation and components match before then.
  */
-export function useSpotlightData(router: any) {
+export function useSpotlightData(router: any, opened: boolean) {
+  const [indexLoaded, setIndexLoaded] = React.useState(false);
+  React.useEffect(() => {
+    if (!opened || indexLoaded) return;
+    let active = true;
+    loadSearchIndex().then(() => { if (active) setIndexLoaded(true); }, () => { /* retried on the next open */ });
+    return () => { active = false; };
+  }, [opened, indexLoaded]);
+
   // The palette's "Toggle Color Scheme" entry used to only log — wire it to the
   // theme context so selecting it actually cycles light/dark/auto.
   const { cycleMode } = useThemeMode();
@@ -163,7 +173,7 @@ export function useSpotlightData(router: any) {
     }
 
     // Search through documentation
-    const searchResults = searchNewDocs(query);
+    const searchResults = indexLoaded ? searchNewDocs(query) : [];
     const searchActions: SpotlightAction[] = searchResults.map(r => ({
       id: r.id,
       label: r.title,
@@ -236,7 +246,7 @@ export function useSpotlightData(router: any) {
     }
 
     return results;
-  }, [router, cycleMode]);
+  }, [router, cycleMode, indexLoaded]);
 
   return {
     getSpotlightActions

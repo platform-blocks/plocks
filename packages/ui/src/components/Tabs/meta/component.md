@@ -31,7 +31,7 @@ props:
     type: "Array<{key: string, label: string, content: React.ReactNode, disabled?: boolean}>"
     description: "Array of tab items with keys, labels, and content"
   - name: "variant"
-    type: "'line' | 'chip' | 'folder'"
+    type: "'line' | 'chip' | 'card' | 'folder' | 'inset' | 'contained'"
     description: "Visual style variant of the tabs"
   - name: "orientation"
     type: "'horizontal' | 'vertical'"

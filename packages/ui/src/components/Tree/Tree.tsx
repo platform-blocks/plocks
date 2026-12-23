@@ -1,13 +1,15 @@
-import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { FlatList, View, type BlurEvent, type FocusEvent, type ViewStyle } from 'react-native';
 
 import { a11yProps } from '../../core/accessibility/a11yProps';
 import { factory } from '../../core/factory/factory';
 import { useLatestCallback } from '../../core/hooks/useLatestCallback';
+import { useReducedMotion } from '../../core/motion/useReducedMotion';
 import { hasDOM, isWeb } from '../../core/platform/flags';
 import { webProps, type WebKeyboardEvent } from '../../core/platform/webProps';
 import { webStyle } from '../../core/platform/webStyle';
 import { useDirection } from '../../core/providers/DirectionProvider';
+import { resolveAccentColor } from '../../core/theme/resolveColors';
 import { useTheme } from '../../core/theme/ThemeProvider';
 import { surfaceInteractionTint } from '../../core/theme/surfaces';
 import { resolveVariantRoles } from '../../core/theme/variantRoles';
@@ -28,6 +30,7 @@ import {
 } from './treePersistence';
 import { resolveTreeMetrics } from './treeSizes';
 import {
+  alignScrollOffset,
   findNode,
   findNodeByHref,
   getCheckState,
@@ -36,11 +39,13 @@ import {
   toggleCheckedIds,
 } from './treeUtils';
 import type {
+  TreeController,
   TreeNode,
   TreePressEvent,
   TreeProps,
   TreeRenderNode,
   TreeRow as TreeRowMeta,
+  TreeScrollToOptions,
 } from './types';
 import { useTreeState } from './useTreeState';
 
@@ -57,7 +62,26 @@ interface FlashListLikeProps {
   estimatedItemSize?: number;
   extraData?: unknown;
   showsVerticalScrollIndicator?: boolean;
+  ref?: React.Ref<VirtualListHandle>;
 }
+
+/** What `scrollTo` needs from either virtualized list (FlashList / FlatList). */
+interface VirtualListHandle {
+  scrollToIndex: (params: { index: number; animated?: boolean; viewPosition?: number }) => void;
+}
+
+/** The measuring methods of a native host view, as far as `scrollTo` uses them. */
+interface MeasurableView {
+  measureLayout?: (
+    relativeTo: unknown,
+    onSuccess: (x: number, y: number, width: number, height: number) => void,
+    onFail?: () => void
+  ) => void;
+  measureInWindow?: (callback: (x: number, y: number, width: number, height: number) => void) => void;
+}
+
+/** Seeks a virtualized list makes before giving up on an unmeasured index. */
+const MAX_SCROLL_RETRIES = 5;
 type FlashListLike = React.ComponentType<FlashListLikeProps>;
 
 /**
@@ -136,9 +160,13 @@ const TreeBase = factory<{ props: TreeProps; ref: View }>((props, ref) => {
     persistKey,
     selectionColor,
     accessibilityLabel,
+    controllerRef,
+    scrollRef,
+    activeStyle = 'fill',
   } = otherProps;
 
   const theme = useTheme();
+  const reducedMotion = useReducedMotion();
   const { isRTL } = useDirection();
   const spacingStyle = useStyleProps(styleProps);
   const metrics = useMemo(() => resolveTreeMetrics(theme, size), [theme, size]);
@@ -176,6 +204,8 @@ const TreeBase = factory<{ props: TreeProps; ref: View }>((props, ref) => {
       chevron: theme.text.secondary,
       disabled: theme.text.disabled,
       guide: surfaceInteractionTint(theme, 'selected'),
+      railBg: surfaceInteractionTint(theme, 'selected'),
+      railBar: resolveAccentColor(theme, selectionColor ?? 'primary') ?? selection.border,
     };
   }, [selectionColor, theme]);
 
@@ -579,6 +609,105 @@ const TreeBase = factory<{ props: TreeProps; ref: View }>((props, ref) => {
     reveal(activeId);
   }, [activeId, reveal, rowIndexById, scrollActiveIntoView]);
 
+  /* ---------------------------------------------------------------- scrollTo */
+
+  const flashList = useRef<VirtualListHandle>(null);
+  // Native, non-virtualized: rows report their host view so it can be measured.
+  const rowViews = useRef<Map<string, View>>(new Map());
+  const registerRowView = useCallback((id: string, view: View | null) => {
+    if (view) rowViews.current.set(id, view);
+    else rowViews.current.delete(id);
+  }, []);
+
+  const virtualScroll = useRef<{ index: number; viewPosition: number; attempts: number } | null>(null);
+  const scrollRetry = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (scrollRetry.current) clearTimeout(scrollRetry.current);
+  }, []);
+
+  // FlatList cannot jump to a row it has not measured (native has no
+  // `getItemLayout`): seek to an estimate, let that window render, try again.
+  const handleScrollToIndexFailed = useCallback(
+    (info: { index: number; averageItemLength: number }) => {
+      const request = virtualScroll.current;
+      const list = fallbackList.current;
+      if (!request || !list || request.attempts >= MAX_SCROLL_RETRIES) return;
+      request.attempts += 1;
+      list.scrollToOffset({ offset: info.averageItemLength * info.index, animated: false });
+      if (scrollRetry.current) clearTimeout(scrollRetry.current);
+      scrollRetry.current = setTimeout(() => {
+        scrollRetry.current = null;
+        fallbackList.current?.scrollToIndex({
+          index: request.index,
+          animated: false,
+          viewPosition: request.viewPosition,
+        });
+      }, 50);
+    },
+    []
+  );
+
+  const scrollToRow = useLatestCallback((id: string, index: number, options?: TreeScrollToOptions) => {
+    const align = options?.align ?? 'nearest';
+    const animated = (options?.animated ?? true) && !reducedMotion;
+
+    // Web: a mounted row aligns itself, in any render path.
+    if (hasDOM) {
+      const element = document.getElementById(rowDomId(id));
+      if (element) {
+        element.scrollIntoView?.({ block: align, behavior: animated ? 'smooth' : 'auto' });
+        return;
+      }
+    }
+
+    if (virtualized) {
+      const list: VirtualListHandle | null = flashList.current ?? fallbackList.current;
+      const viewPosition = align === 'start' ? 0 : align === 'end' ? 1 : 0.5;
+      virtualScroll.current = { index, viewPosition, attempts: 0 };
+      list?.scrollToIndex({ index, animated, viewPosition });
+      return;
+    }
+
+    // Native, non-virtualized: the tree is plain views inside the caller's
+    // ScrollView. Measure the row against the scroll content (its absolute
+    // offset) and against the window (where it sits in the viewport now).
+    const scroll = scrollRef?.current;
+    const row = rowViews.current.get(id) as unknown as MeasurableView | undefined;
+    const content = scroll?.getInnerViewRef?.();
+    if (!scroll || !row?.measureLayout || !content) return;
+    const viewport = (scroll.getNativeScrollRef?.() ?? scroll) as MeasurableView;
+
+    row.measureLayout(content, (_x, rowY, _width, rowHeight) => {
+      if (align === 'start' || !row.measureInWindow || !viewport.measureInWindow) {
+        scroll.scrollTo({ y: Math.max(0, rowY), animated });
+        return;
+      }
+      row.measureInWindow((_rx, rowWindowY) => {
+        viewport.measureInWindow?.((_sx, viewportY, _sw, viewportHeight) => {
+          const target = alignScrollOffset(align, {
+            rowY,
+            rowHeight,
+            rowTop: rowWindowY - viewportY,
+            viewportHeight,
+          });
+          if (target !== null) scroll.scrollTo({ y: target, animated });
+        });
+      });
+    });
+  });
+
+  const { getNodePath, scrollTo, setScrollHandler } = tree;
+  useEffect(() => {
+    setScrollHandler(scrollToRow);
+    return () => setScrollHandler(null);
+  }, [scrollToRow, setScrollHandler]);
+
+  useImperativeHandle(
+    controllerRef,
+    (): TreeController => ({ getNodePath, scrollTo }),
+    [getNodePath, scrollTo]
+  );
+
   /* ------------------------------------------------------------------ render */
 
   // With nowhere to route a press, an `href` row stays a plain anchor and the
@@ -627,10 +756,14 @@ const TreeBase = factory<{ props: TreeProps; ref: View }>((props, ref) => {
         onPress={handleRowPress}
         onToggle={handleDisclosureToggle}
         onCheck={handleCheck}
+        railActive={activeStyle === 'rail'}
+        // Only a plain native tree measures rows; elsewhere the ref is unused.
+        rowRef={!isWeb && !virtualized && scrollRef ? registerRowView : undefined}
       />
     );
   }, [
     activeId,
+    activeStyle,
     cascadeCheck,
     checkboxes,
     checkedSet,
@@ -654,10 +787,13 @@ const TreeBase = factory<{ props: TreeProps; ref: View }>((props, ref) => {
     renderLabel,
     rowDomId,
     rowStyle,
+    registerRowView,
+    scrollRef,
     selectable,
     selectedSet,
     showGuides,
     striped,
+    virtualized,
   ]);
 
   // Animated rendering nests each branch inside a `Collapse`, so the DOM gains
@@ -745,6 +881,7 @@ const TreeBase = factory<{ props: TreeProps; ref: View }>((props, ref) => {
         <View style={FILL}>
           {FlashListComponent ? (
             <FlashListComponent
+              ref={flashList}
               data={rows}
               keyExtractor={keyExtractor}
               renderItem={renderItem}
@@ -759,6 +896,7 @@ const TreeBase = factory<{ props: TreeProps; ref: View }>((props, ref) => {
               renderRow={renderRow}
               rowHeight={metrics.rowHeight}
               onWindowChange={retryReveal}
+              onScrollToIndexFailed={handleScrollToIndexFailed}
               focusedId={focusedId}
               onFocusedMount={setMountedFocusedId}
             />

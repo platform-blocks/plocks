@@ -1,5 +1,6 @@
-import type { FieldHandle } from '@plocks/ui';
-import type { PickerFieldBaseProps } from '../DatePickerInput/PickerField';
+import type { FieldHandle, StylesApiProps } from '@plocks/ui';
+import type { PickerDropdownProps } from '../DatePickerInput/dropdownType';
+import type { PickerFieldBaseProps, PickerFieldStylesNames } from '../DatePickerInput/PickerField';
 import type { TimePickerPresets, TimePickerProps, TimePickerValue } from '../TimePicker/types';
 
 /** Panel behavior forwarded verbatim to the inline `<TimePicker/>` in the sheet. */
@@ -9,12 +10,33 @@ type ForwardedPanelProps = Pick<
 >;
 
 /**
+ * Named parts of a TimePickerInput, for the `styles` prop and
+ * `theme.components.TimePickerInput.styles`.
+ *
+ * - `root` — the outer wrapper (label, frame and messages)
+ * - `label` — the label text
+ * - `description` — the description text under the label
+ * - `error` — the error message text
+ * - `helperText` — the helper (or success) message text
+ * - `frame` — the bordered box
+ * - `input` — the editable time (the value text without `allowInput`)
+ * - `startSection` — wrapper around `startSection`
+ * - `endSection` — wrapper around the clock button / icon
+ * - `dropdown` — the anchored popover surface (`dropdownType="popover"`)
+ */
+export type TimePickerInputStylesNames = Exclude<PickerFieldStylesNames, 'pills' | 'pill'>;
+
+/**
  * A time field: type a time (`allowInput`, default) or pick it from the time
  * panel opened by the clock button. Extends the shared field props (label,
  * description, error, helperText, required, disabled, readOnly, size, radius,
  * variant, …).
  */
-export interface TimePickerInputProps extends PickerFieldBaseProps, ForwardedPanelProps {
+export interface TimePickerInputProps
+  extends PickerFieldBaseProps,
+    ForwardedPanelProps,
+    PickerDropdownProps,
+    StylesApiProps<TimePickerInputStylesNames, TimePickerInputProps> {
   value?: TimePickerValue | null;
   defaultValue?: TimePickerValue | null;
   /** Emits `null` when the field is cleared, which the inline panel never does. */

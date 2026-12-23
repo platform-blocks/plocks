@@ -29,6 +29,37 @@ describe('NumberInput (react-native-web DOM)', () => {
     expect(onChange).toHaveBeenLastCalledWith(-1);
   });
 
+  it('steps by largeStep on Shift+Arrow and PageUp / PageDown, and by smallStep on Alt+Arrow', () => {
+    const onChange = jest.fn();
+    render(<NumberInput label="Quantity" defaultValue={50} largeStep={20} smallStep={0.5} onChange={onChange} />);
+    const spin = screen.getByRole('spinbutton', { name: 'Quantity' });
+
+    fireEvent.keyDown(spin, { key: 'PageUp' });
+    expect(onChange).toHaveBeenLastCalledWith(70);
+    fireEvent.keyDown(spin, { key: 'PageDown' });
+    expect(onChange).toHaveBeenLastCalledWith(50);
+    fireEvent.keyDown(spin, { key: 'ArrowUp', shiftKey: true });
+    expect(onChange).toHaveBeenLastCalledWith(70);
+    fireEvent.keyDown(spin, { key: 'ArrowDown', altKey: true });
+    expect(onChange).toHaveBeenLastCalledWith(69.5);
+  });
+
+  it('pages by step × shiftMultiplier when largeStep is not set', () => {
+    const onChange = jest.fn();
+    render(<NumberInput label="Quantity" defaultValue={0} step={2} onChange={onChange} />);
+    fireEvent.keyDown(screen.getByRole('spinbutton', { name: 'Quantity' }), { key: 'PageUp' });
+    expect(onChange).toHaveBeenLastCalledWith(20);
+  });
+
+  it('controlsPosition="sides" puts the decrement button before the field and the increment after', () => {
+    render(<NumberInput label="Quantity" defaultValue={1} withControls controlsPosition="sides" />);
+    const spin = screen.getByRole('spinbutton', { name: 'Quantity' });
+    const minus = screen.getByRole('button', { name: 'Decrease value' });
+    const plus = screen.getByRole('button', { name: 'Increase value' });
+    expect(minus.compareDocumentPosition(spin) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(spin.compareDocumentPosition(plus) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it('names its step buttons', () => {
     render(<NumberInput label="Quantity" defaultValue={1} withSideButtons />);
     expect(screen.getByRole('button', { name: 'Increase value' })).toBeTruthy();

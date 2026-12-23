@@ -3,7 +3,9 @@ import type React from 'react';
 import type { WebKeyboardEvent } from '../../core/platform/webProps';
 import type { ThemeColor } from '../../core/theme/resolveColors';
 import type { SizeValue } from '../../core/theme/types';
+import type { StylesApiProps } from '../../core/theme/slotStyles';
 import type { FieldBaseProps } from '../_internal/Field/fieldProps';
+import type { ChoiceFieldStylesNames } from '../Checkbox/ChoiceField';
 
 /**
  * Visual variant of a `RadioGroup`.
@@ -26,12 +28,30 @@ export type RadioLabelPosition = 'left' | 'right';
 export type RadioVariant = 'filled' | 'light';
 
 /**
+ * Named parts of a Radio, for the `styles` prop and
+ * `theme.components.Radio.styles` (which also reaches the radios a default
+ * `RadioGroup` renders).
+ *
+ * - `root` — the outer wrapper (control, label block and footer)
+ * - `body` — the row holding the control and its label block
+ * - `control` — the pressable around the circle (the focusable element)
+ * - `indicator` — the drawn circle
+ * - `label` — the label text
+ * - `description` — the description text under the label
+ * - `error` — the error message text
+ * - `helperText` — the helper (or success) message text
+ */
+export type RadioStylesNames = ChoiceFieldStylesNames | 'control' | 'indicator';
+
+/**
  * Props for a single `Radio`.
  *
  * `style`, spacing and layout props apply to the root (dot + label + footer);
  * `ref` and `testID` go to the focusable radio itself.
  */
-export interface RadioProps extends Omit<FieldBaseProps, 'variant' | 'keyboardFocusId' | 'radius'> {
+export interface RadioProps
+  extends Omit<FieldBaseProps, 'variant' | 'keyboardFocusId' | 'radius'>,
+    StylesApiProps<RadioStylesNames, RadioProps> {
   /** Value reported to `onChange` when this radio is picked. */
   value: string;
 

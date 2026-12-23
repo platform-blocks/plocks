@@ -15,7 +15,9 @@ import { factory } from '../../core/factory/factory';
 import { webProps } from '../../core/platform/webProps';
 import { useKeyboardFocusOptional } from '../../core/providers/KeyboardManagerProvider';
 import { useIsMobile } from '../../core/responsive';
+import { useSlotStyles } from '../../core/theme/slotStyles';
 import { useTheme } from '../../core/theme/ThemeProvider';
+import { resolveDisabledOpacity } from '../../core/theme/tokens';
 import { getLayoutStyles, extractLayoutProps } from '../../core/utils/layout';
 import { useMergedRef } from '../../core/utils/mergeRefs';
 import { mergeSlotProps } from '../../core/utils/mergeSlotProps';
@@ -25,7 +27,7 @@ import { useDisclaimer, extractDisclaimerProps } from '../_internal/Disclaimer/d
 import { Field, FieldBoundary, useFieldContext, type FieldRenderProps } from '../_internal/Field/Field';
 import { getFieldFrameStyles } from '../_internal/Field/fieldFrameStyles';
 import { getInputRootStyles } from './styles';
-import type { TextInputBaseProps, TextInputFocusEvent } from './types';
+import type { InputStylesNames, TextInputBaseProps, TextInputFocusEvent } from './types';
 
 export type { TextInputBaseProps } from './types';
 
@@ -103,9 +105,15 @@ export const TextInputBase = factory<{
     onFocus,
     onBlur,
     containerProps,
+    styles: stylesProp,
   } = otherProps;
 
   const theme = useTheme();
+  // Fields built on this shell (Input, NumberInput, ...) resolve their own
+  // `styles` and pass the result down; it comes through here unchanged.
+  const slots = useSlotStyles<InputStylesNames, TextInputBaseProps>('TextInputBase', stylesProp, props);
+  // The root part is applied here (it must sit under the layout props), not by `Field`.
+  const fieldSlots = useMemo(() => (slots.root ? { ...slots, root: undefined } : slots), [slots]);
   const isMobile = useIsMobile();
   const renderDisclaimer = useDisclaimer(disclaimerData.disclaimer, disclaimerData.disclaimerProps);
   const outerField = useFieldContext();
@@ -217,10 +225,15 @@ export const TextInputBase = factory<{
       flat?.maxWidth !== undefined
     );
   }, [styleProps.w, styleProps.maw, style]);
+  // Inside another field the outer `Field` fades a disabled group; an input
+  // disabled on its own fades its own root (`theme.states.disabledOpacity`).
+  const disabledFade = resolveDisabledOpacity(theme);
   const rootStyle = [
     rootStyles.root,
     flex !== undefined ? { flex, width: 'auto' as const, minWidth: 0 } : null,
     explicitlySized ? rootStyles.unfloored : null,
+    headless && disabled && !outerField?.disabled && disabledFade !== undefined ? { opacity: disabledFade } : null,
+    slots.root,
     // `fullWidth` first, so an explicit `w` (in `spacingStyles`) wins.
     layoutStyles,
     spacingStyles,
@@ -244,11 +257,14 @@ export const TextInputBase = factory<{
       selectionColorProp ?? (fieldDisabled ? theme.text.disabled : theme.text.primary);
 
     return (
-      <View style={frame.frame}>
+      <View style={slots.frame ? [frame.frame, slots.frame] : frame.frame}>
         {isFocused && !fieldDisabled && variant !== 'unstyled' ? <View style={frame.focusRing} /> : null}
         {startSection ? (
           <FieldBoundary>
-            <View {...mergeSlotProps({ style: frame.startSection }, startSectionProps)}>{startSection}</View>
+            <View {...mergeSlotProps(
+                { style: slots.startSection ? [frame.startSection, slots.startSection] : frame.startSection },
+                startSectionProps
+              )}>{startSection}</View>
           </FieldBoundary>
         ) : null}
 
@@ -270,13 +286,16 @@ export const TextInputBase = factory<{
             {...restTextInputProps}
             {...webProps({ dataSet: PLOCKS_INPUT_DATASET })}
             editable={editable}
-            style={[frame.input, inputColor ? { color: inputColor } : null, inputFontSize !== undefined ? { fontSize: inputFontSize } : null, textInputStyle]}
+            style={[frame.input, slots.input, inputColor ? { color: inputColor } : null, inputFontSize !== undefined ? { fontSize: inputFontSize } : null, textInputStyle]}
           />
         </View>
 
         {showClearButton || endSection ? (
           <FieldBoundary>
-            <View {...mergeSlotProps({ style: frame.endSection }, endSectionProps)}>
+            <View {...mergeSlotProps(
+                { style: slots.endSection ? [frame.endSection, slots.endSection] : frame.endSection },
+                endSectionProps
+              )}>
               {showClearButton ? (
                 <ClearButton
                   onPress={handleClear}
@@ -326,6 +345,7 @@ export const TextInputBase = factory<{
       labelFor
       labelProps={labelProps}
       descriptionProps={descriptionProps}
+      styles={fieldSlots}
       style={rootStyle}
       containerProps={containerProps}
     >

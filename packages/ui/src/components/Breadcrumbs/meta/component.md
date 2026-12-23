@@ -9,6 +9,8 @@ props:
   items: Array of `{ label, href?, icon?, onPress?, disabled? }` objects
   separator: Custom separator (string or React node) — defaults to '/'
   maxItems: Collapse middle items when total exceeds this number
+  collapse: Move links that do not fit on one line into an overflow menu (`true` or `{ minVisible }`)
+  overflowLabel: Accessible name of the overflow menu trigger
   size: Size token controlling fontSize + icon size + height
   showIcons: Render the per-item icon
   textStyle: Raw TextStyle escape hatch applied to each item label
@@ -19,6 +21,7 @@ examples:
   - basic
   - separators
   - sizes
+  - collapse
 ---
 
 Breadcrumbs displays the path to the current page as navigation links.

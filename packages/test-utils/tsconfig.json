@@ -1,0 +1,61 @@
+// Typecheck config. `@plocks/ui` resolves to its source here, so no build is
+// needed; tsconfig.build.json resolves it to its published types instead.
+// See packages/ui/tsconfig.json for options.
+{
+  "compilerOptions": {
+    "types": [
+      "node",
+      "jest"
+    ],
+    "target": "es2020",
+    "lib": [
+      "es2020",
+      "dom"
+    ],
+    "module": "esnext",
+    "moduleResolution": "node",
+    "ignoreDeprecations": "6.0",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "allowSyntheticDefaultImports": true,
+    "resolveJsonModule": true,
+    "jsx": "react-native",
+    "paths": {
+      "@plocks/test-utils": [
+        "./src/index.ts"
+      ],
+      "@plocks/test-utils/native": [
+        "./src/native/index.ts"
+      ],
+      "@plocks/test-utils/web": [
+        "./src/web/index.ts"
+      ],
+      "@plocks/test-utils/mocks/*": [
+        "./src/mocks/*"
+      ],
+      "@plocks/ui": [
+        "../ui/src/index.ts"
+      ],
+      "@plocks/charts": [
+        "../charts/src/index.ts"
+      ]
+    }
+  },
+  "include": [
+    "src/**/*",
+    // @plocks/ui's ambient additions to React Native's types (web-only props).
+    "../ui/src/core/platform/react-native-web.d.ts",
+    "../ui/src/components/Icon/icons/tabler-deep-imports.d.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "lib",
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    "src/**/__tests__/**/*",
+    "src/**/__web_tests__/**/*",
+    "src/**/__fixtures__/**/*"
+  ]
+}

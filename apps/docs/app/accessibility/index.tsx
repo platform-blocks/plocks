@@ -9,6 +9,7 @@ import {
 import { CodeBlock } from '@plocks/code';
 import { DocsPage } from 'components';
 import { DocsPageHeader } from '../../components/DocsPageHeader';
+import { GUIDE_SOURCE_PATHS } from '../../utils/sourceLinks';
 import AccessibilityDemoWithProvider from '../../components/examples/AccessibilityDemo';
 import {
   ACCESSIBILITY_BADGES,
@@ -35,7 +36,7 @@ const BulletList: React.FC<{ items: string[] }> = ({ items }) => (
 
 const AccessibilityPage = () => {
   return (
-    <DocsPage>
+    <DocsPage editPath={GUIDE_SOURCE_PATHS['/accessibility']}>
       <Column gap="2xl">
         <Column gap="md">
           <DocsPageHeader>{ACCESSIBILITY_TITLE}</DocsPageHeader>

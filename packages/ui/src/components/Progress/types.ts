@@ -4,6 +4,7 @@ import type { BaseProps, RadiusValue } from '../../core/types/base';
 import type { LayoutProps } from '../../core/utils/layout';
 import type { SizeValue } from '../../core/theme/types';
 import type { ThemeColor } from '../../core/theme/resolveColors';
+import type { StylesApiProps } from '../../core/theme/slotStyles';
 import type { WebMouseEvent } from '../../core/platform/webProps';
 import type { TooltipPropValue } from '../Tooltip';
 import type { TextProps } from '../Text';
@@ -68,7 +69,24 @@ export interface ProgressInteractionProps {
   onBlur?: () => void;
 }
 
-export interface ProgressProps extends BaseProps<ViewStyle>, LayoutProps, ProgressFieldProps {
+/**
+ * Named parts of a Progress bar, for the `styles` prop and
+ * `theme.components.Progress.styles`.
+ *
+ * - `root` — the wrapper around a labelled bar (only rendered with `label`, `description` or `error`)
+ * - `track` — the unfilled track (`style` wins over it)
+ * - `bar` — the filled part
+ * - `label` — the label text
+ * - `description` — the description text
+ * - `error` — the error message text
+ */
+export type ProgressStylesNames = 'root' | 'track' | 'bar' | 'label' | 'description' | 'error';
+
+export interface ProgressProps
+  extends BaseProps<ViewStyle>,
+    LayoutProps,
+    ProgressFieldProps,
+    StylesApiProps<ProgressStylesNames, ProgressProps> {
   /** Completion, 0–100 (clamped). */
   value: number;
   /** Bar thickness: a control-size token (`getControlSize(theme, size).height`) or pixels. @default 'md' */
@@ -86,7 +104,10 @@ export interface ProgressProps extends BaseProps<ViewStyle>, LayoutProps, Progre
   orientation?: ProgressOrientation;
   /** Length along the main axis. Vertical bars default to 160. */
   length?: number | `${number}%`;
-  /** Track (unfilled) color. Defaults to the theme's `backgrounds.border`. */
+  /**
+   * Track (unfilled) color.
+   * @default theme.backgrounds.track, else theme.backgrounds.border
+   */
   trackColor?: string;
   /** Accessible name. Defaults to the `label` (web: by reference). */
   'aria-label'?: string;
@@ -130,7 +151,10 @@ export interface ProgressRootProps extends BaseProps<ViewStyle>, LayoutProps, Pr
   orientation?: ProgressOrientation;
   /** Length along the main axis. Vertical roots default to 160. */
   length?: number | `${number}%`;
-  /** Track (unfilled) color. Defaults to the theme's `backgrounds.border`. */
+  /**
+   * Track (unfilled) color.
+   * @default theme.backgrounds.track, else theme.backgrounds.border
+   */
   trackColor?: string;
   /** Default `transitionDuration` for child sections. */
   transitionDuration?: number;

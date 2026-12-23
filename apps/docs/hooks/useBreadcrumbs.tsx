@@ -2,6 +2,7 @@ import { usePathname, useRouter } from 'expo-router';
 import { findNavItem } from '../config/navigationConfig';
 import { Icon } from '@plocks/ui';
 import { componentMatchesPackage } from '../utils/componentRoute';
+import { findChangelogEntry } from '../config/changelog';
 
 // Define BreadcrumbItem interface locally since it's not exported
 interface BreadcrumbItem {
@@ -116,8 +117,10 @@ export function useBreadcrumbs(): BreadcrumbItem[] {
         disabled: currentPath === pathname
       });
     } else {
+      // A release's segment is its version with dashes (`0-5-0`); show the version.
+      const release = segments[0] === 'changelog' && i === 1 ? findChangelogEntry(segments[i]) : undefined;
       // Generate breadcrumb from path segment
-      const label = segments[i]
+      const label = release?.title ?? segments[i]
         .split('-')
         .map(word => word.charAt(0).toUpperCase() + word.slice(1))
         .join(' ');

@@ -518,3 +518,146 @@ describe('nested ToastProviders', () => {
     expect(screen.getAllByText('Again')).toHaveLength(1);
   });
 });
+
+describe('ToastProvider auto-close progress position', () => {
+  const HIDDEN = { includeHiddenElements: true };
+  const flat = (node: { props: { style?: unknown } }) => require('react-native').StyleSheet.flatten(node.props.style);
+
+  it('draws the line along the bottom edge unless told otherwise', () => {
+    renderWithProvider(
+      <>
+        <Trigger label="default" options={{ title: 'A', testID: 'a', autoHide: 5000, withAutoCloseProgress: true }} />
+        <Trigger label="top" options={{ title: 'B', testID: 'b', autoHide: 5000, withAutoCloseProgress: true, autoCloseProgressPosition: 'top' }} />
+      </>,
+    );
+    press('default');
+    press('top');
+    expect(flat(screen.getByTestId('a-progress', HIDDEN))).toMatchObject({ bottom: 0 });
+    expect(flat(screen.getByTestId('a-progress', HIDDEN)).top).toBeUndefined();
+    expect(flat(screen.getByTestId('b-progress', HIDDEN))).toMatchObject({ top: 0 });
+    expect(flat(screen.getByTestId('b-progress', HIDDEN)).bottom).toBeUndefined();
+  });
+
+  it('takes the provider default, which a toast can override', () => {
+    renderWithProvider(
+      <>
+        <Trigger label="inherits" options={{ title: 'A', testID: 'a', autoHide: 5000 }} />
+        <Trigger label="overrides" options={{ title: 'B', testID: 'b', autoHide: 5000, autoCloseProgressPosition: 'bottom' }} />
+      </>,
+      { withAutoCloseProgress: true, autoCloseProgressPosition: 'top' },
+    );
+    press('inherits');
+    press('overrides');
+    expect(flat(screen.getByTestId('a-progress', HIDDEN))).toMatchObject({ top: 0 });
+    expect(flat(screen.getByTestId('b-progress', HIDDEN))).toMatchObject({ bottom: 0 });
+  });
+});
+
+describe('ToastProvider snackbar presentation', () => {
+  const flat = (node: { props: { style?: unknown } }) => require('react-native').StyleSheet.flatten(node.props.style);
+  /** Style of the stack container holding the toast with this testID. */
+  const stackStyle = (testID: string) => {
+    let node = screen.getByTestId(`${testID}-slot`).parent;
+    while (node && flat(node)?.width !== 400) node = node.parent;
+    return flat(node!);
+  };
+
+  it('shows an unchanged show() call as a single-line bar at the bottom centre', () => {
+    renderWithProvider(
+      <Trigger options={{ title: 'Saved', message: 'Draft stored', testID: 'snack', position: 'top-right' }} />,
+      { presentation: 'snackbar' },
+    );
+    press('show');
+
+    const line = screen.getByText(/Draft stored/);
+    expect(line.props.numberOfLines).toBe(1);
+    // The title leads the same line instead of sitting on its own.
+    expect(screen.getByText(/Saved/)).toBeTruthy();
+    // No close button unless asked for.
+    expect(screen.queryByLabelText('Close notification')).toBeNull();
+
+    expect(flat(screen.getByTestId('snack-slot'))).toMatchObject({ bottom: 0 });
+    expect(stackStyle('snack').bottom).toBe(16);
+    expect(stackStyle('snack').top).toBeUndefined();
+  });
+
+  it('sits above the bottom safe-area inset', () => {
+    const { SafeAreaInsetsContext } = require('react-native-safe-area-context');
+    render(
+      <SafeAreaInsetsContext.Provider value={{ top: 47, bottom: 34, left: 0, right: 0 }}>
+        <ToastProvider presentation="snackbar">
+          <Trigger options={{ message: 'Saved', testID: 'snack' }} />
+        </ToastProvider>
+      </SafeAreaInsetsContext.Provider>,
+    );
+    press('show');
+    expect(stackStyle('snack').bottom).toBe(16 + 34);
+  });
+
+  it('shows one at a time: a new snackbar replaces the current one', () => {
+    renderWithProvider(
+      <>
+        <Trigger label="first" options={{ message: 'First', autoHide: 0 }} />
+        <Trigger label="second" options={{ message: 'Second', autoHide: 0 }} />
+      </>,
+      { presentation: 'snackbar' },
+    );
+    press('first');
+    press('second');
+    // The first is on its way out (still mounted for its exit), then gone.
+    advance(1000);
+    expect(screen.queryByText('First')).toBeNull();
+    expect(screen.getByText('Second')).toBeTruthy();
+  });
+
+  it('runs the action and dismisses', () => {
+    const onPress = jest.fn();
+    renderWithProvider(
+      <Trigger options={{ message: 'Message archived', autoHide: 0, action: { label: 'Undo', onPress } }} />,
+      { presentation: 'snackbar' },
+    );
+    press('show');
+    act(() => { fireEvent.press(screen.getByLabelText('Undo')); });
+    expect(onPress).toHaveBeenCalledTimes(1);
+    advance(1000);
+    expect(screen.queryByText('Message archived')).toBeNull();
+  });
+
+  it('can be chosen per call, without disturbing toasts', () => {
+    renderWithProvider(
+      <>
+        <Trigger label="toast" options={{ title: 'Toast', autoHide: 0, position: 'bottom-center' }} />
+        <Trigger label="snack" options={{ message: 'Snack', autoHide: 0, presentation: 'snackbar' }} />
+        <Trigger label="snack2" options={{ message: 'Snack two', autoHide: 0, presentation: 'snackbar' }} />
+      </>,
+    );
+    press('toast');
+    press('snack');
+    press('snack2');
+    advance(1000);
+    expect(screen.getByText('Toast')).toBeTruthy();
+    expect(screen.getByLabelText('Close notification')).toBeTruthy();
+    expect(screen.queryByText('Snack')).toBeNull();
+    expect(screen.getByText('Snack two')).toBeTruthy();
+  });
+
+  it('lets a call opt back into a toast under a snackbar provider', () => {
+    renderWithProvider(
+      <Trigger options={{ title: 'Full toast', autoHide: 0, presentation: 'toast' }} />,
+      { presentation: 'snackbar' },
+    );
+    press('show');
+    expect(screen.getByLabelText('Close notification')).toBeTruthy();
+  });
+
+  it('shows an action on a regular toast too', () => {
+    const onPress = jest.fn();
+    renderWithProvider(<Trigger options={{ title: 'Deleted', autoHide: 0, action: { label: 'Undo', onPress } }} />);
+    press('show');
+    act(() => { fireEvent.press(screen.getByLabelText('Undo')); });
+    expect(onPress).toHaveBeenCalledTimes(1);
+    // A toast's action does not dismiss it.
+    advance(1000);
+    expect(screen.getByText('Deleted')).toBeTruthy();
+  });
+});

@@ -1,2 +1,2 @@
 export { Switch } from './Switch';
-export type { SwitchProps, SwitchVariant, SwitchLabelPosition } from './types';
+export type { SwitchProps, SwitchStylesNames, SwitchVariant, SwitchLabelPosition } from './types';

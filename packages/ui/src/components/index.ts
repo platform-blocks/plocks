@@ -233,3 +233,51 @@ export * from './_internal/Accessibility/AccessibilityHelpers';
 
 // Sound components
 // export * from './Sound/SoundSystemDemo';
+
+// Added in 0.5.0
+export { CompareSlider } from './CompareSlider';
+export type { CompareSliderProps, CompareSliderHandleState, CompareSliderOrientation } from './CompareSlider';
+export { ColorWheel, hueToColor } from './ColorWheel';
+export type { ColorWheelProps } from './ColorWheel';
+export { DownloadTrigger, downloadFile } from './DownloadTrigger';
+export type {
+  DownloadTriggerProps,
+  DownloadTriggerApi,
+  DownloadFileOptions,
+  DownloadFileResult,
+  DownloadData,
+  DownloadContent,
+} from './DownloadTrigger';
+export { Stat, StatLabel, StatValue, StatDiff, StatDescription } from './Stat';
+export type { StatProps, StatLabelProps, StatValueProps, StatDiffProps, StatDescriptionProps, StatValueFormatProps, StatSize, StatAlign } from './Stat';
+export { Persona, getInitials, getPresenceLabel } from './Persona';
+export type { PersonaProps, PersonaAvatarConfig, PersonaPresenceStatus, PersonaPresenceValue, PersonaSize } from './Persona';
+export { FileSize, formatBytes } from './FileSize';
+export type { FileSizeProps, FormatBytesOptions } from './FileSize';
+export { Editable, EditablePreview, EditableInput, EditableControl, EditableEditTrigger, EditableSubmitTrigger, EditableCancelTrigger, useEditableContext } from './Editable';
+export type { EditableProps, EditablePreviewProps, EditableInputProps, EditableControlProps, EditableTriggerProps, EditableContextValue, EditableActivationMode } from './Editable';
+export { Timer, TimerSegment, TimerSeparator, TimerControl, useTimerContext } from './Timer';
+export { MenuEmpty, MenuLoadMore, MenuScrollArea } from './Menu';
+export type { MenuEmptyProps, MenuLoadMoreProps, MenuScrollAreaProps } from './Menu';
+export type { ScrollAreaFade } from './ScrollArea';
+export type { ToastPresentation, ToastAutoCloseProgressPosition } from './Toast';
+export type { AlertSize } from './Alert';
+export { useAccordion } from './Accordion';
+export type { AccordionController } from './Accordion';
+export type { BreadcrumbsCollapseOptions } from './Breadcrumbs';
+export type { TreeController, TreeScrollAlign, TreeScrollToOptions, TreeScrollHandler, TreeScrollable } from './Tree';
+export { Tour, TourTarget, useTour } from './Tour';
+export type { TourProps, TourTargetProps, TourStep, TourStepContext, TourCardContext, TourController, TourLabels, TourRect, TourScrollRef, UseTourOptions } from './Tour';
+export { Drawer } from './Drawer';
+export type { DrawerProps, DrawerPosition, DrawerSize } from './Drawer';
+export { useDialogCloseGuard } from './Dialog';
+export type { DialogCloseReason, DialogCloseGuard, DialogCloseOptions, DialogSnapPoint, DialogFooterProps } from './Dialog';
+export { createDataTableStore, useDataTable, useDataTableState, DataTableGlobalFilter, DataTableColumnVisibilityToggle, DataTableExportButton, DataTableSelectionBar } from './DataTable';
+export type { DataTableStore, DataTableStoreOptions, DataTableState, DataTableFacet, DataTableGlobalFilterProps, DataTableColumnVisibilityToggleProps, DataTableExportButtonProps, DataTableSelectionBarProps, DataTableSelectionBarContext } from './DataTable';
+export { ImageCropper } from './ImageCropper';
+export type { ImageCropperProps, ImageCropperRef, ImageCropperLabels, ImageCropperShape, ImageCropperExportOptions, ImageCropperFile, CropRect, CropFlip, CropSize } from './ImageCropper';
+export { Tilt, TiltLayer } from './Tilt';
+export type { TiltProps, TiltLayerProps } from './Tilt';
+export { StatCountdown, formatCountdown } from './Stat';
+export type { StatCountdownProps } from './Stat';
+export type { TourCloseReason } from './Tour';

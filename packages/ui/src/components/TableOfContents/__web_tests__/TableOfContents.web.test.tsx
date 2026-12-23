@@ -67,4 +67,18 @@ describe('TableOfContents (react-native-web DOM)', () => {
     fireEvent.click(screen.getByRole('link', { name: 'Outro' }));
     expect(calls).toEqual([null, 'outro']);
   });
+
+  it('variant="rail" keeps the link semantics; the rail itself is hidden from assistive technology', async () => {
+    render(
+      <PlocksProvider>
+        <TableOfContents container="article" variant="rail" />
+      </PlocksProvider>
+    );
+    await flush();
+    expect(screen.getAllByRole('link').map((l) => l.textContent)).toEqual(['Intro', 'Details', 'Outro']);
+    expect(screen.getByTestId('toc-rail').getAttribute('aria-hidden')).toBe('true');
+    fireEvent.click(screen.getByRole('link', { name: 'Outro' }));
+    expect(screen.getByRole('link', { name: 'Outro' }).getAttribute('aria-current')).toBe('location');
+  });
 });
+

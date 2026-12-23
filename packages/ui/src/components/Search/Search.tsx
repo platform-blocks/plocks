@@ -8,8 +8,9 @@ import { useLatestCallback } from '../../core/hooks/useLatestCallback';
 import { useThemedStyles } from '../../core/hooks/useThemedStyles';
 import { webStyle } from '../../core/platform/webStyle';
 import { getComponentDefaultRadius } from '../../core/theme/radius';
+import { useSlotStyles } from '../../core/theme/slotStyles';
 import { useTheme } from '../../core/theme/ThemeProvider';
-import { getControlSize, resolveRadius, resolveSpacing } from '../../core/theme/tokens';
+import { getControlSize, resolveDisabledOpacity, resolveRadius, resolveSpacing } from '../../core/theme/tokens';
 import { useMergedRef } from '../../core/utils/mergeRefs';
 import { resolveStyleProps, extractStyleProps } from '../../core/utils/spacing';
 import { useControllableState } from '../../hooks/useControllableState/useControllableState';
@@ -19,7 +20,7 @@ import type { ExtendedTextInputProps } from '../Input/types';
 import { Space } from '../Space';
 import { useSurfaceStyles } from '../Surface/useSurfaceStyles';
 import { Text } from '../Text';
-import type { SearchProps } from './types';
+import type { SearchProps, SearchStylesNames } from './types';
 
 const SEARCHBOX_PROPS: ExtendedTextInputProps = a11yProps({ role: 'searchbox' });
 
@@ -55,9 +56,11 @@ export const Search = factory<{ props: SearchProps; ref: TextInput }>(
       testID,
       buttonMode = false,
       onPress,
+      styles: stylesProp,
     } = otherProps;
 
     const theme = useTheme();
+    const slots = useSlotStyles<SearchStylesNames, SearchProps>('Search', stylesProp, props);
     const triggerSurface = useSurfaceStyles({ raised: true, withBorder: true, shadow: 'none' });
     const spacingStyles = resolveStyleProps(styleProps, theme);
     const inputRef = useRef<TextInput | null>(null);
@@ -159,8 +162,10 @@ export const Search = factory<{ props: SearchProps; ref: TextInput }>(
     }, [onPress]);
 
     if (buttonMode) {
+      // `theme.states.disabledOpacity`: a disabled launcher fades like every other disabled control.
+      const disabledFade = disabled ? resolveDisabledOpacity(theme) : undefined;
       return (
-        <View style={spacingStyles}>
+        <View style={slots.root ? [slots.root, spacingStyles] : spacingStyles}>
           <Pressable
             onPress={handleButtonPress}
             disabled={disabled}
@@ -172,11 +177,13 @@ export const Search = factory<{ props: SearchProps; ref: TextInput }>(
               // whatever surface it's placed on rather than assuming the page.
               { backgroundColor: triggerSurface.token.background, borderColor: triggerSurface.token.border },
               webStyle({ cursor: 'pointer' }),
+              disabledFade !== undefined ? { opacity: disabledFade } : null,
+              slots.frame,
               style,
             ]}
           >
             {searchIcon}
-            <Text style={styles.triggerText}>{placeholder}</Text>
+            <Text style={slots.input ? [styles.triggerText, slots.input] : styles.triggerText}>{placeholder}</Text>
             <Space w={64} />
             {rightComponent || trailing}
           </Pressable>
@@ -202,6 +209,7 @@ export const Search = factory<{ props: SearchProps; ref: TextInput }>(
           accessibilityLabel={accessibilityLabel}
           textInputProps={SEARCHBOX_PROPS}
           testID={testID}
+          styles={slots}
           style={style}
         />
       </View>

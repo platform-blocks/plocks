@@ -14,6 +14,7 @@ import { useControllableState } from '../../hooks/useControllableState';
 import { AccordionItemComponent } from './AccordionItem';
 import { buildAccentStyles, getAccordionStyles, type AccordionAccentStyles } from './styles';
 import type { AccordionProps, AccordionRef } from './types';
+import { attachAccordionController } from './useAccordion';
 
 const PERSIST_STORE_KEY = '__PLOCKS_ACCORDION_PERSIST__';
 type PersistGlobal = typeof globalThis & { [PERSIST_STORE_KEY]?: Map<string, string[]> };
@@ -30,7 +31,8 @@ function getPersistStore(): Map<string, string[]> {
  * `aria-controls`; each panel is a `region` labelled by its header. Panels
  * animate their height (reduced motion: instantly).
  *
- * The ref exposes `expandAll()`, `collapseAll()`, `toggle(key)` and `getExpanded()`.
+ * The ref exposes `expandAll()`, `collapseAll()`, `toggle(key)` and `getExpanded()`;
+ * `useAccordion()` returns a controller with the same reach that needs no ref.
  */
 export const Accordion = factory<{ props: AccordionProps; ref: AccordionRef }>((props, ref) => {
   const {
@@ -57,6 +59,7 @@ export const Accordion = factory<{ props: AccordionProps; ref: AccordionRef }>((
     onItemToggle,
     chevronPosition = 'end',
     density = 'comfortable',
+    controller,
     testID,
     ...rest
   } = props;
@@ -163,6 +166,26 @@ export const Accordion = factory<{ props: AccordionProps; ref: AccordionRef }>((
     setExpanded(items.filter((i) => !i.disabled).map((i) => i.key));
   });
   const getExpanded = useLatestCallback(() => [...expanded]);
+  const collapseAll = useLatestCallback(() => setExpanded([]));
+  // Goes through the press path, so single mode, `disableCollapse`, disabled
+  // items and `onItemToggle` behave the same as a header press.
+  const setItemExpanded = useLatestCallback((itemKey: string, next: boolean) => {
+    if (expanded.includes(itemKey) !== next) handleItemPress(itemKey);
+  });
+
+  // `useAccordion()` controller: every handler above has a fixed identity and
+  // reads the latest state, so one registration lasts the accordion's life.
+  useEffect(() => {
+    if (!controller) return undefined;
+    return attachAccordionController(controller, {
+      expandAll: () => expandAll(),
+      collapseAll: () => collapseAll(),
+      toggle: (key) => handleItemPress(key),
+      expand: (key) => setItemExpanded(key, true),
+      collapse: (key) => setItemExpanded(key, false),
+      getExpandedItems: () => getExpanded() ?? [],
+    });
+  }, [controller, expandAll, collapseAll, handleItemPress, setItemExpanded, getExpanded]);
 
   useImperativeHandle(
     ref,

@@ -28,6 +28,8 @@ import {
 } from '../utils/hooksLoader';
 import { useBrowserTitle, formatPageTitle } from '../hooks/useBrowserTitle';
 import { useFragmentScroll } from '../hooks/useFragmentScroll';
+import { EditPageLink } from '../components/EditPageLink';
+import { hookDocsPath } from '../utils/sourceLinks';
 
 interface HookDetailScreenProps {
   hook?: string;
@@ -243,6 +245,8 @@ const HookDetailScreen: React.FC<HookDetailScreenProps> = ({ hook }) => {
             ))}
           </View>
         )}
+
+        <EditPageLink path={hookDocsPath(hook)} />
       </View>
     </PageLayout>
   );

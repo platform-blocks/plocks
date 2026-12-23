@@ -16,8 +16,9 @@ import { useReducedMotion } from '../../core/motion/useReducedMotion';
 import { useFloating } from '../../core/overlay/useFloating';
 import { hasDOM, isWeb } from '../../core/platform';
 import { useKeyboardFocusOptional } from '../../core/providers/KeyboardManagerProvider';
+import { useSlotStyles } from '../../core/theme/slotStyles';
 import { useTheme } from '../../core/theme/ThemeProvider';
-import { getControlSize } from '../../core/theme/tokens';
+import { getControlSize, resolveDisabledOpacity } from '../../core/theme/tokens';
 import type { FieldHandle } from '../../core/types/base';
 import { getLayoutStyles } from '../../core/utils/layout';
 import type { PlacementType } from '../../core/utils/positioning-enhanced';
@@ -33,7 +34,7 @@ import { CustomOption } from './CustomOption';
 import { getDropdownSurfaceStyle } from './fieldControlStyles';
 import { OptionRow } from './OptionRow';
 import { PickerTrigger } from './PickerTrigger';
-import type { SelectHandle, SelectOption, SelectProps } from './Select.types';
+import type { SelectHandle, SelectOption, SelectProps, SelectStylesNames } from './Select.types';
 import { findEnabledIndex, isKeyboardPress, matchTypeahead } from './selectUtils';
 
 /** Matches the Accordion chevron spin so every disclosure affordance reads alike. */
@@ -101,11 +102,15 @@ function SelectInner<T>(props: SelectProps<T>, ref: React.ForwardedRef<SelectHan
     disclaimer,
     disclaimerProps,
     style,
+    styles: stylesProp,
     testID,
     // Style props are resolved by useStyleProps; nothing else to forward.
   } = props;
 
   const theme = useTheme();
+  const slots = useSlotStyles<SelectStylesNames, SelectProps<T>>('Select', stylesProp, props);
+  // The root part is applied here (it must sit under the layout props), not by `Field`.
+  const fieldSlots = useMemo(() => (slots.root ? { ...slots, root: undefined } : slots), [slots]);
   const { shouldUseModal } = useOverlayMode();
   const keyboardFocus = useKeyboardFocusOptional();
   const reducedMotion = useReducedMotion();
@@ -511,7 +516,7 @@ function SelectInner<T>(props: SelectProps<T>, ref: React.ForwardedRef<SelectHan
   const dropdownSurface = useMemo(() => getDropdownSurfaceStyle(theme), [theme]);
   const anchorWidth = floating.position?.finalWidth;
   const floatingProps = floating.getFloatingProps({
-    style: [dropdownSurface, anchorWidth ? { width: anchorWidth } : null],
+    style: [dropdownSurface, anchorWidth ? { width: anchorWidth } : null, slots.dropdown],
     testID: testID ? `${testID}-dropdown` : undefined,
   }) as ViewProps;
 
@@ -554,7 +559,9 @@ function SelectInner<T>(props: SelectProps<T>, ref: React.ForwardedRef<SelectHan
 
   const endSection = (
     <Animated.View style={chevronStyle}>
-      <Icon name="chevron-down" size={metrics.iconSize} color={disabled ? theme.text.disabled : theme.text.muted} decorative />
+      <Icon name="chevron-down" size={metrics.iconSize} color={disabled && resolveDisabledOpacity(theme) === undefined ? theme.text.disabled : theme.text.muted}
+        decorative
+      />
     </Animated.View>
   );
 
@@ -579,7 +586,8 @@ function SelectInner<T>(props: SelectProps<T>, ref: React.ForwardedRef<SelectHan
       descriptionProps={descriptionProps}
       accessibilityLabel={accessibilityLabel}
       accessibilityHint={accessibilityHint}
-      style={[rootStyle, layoutStyles, spacingStyles, style]}
+      styles={fieldSlots}
+      style={[rootStyle, slots.root, layoutStyles, spacingStyles, style]}
       testID={testID}
     >
       {({ controlProps, invalid, success: successState }) => (
@@ -611,6 +619,7 @@ function SelectInner<T>(props: SelectProps<T>, ref: React.ForwardedRef<SelectHan
               showClear={clearable && !!selectedOption && !disabled && !readOnly}
               onClear={handleClear}
               clearButtonLabel={clearButtonLabel}
+              styles={slots}
               testID={testID ? `${testID}-trigger` : undefined}
             />
             {floatingElement}

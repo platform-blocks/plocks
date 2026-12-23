@@ -184,6 +184,11 @@ export interface ThemeBackgrounds {
   selected: string;
   /** Disabled control fill. */
   disabled: string;
+  /**
+   * The unfilled part of sliders, switches and progress bars. One token so the
+   * three stay in step; falls back to `borderStrong` when unset.
+   */
+  track?: string;
   /** Highlighted (`<mark>`) text background; readable under `text.primary`. */
   mark: string;
   /**
@@ -227,6 +232,8 @@ export interface PlocksTheme {
     amber?: string[];
     indigo?: string[];
     teal?: string[];
+    /** Near-black in light, near-white in dark: the palette behind `color="monochrome"`. */
+    monochrome?: string[];
   };
 
   /** Semantic text colors */
@@ -283,6 +290,12 @@ export interface PlocksTheme {
     textSelection?: string; // text selection background color
     highlightText?: string; // color for highlighting matching text in autocomplete/search
     highlightBackground?: string; // background color for highlighted text
+    /**
+     * Opacity applied to a disabled control, 0–1. When set, disabled controls
+     * keep their own colors and fade instead of switching to the gray disabled
+     * palette. Unset keeps each component's built-in disabled look.
+     */
+    disabledOpacity?: number;
   };
 
   /** Font family */
@@ -373,7 +386,10 @@ export interface PlocksTheme {
     };
   };
 
-  /** Component default props and styles (override point) */
+  /**
+   * Per-component default props and part styles, keyed by the component's name
+   * (`Button`, `Input`, `Menu.Item`, …): `{ Button: Button.extend({ defaultProps: { radius: 'xl' } }) }`.
+   */
   components: Record<string, ComponentTokenOverride>;
 
   /** Any additional custom theme properties (see `PlocksThemeOther`) */
@@ -403,8 +419,10 @@ export interface PlocksThemeOther {
  * the built-in theme of the same color scheme by `mergeTheme` / `normalizeTheme`.
  */
 export type PlocksThemeOverride = Partial<
-  Omit<PlocksTheme, 'backgrounds' | 'controlSizes' | 'zIndices' | 'fontFamilyMono'>
+  Omit<PlocksTheme, 'colors' | 'backgrounds' | 'controlSizes' | 'zIndices' | 'fontFamilyMono'>
 > & {
+  /** Palettes to replace; the ones left out keep the base theme's ramp. */
+  colors?: Partial<PlocksTheme['colors']>;
   backgrounds?: Partial<ThemeBackgrounds>;
   controlSizes?: Partial<Record<SizeToken, Partial<ControlSizeMetrics>>>;
   zIndices?: Partial<ZIndices>;
@@ -423,6 +441,19 @@ export interface PlocksThemePair {
 
 // Generic token override shape for any component
 export interface ComponentTokenOverride {
+  /**
+   * Default props for every instance of the component in this theme's subtree.
+   * They sit between the component's built-in defaults and the props passed at
+   * the call site. Build the entry with `Component.extend({ defaultProps })`
+   * to have the props type-checked.
+   */
+  defaultProps?: Record<string, unknown>;
+  /**
+   * Style overrides per named part, for components that accept a `styles`
+   * prop. Merged under the instance's own `styles`.
+   */
+  styles?: Record<string, unknown> | ((theme: PlocksTheme, props: Record<string, unknown>) => Record<string, unknown>);
+  /** @deprecated Use `defaultProps`. Still read when `defaultProps` is absent. */
   defaults?: Record<string, unknown>;
   variants?: Record<string, unknown>;
   sizes?: Record<string, unknown>;

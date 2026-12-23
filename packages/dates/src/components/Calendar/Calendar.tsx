@@ -111,6 +111,7 @@ export const Calendar = factory<{ props: CalendarProps; ref: View }>((incomingPr
     hideWeekdays = false,
     highlightToday = true,
     numberOfMonths = 1,
+    consistentWeeks,
 
     // Customization
     getDayProps,
@@ -299,6 +300,7 @@ export const Calendar = factory<{ props: CalendarProps; ref: View }>((incomingPr
     hideWeekdays,
     highlightToday,
     withCellSpacing,
+    consistentWeeks,
     excludeDate,
     getDayProps,
     renderDay,

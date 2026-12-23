@@ -1,9 +1,12 @@
 import React, { useCallback, useState } from 'react';
 
-import { factory, useControllableState } from '@plocks/ui';
+import { factory, useControllableState, useSlotStyles } from '@plocks/ui';
+import { useDropdownKind } from '../DatePickerInput/dropdownType';
+import { PickerActions } from '../DatePickerInput/PickerActions';
 import { PickerField } from '../DatePickerInput/PickerField';
+import { usePickerDraft } from '../DatePickerInput/usePickerDraft';
 import { YearPicker } from '../YearPicker';
-import type { YearPickerInputHandle, YearPickerInputProps } from './types';
+import type { YearPickerInputHandle, YearPickerInputProps, YearPickerInputStylesNames } from './types';
 
 const defaultFormat = (date: Date) => date.getFullYear().toString();
 
@@ -25,11 +28,16 @@ export const YearPickerInput = factory<{ props: YearPickerInputProps; ref: YearP
       yearPickerProps,
       modalTitle = 'Select year',
       dropdownType = 'modal',
+      applyOnSubmit = false,
+      applyLabel,
+      cancelLabel,
       size = 'md',
       onOpen,
       onClose,
+      styles,
       ...fieldProps
     } = props;
+    const slots = useSlotStyles<YearPickerInputStylesNames, YearPickerInputProps>('YearPickerInput', styles, props);
 
     const [opened, setOpened] = useState(false);
     const [selectedValue, setValue] = useControllableState<Date | null>({
@@ -39,6 +47,17 @@ export const YearPickerInput = factory<{ props: YearPickerInputProps; ref: YearP
       onChange,
     });
     const currentValue = selectedValue ?? null;
+
+    // `applyOnSubmit`: a sheet / modal edits a draft that Apply commits.
+    const kind = useDropdownKind(dropdownType);
+    const draft = usePickerDraft<Date | null>({
+      value: currentValue,
+      onCommit: setValue,
+      enabled: applyOnSubmit && kind !== 'popover',
+      opened,
+    });
+    const setPanelValue = draft.setValue;
+    const drafting = draft.drafting;
 
     const open = useCallback(() => {
       setOpened(true);
@@ -54,11 +73,12 @@ export const YearPickerInput = factory<{ props: YearPickerInputProps; ref: YearP
 
     const handleYearChange = useCallback(
       (next: Date | null) => {
-        setValue(next);
+        setPanelValue(next);
         yearPickerOnChange?.(next ?? null);
-        if (closeOnSelect && next) close();
+        // A draft waits for Apply.
+        if (closeOnSelect && next && !drafting) close();
       },
-      [setValue, yearPickerOnChange, closeOnSelect, close]
+      [setPanelValue, yearPickerOnChange, closeOnSelect, close, drafting]
     );
 
     const clearValue = useCallback(() => setValue(null), [setValue]);
@@ -67,6 +87,7 @@ export const YearPickerInput = factory<{ props: YearPickerInputProps; ref: YearP
     return (
       <PickerField
         {...fieldProps}
+        styles={slots}
         handleRef={ref}
         size={size}
         placeholder={placeholder}
@@ -84,10 +105,21 @@ export const YearPickerInput = factory<{ props: YearPickerInputProps; ref: YearP
       >
         <YearPicker
           {...restYearPickerProps}
-          value={currentValue}
+          value={draft.value}
           onChange={handleYearChange}
           size={restYearPickerProps.size ?? size}
         />
+        {drafting ? (
+          <PickerActions
+            onCancel={close}
+            cancelLabel={cancelLabel}
+            onDone={() => {
+              draft.apply();
+              close();
+            }}
+            doneLabel={applyLabel}
+          />
+        ) : null}
       </PickerField>
     );
   },

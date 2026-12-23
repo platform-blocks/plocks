@@ -34,6 +34,8 @@ examples:
   - stacking
   - stacked
   - autoCloseProgress
+  - autoCloseProgressPosition
+  - snackbar
   - positions
   - enhanced
   - text-customization

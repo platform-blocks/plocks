@@ -7,6 +7,7 @@ export {
 } from './PhoneInput';
 export type {
   PhoneInputProps,
+  PhoneInputStylesNames,
   PhoneFormat,
   PhoneCountryCode,
   PhoneChangeMeta

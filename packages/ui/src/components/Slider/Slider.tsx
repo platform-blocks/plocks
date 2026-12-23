@@ -10,12 +10,15 @@ import { useDragGesture } from '../../core/gestures/useDragGesture';
 import { useLatestCallback } from '../../core/hooks/useLatestCallback';
 import { isWeb } from '../../core/platform';
 import { useDirection } from '../../core/providers/DirectionProvider';
+import { useSlotStyles, type StylesProp } from '../../core/theme/slotStyles';
 import { useTheme } from '../../core/theme/ThemeProvider';
 import { resolveAccentColor } from '../../core/theme/resolveColors';
+import { resolveDisabledOpacity, resolveTrackColor } from '../../core/theme/tokens';
 import type { PlocksTheme } from '../../core/theme/types';
 import { getLayoutStyles } from '../../core/utils/layout';
 import { warnOnce } from '../../core/utils/logger';
 import { useMergedRef } from '../../core/utils/mergeRefs';
+import { mergeSlotProps } from '../../core/utils/mergeSlotProps';
 import { useStyleProps } from '../../core/utils/spacing';
 import { useControllableState } from '../../hooks/useControllableState';
 import { useHover } from '../../hooks/useHover/useHover';
@@ -34,7 +37,7 @@ import {
   useSliderTicks,
   useSliderValueConstraint,
 } from './SliderCore';
-import type { RangeSliderProps, SliderBaseProps, SliderProps, SliderTick } from './types';
+import type { RangeSliderProps, SliderBaseProps, SliderProps, SliderStylesNames, SliderTick } from './types';
 
 /** Decimal places implied by a step (0.01 → 2, 1 → 0), so the default label shows fractional steps. */
 const decimalsFromStep = (step: number): number => {
@@ -52,6 +55,19 @@ const formatSliderValue = (value: number, step: number, precision?: number): str
   return Number(value.toFixed(decimals)).toString();
 };
 
+/**
+ * A slider's resolved part styles. `field` is what the `Field` frame takes
+ * (everything but `root`, which the slider orders under its layout props).
+ */
+function useSliderParts<Props>(
+  name: 'Slider' | 'RangeSlider',
+  styles: StylesProp<SliderStylesNames, Props> | undefined,
+  props: Props
+) {
+  const slots = useSlotStyles<SliderStylesNames, Props>(name, styles, props);
+  return useMemo(() => ({ ...slots, field: slots.root ? { ...slots, root: undefined } : slots }), [slots]);
+}
+
 type SliderColorProps = Pick<
   SliderBaseProps,
   'color' | 'trackColor' | 'activeTrackColor' | 'thumbColor' | 'tickColor' | 'activeTickColor'
@@ -64,7 +80,7 @@ const resolveSliderColors = (theme: PlocksTheme, colors: SliderColorProps) => {
   const activeTrack = slot(colors.activeTrackColor) ?? accent;
   return {
     // The inactive track must stay visible on the surface in both schemes.
-    trackColor: slot(colors.trackColor) ?? theme.backgrounds.borderStrong,
+    trackColor: slot(colors.trackColor) ?? resolveTrackColor(theme),
     activeTrackColor: activeTrack,
     thumbColor: slot(colors.thumbColor) ?? activeTrack,
     tickColor: slot(colors.tickColor) ?? theme.text.muted,
@@ -222,6 +238,8 @@ export const Slider = factory<{ props: SliderProps; ref: View }>((props, ref) =>
     trackSize,
     thumbSize: thumbSizeProp,
     variant = 'default',
+    thumbVariant = 'default',
+    withThumbHalo = false,
     trackStyle,
     activeTrackStyle,
     thumbStyle,
@@ -235,9 +253,13 @@ export const Slider = factory<{ props: SliderProps; ref: View }>((props, ref) =>
     id,
     disclaimer,
     disclaimerProps,
+    styles: stylesProp,
   } = props;
 
   const theme = useTheme();
+  const parts = useSliderParts<SliderProps>('Slider', stylesProp, props);
+  // `theme.states.disabledOpacity`: the `Field` root fades and the slider keeps its colors.
+  const grayOut = disabled && resolveDisabledOpacity(theme) === undefined;
   const { isRTL } = useDirection();
   const spacingStyles = useStyleProps(props);
   const layoutStyles = getLayoutStyles(props);
@@ -363,42 +385,46 @@ export const Slider = factory<{ props: SliderProps; ref: View }>((props, ref) =>
       {...drag.panHandlers}
     >
       <SliderTrack
-        disabled={disabled}
+        disabled={grayOut}
         theme={theme}
         orientation={orientation}
         activeLength={Math.abs(thumbOffset - minEndOffset)}
         activeStart={thumbSize / 2 + Math.min(thumbOffset, minEndOffset)}
         trackColor={colors.trackColor}
         activeTrackColor={colors.activeTrackColor}
-        trackStyle={trackStyle}
-        activeTrackStyle={activeTrackStyle}
+        trackStyle={parts.track ? [parts.track, trackStyle] : trackStyle}
+        activeTrackStyle={parts.activeTrack ? [parts.activeTrack, activeTrackStyle] : activeTrackStyle}
         trackHeight={trackHeight}
         thumbSize={thumbSize}
         variant={variant}
       />
       <SliderTicks
         ticks={allTicks}
-        disabled={disabled}
+        disabled={grayOut}
         theme={theme}
         orientation={orientation}
         trackHeight={trackHeight}
         thumbSize={thumbSize}
         tickColor={colors.tickColor}
         activeTickColor={colors.activeTickColor}
-        tickStyle={tickStyle}
-        activeTickStyle={activeTickStyle}
-        tickLabelProps={tickLabelProps}
+        tickStyle={parts.tick ? [parts.tick, tickStyle] : tickStyle}
+        activeTickStyle={parts.activeTick ? [parts.activeTick, activeTickStyle] : activeTickStyle}
+        tickLabelProps={parts.tickLabel ? mergeSlotProps({ style: parts.tickLabel }, tickLabelProps) : tickLabelProps}
       />
       <SliderThumb
         position={thumbOffset}
-        disabled={disabled}
+        disabled={grayOut}
         theme={theme}
         orientation={orientation}
         isDragging={drag.isDragging}
         thumbColor={colors.thumbColor}
-        thumbStyle={thumbStyle}
+        thumbStyle={parts.thumb ? [parts.thumb, thumbStyle] : thumbStyle}
         thumbSize={thumbSize}
         variant={variant}
+        thumbVariant={thumbVariant}
+        withHalo={withThumbHalo && !disabled}
+        focused={focused}
+        haloColor={colors.activeTrackColor}
         a11y={thumbA11y(controlProps, adjustableProps)}
         onFocus={handleFocus}
         onBlur={handleBlur}
@@ -413,7 +439,7 @@ export const Slider = factory<{ props: SliderProps; ref: View }>((props, ref) =>
           thumbSize={thumbSize}
           placement={valueLabelPosition}
           offset={valueLabelOffset}
-          containerStyle={valueLabelStyle}
+          containerStyle={parts.valueLabel ? [parts.valueLabel, valueLabelStyle] : valueLabelStyle}
           textProps={valueLabelProps}
         />
       ) : null}
@@ -437,8 +463,10 @@ export const Slider = factory<{ props: SliderProps; ref: View }>((props, ref) =>
       descriptionProps={descriptionProps}
       accessibilityLabel={accessibilityLabel}
       accessibilityHint={accessibilityHint}
+      styles={parts.field}
       style={[
         { flex: 1 },
+        ...(parts.root ? [parts.root] : []),
         // Parents that shrink-to-fit (`alignItems: 'center'`, a row, an
         // auto-width Card) would otherwise leave fullWidth as a stub.
         fullWidth && orientation === 'horizontal' ? { alignSelf: 'stretch' } : null,
@@ -515,6 +543,8 @@ export const RangeSlider = factory<{ props: RangeSliderProps; ref: View }>((prop
     trackSize,
     thumbSize: thumbSizeProp,
     variant = 'default',
+    thumbVariant = 'default',
+    withThumbHalo = false,
     trackStyle,
     activeTrackStyle,
     thumbStyle,
@@ -528,9 +558,13 @@ export const RangeSlider = factory<{ props: RangeSliderProps; ref: View }>((prop
     id,
     disclaimer,
     disclaimerProps,
+    styles: stylesProp,
   } = props;
 
   const theme = useTheme();
+  const parts = useSliderParts<RangeSliderProps>('RangeSlider', stylesProp, props);
+  // `theme.states.disabledOpacity`: the `Field` root fades and the slider keeps its colors.
+  const grayOut = disabled && resolveDisabledOpacity(theme) === undefined;
   const { isRTL } = useDirection();
   const spacingStyles = useStyleProps(props);
   const layoutStyles = getLayoutStyles(props);
@@ -713,7 +747,7 @@ export const RangeSlider = factory<{ props: RangeSliderProps; ref: View }>((prop
       thumbSize={thumbSize}
       placement={valueLabelPosition}
       offset={valueLabelOffset}
-      containerStyle={valueLabelStyle}
+      containerStyle={parts.valueLabel ? [parts.valueLabel, valueLabelStyle] : valueLabelStyle}
       textProps={valueLabelProps}
     />
   );
@@ -739,22 +773,22 @@ export const RangeSlider = factory<{ props: RangeSliderProps; ref: View }>((prop
         {...drag.panHandlers}
       >
         <SliderTrack
-          disabled={disabled}
+          disabled={grayOut}
           theme={theme}
           orientation={orientation}
           activeLength={Math.abs(maxOffset - minOffset)}
           activeStart={thumbSize / 2 + Math.min(minOffset, maxOffset)}
           trackColor={colors.trackColor}
           activeTrackColor={colors.activeTrackColor}
-          trackStyle={trackStyle}
-          activeTrackStyle={activeTrackStyle}
+          trackStyle={parts.track ? [parts.track, trackStyle] : trackStyle}
+          activeTrackStyle={parts.activeTrack ? [parts.activeTrack, activeTrackStyle] : activeTrackStyle}
           trackHeight={trackHeight}
           thumbSize={thumbSize}
           variant={variant}
         />
         <SliderTicks
           ticks={allTicks}
-          disabled={disabled}
+          disabled={grayOut}
           theme={theme}
           orientation={orientation}
           keyPrefix="range-tick"
@@ -762,36 +796,44 @@ export const RangeSlider = factory<{ props: RangeSliderProps; ref: View }>((prop
           thumbSize={thumbSize}
           tickColor={colors.tickColor}
           activeTickColor={colors.activeTickColor}
-          tickStyle={tickStyle}
-          activeTickStyle={activeTickStyle}
-          tickLabelProps={tickLabelProps}
+          tickStyle={parts.tick ? [parts.tick, tickStyle] : tickStyle}
+          activeTickStyle={parts.activeTick ? [parts.activeTick, activeTickStyle] : activeTickStyle}
+          tickLabelProps={parts.tickLabel ? mergeSlotProps({ style: parts.tickLabel }, tickLabelProps) : tickLabelProps}
         />
         <SliderThumb
           position={minOffset}
-          disabled={disabled}
+          disabled={grayOut}
           theme={theme}
           orientation={orientation}
           isDragging={dragThumb === 'min'}
           raised={dragThumb === 'min'}
           thumbColor={colors.thumbColor}
-          thumbStyle={thumbStyle}
+          thumbStyle={parts.thumb ? [parts.thumb, thumbStyle] : thumbStyle}
           thumbSize={thumbSize}
           variant={variant}
+          thumbVariant={thumbVariant}
+          withHalo={withThumbHalo && !disabled}
+          focused={focusedThumb === 'min'}
+          haloColor={colors.activeTrackColor}
           a11y={thumbA11y(describe, minThumb.adjustableProps)}
           {...focusHandlers('min')}
           testID={testID ? `${testID}-thumb-min` : undefined}
         />
         <SliderThumb
           position={maxOffset}
-          disabled={disabled}
+          disabled={grayOut}
           theme={theme}
           orientation={orientation}
           isDragging={dragThumb === 'max'}
           raised={dragThumb !== 'min'}
           thumbColor={colors.thumbColor}
-          thumbStyle={thumbStyle}
+          thumbStyle={parts.thumb ? [parts.thumb, thumbStyle] : thumbStyle}
           thumbSize={thumbSize}
           variant={variant}
+          thumbVariant={thumbVariant}
+          withHalo={withThumbHalo && !disabled}
+          focused={focusedThumb === 'max'}
+          haloColor={colors.activeTrackColor}
           a11y={thumbA11y(describe, maxThumb.adjustableProps)}
           {...focusHandlers('max')}
           testID={testID ? `${testID}-thumb-max` : undefined}
@@ -825,8 +867,10 @@ export const RangeSlider = factory<{ props: RangeSliderProps; ref: View }>((prop
       descriptionProps={descriptionProps}
       accessibilityLabel={accessibilityLabel}
       accessibilityHint={accessibilityHint}
+      styles={parts.field}
       style={[
         orientation === 'vertical' ? { marginEnd: valueLabelSpace } : { marginBottom: valueLabelSpace },
+        ...(parts.root ? [parts.root] : []),
         fullWidth && orientation === 'horizontal' ? { alignSelf: 'stretch' } : null,
         spacingStyles,
         layoutStyles,

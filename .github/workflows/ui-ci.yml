@@ -106,7 +106,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        package: [dates, code, media, carousel, spotlight, brands, qrcode, emoji-picker]
+        package: [dates, schedule, code, media, carousel, spotlight, brands, qrcode, emoji-picker, test-utils]
 
     defaults:
       run:
@@ -297,3 +297,31 @@ jobs:
 
       - name: Lint the package (publint)
         run: npx publint
+
+  mcp-server:
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: packages/mcp-server
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+        working-directory: .
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Test
+        run: npm test

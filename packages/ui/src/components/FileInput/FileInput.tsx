@@ -1,6 +1,6 @@
 import { useI18n } from '../../core/i18n/I18nContext';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Image, Pressable, Text, View, StyleSheet, type TextStyle, type ViewStyle } from 'react-native';
+import { Image, Pressable, Text, View, StyleSheet, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { a11yProps, type A11yProps } from '../../core/accessibility/a11yProps';
 import { announce } from '../../core/accessibility/announce';
 import { getNodeText, useA11yId } from '../../core/accessibility/useA11yId';
@@ -10,8 +10,9 @@ import { useLatestCallback } from '../../core/hooks/useLatestCallback';
 import { useControllableState } from '../../hooks/useControllableState/useControllableState';
 import { isWeb } from '../../core/platform';
 import { webStyle } from '../../core/platform/webStyle';
+import { useSlotStyles } from '../../core/theme/slotStyles';
 import { useTheme } from '../../core/theme/ThemeProvider';
-import { getControlSize, onColor, resolveFontSize, resolveRadius, resolveSpacing } from '../../core/theme/tokens';
+import { getControlSize, onColor, resolveDisabledOpacity, resolveFontSize, resolveRadius, resolveSpacing } from '../../core/theme/tokens';
 import type { PlocksTheme, SizeValue } from '../../core/theme/types';
 import type { RadiusValue } from '../../core/types/base';
 import { getLayoutStyles, extractLayoutProps } from '../../core/utils/layout';
@@ -21,7 +22,7 @@ import { useDisclaimer, extractDisclaimerProps } from '../_internal/Disclaimer/d
 import { Field, type FieldRenderProps } from '../_internal/Field/Field';
 import { Icon } from '../Icon';
 import { attachFileDropTarget, createImagePreview, pickFiles, preventWindowFileDrop } from './filePicker';
-import type { DocumentPickerAssetLike, FileInputFile, FileInputProps, FileInputSource } from './types';
+import type { DocumentPickerAssetLike, FileInputFile, FileInputProps, FileInputSource, FileInputStylesNames } from './types';
 import { uploadFiles } from './upload';
 
 const EMPTY_ACCEPT: string[] = [];
@@ -158,6 +159,8 @@ const getFileInputStyles = createThemedStyles(
       browseText: text(resolveFontSize(theme, 'sm'), theme.colors.primary[5], '500'),
       pressed: { opacity: 0.85 },
       disabled: { opacity: 0.5, ...webStyle({ cursor: 'not-allowed' }) },
+      // `theme.states.disabledOpacity`: the `Field` root fades, the control keeps its look.
+      disabledFaded: webStyle({ cursor: 'not-allowed' }),
       fileList: { gap: space('sm'), marginTop: space('md') },
       fileItem: {
         flexDirection: 'row',
@@ -243,9 +246,11 @@ export const FileInput = factory<{ props: FileInputProps; ref: View }>(
       descriptionProps,
       accessibilityLabel,
       accessibilityHint,
+      styles: stylesProp,
     } = otherProps;
 
     const theme = useTheme();
+    const slots = useSlotStyles<FileInputStylesNames, FileInputProps>('FileInput', stylesProp, props);
     const renderDisclaimer = useDisclaimer(disclaimerData.disclaimer, disclaimerData.disclaimerProps);
     const [files, setFiles] = useControllableState<FileInputFile[]>({
       value,
@@ -263,6 +268,13 @@ export const FileInput = factory<{ props: FileInputProps; ref: View }>(
     const inactive = disabled || readOnly;
 
     const styles = getFileInputStyles(theme, size, radius, isDragOver);
+    // A disabled control dims itself unless the theme fades the whole field instead.
+    const inactiveStyle = !inactive
+      ? null
+      : disabled && resolveDisabledOpacity(theme) !== undefined
+        ? styles.disabledFaded
+        : styles.disabled;
+    const controlSlot = slots.control as StyleProp<ViewStyle>;
 
     /**
      * Updates the list (ref first, so async steps see the latest) and reports it
@@ -412,10 +424,10 @@ export const FileInput = factory<{ props: FileInputProps; ref: View }>(
           onPress={handleBrowseFiles}
           disabled={inactive}
           {...triggerA11y(field)}
-          style={({ pressed }) => [styles.standardButton, pressed && styles.pressed, inactive && styles.disabled]}
+          style={({ pressed }) => [styles.standardButton, pressed && styles.pressed, inactiveStyle, controlSlot]}
         >
           <Icon name="upload" size={getControlSize(theme, size).iconSize} color={theme.text.secondary} />
-          <Text id={buttonTextId} style={styles.buttonText}>
+          <Text id={buttonTextId} style={slots.controlLabel ? [styles.buttonText, slots.controlLabel] : styles.buttonText}>
             {actionText}
           </Text>
         </Pressable>
@@ -432,10 +444,10 @@ export const FileInput = factory<{ props: FileInputProps; ref: View }>(
         onPress={handleBrowseFiles}
         disabled={inactive}
         {...triggerA11y(field)}
-        style={({ pressed }) => [styles.compactButton, pressed && styles.pressed, inactive && styles.disabled]}
+        style={({ pressed }) => [styles.compactButton, pressed && styles.pressed, inactiveStyle, controlSlot]}
       >
         <Icon name="upload" size={getControlSize(theme, size).iconSize} color={theme.text.onPrimary ?? onColor(theme, theme.colors.primary[5])} />
-        <Text id={buttonTextId} style={styles.compactText}>
+        <Text id={buttonTextId} style={slots.controlLabel ? [styles.compactText, slots.controlLabel] : styles.compactText}>
           {actionText}
         </Text>
       </Pressable>
@@ -448,12 +460,12 @@ export const FileInput = factory<{ props: FileInputProps; ref: View }>(
         onPress={handleBrowseFiles}
         disabled={inactive}
         {...triggerA11y(field)}
-        style={({ pressed }) => [styles.dropZone, pressed && styles.pressed, inactive && styles.disabled]}
+        style={({ pressed }) => [styles.dropZone, pressed && styles.pressed, inactiveStyle, controlSlot]}
       >
         {children ?? (
           <View style={styles.dropZoneContent}>
             <Icon name="upload" size={32} color={isDragOver ? theme.colors.primary[5] : theme.text.secondary} />
-            <Text style={styles.dropZoneText}>
+            <Text style={slots.controlLabel ? [styles.dropZoneText, slots.controlLabel] : styles.dropZoneText}>
               {isDragOver ? 'Drop files here' : dropPrompt}
             </Text>
             {enableDragDrop ? <Text style={styles.dropZoneSubtext}>{translateBuiltin('plocks.or')}</Text> : null}
@@ -482,7 +494,7 @@ export const FileInput = factory<{ props: FileInputProps; ref: View }>(
             : theme.colors.primary[5];
 
       return (
-        <View key={file.id} style={styles.fileItem} {...a11yProps({ role: 'listitem' })}>
+        <View key={file.id} style={slots.file ? [styles.fileItem, slots.file] : styles.fileItem} {...a11yProps({ role: 'listitem' })}>
           {previewSource ? (
             <Image source={{ uri: previewSource }} style={styles.filePreview} resizeMode="cover" {...a11yProps({ hidden: true })} />
           ) : (
@@ -533,6 +545,7 @@ export const FileInput = factory<{ props: FileInputProps; ref: View }>(
         descriptionProps={descriptionProps}
         testID={testID}
         rootRef={ref}
+        styles={slots}
         // `fullWidth` first, so an explicit `w` wins.
         style={[getLayoutStyles(layoutProps), resolveStyleProps(styleProps, theme), style]}
       >
@@ -541,7 +554,7 @@ export const FileInput = factory<{ props: FileInputProps; ref: View }>(
             {variant === 'dropzone' ? renderDropZone(field) : variant === 'compact' ? renderCompact(field) : renderStandard(field)}
             {renderDisclaimer()}
             {showFileList && files.length > 0 ? (
-              <View style={styles.fileList} {...a11yProps({ role: 'list' })}>
+              <View style={slots.fileList ? [styles.fileList, slots.fileList] : styles.fileList} {...a11yProps({ role: 'list' })}>
                 {files.map(renderFile)}
               </View>
             ) : null}

@@ -25,6 +25,7 @@ props:
   contentStyle: Style applied to each item's content View
   titleProps: Override props applied to each item's header `<Text>` (style, fw, ff, size, c)
   animated: Enable transitions (`true`) or pass `{ duration, easing }`
+  controller: Controller from `useAccordion()` — expandAll / collapseAll / toggle / expand / collapse / getExpandedItems
   transitionDuration: Transition length in ms for the chevron spin and panel height; `0` is instant
 examples:
   - basic
@@ -33,6 +34,7 @@ examples:
   - variants
   - colors
   - title-customization
+  - controller
 ---
 
 The Accordion component groups related content into expandable sections.

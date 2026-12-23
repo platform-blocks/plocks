@@ -3,6 +3,7 @@ import { act, render, renderHook } from '@testing-library/react-native';
 import { Dimensions, Text, View } from 'react-native';
 
 import { DEFAULT_THEME } from '../../theme/defaultTheme';
+import { useProps } from '../../theme/componentOverrides';
 import { ThemeScope } from '../../theme/ThemeProvider';
 import { getBuiltInTheme } from '../../theme/utils';
 import { resetViewportStore } from '../../responsive/viewportStore';
@@ -197,5 +198,72 @@ describe('useVisibility', () => {
     expect(isHiddenBy({ visibleFrom: 'md' }, 'light', 'lg')).toBe(false);
     expect(isHiddenBy({ visibleFrom: 'md' }, 'light', 'base')).toBe(true);
     expect(isHiddenBy({}, 'dark', 'xl')).toBe(false);
+  });
+});
+
+describe('theme default props', () => {
+  const themed = (components: Record<string, { defaultProps?: Record<string, unknown>; defaults?: Record<string, unknown> }>, node: React.ReactElement) => (
+    <ThemeScope theme={{ components }}>{node}</ThemeScope>
+  );
+
+  it('applies theme.components[name].defaultProps to every instance', () => {
+    const view = render(themed({ Box: Box.extend({ defaultProps: { label: 'from theme' } }) }, <Box />));
+    expect(view.getByText('from theme')).toBeTruthy();
+  });
+
+  it('lets call-site props win, and ignores props passed as undefined', () => {
+    const components = { Box: { defaultProps: { label: 'from theme' } } };
+    expect(render(themed(components, <Box label="own" />)).getByText('own')).toBeTruthy();
+    expect(render(themed(components, <Box label={undefined} />)).getByText('from theme')).toBeTruthy();
+  });
+
+  it('leaves other components and unthemed trees untouched', () => {
+    const view = render(themed({ Other: { defaultProps: { label: 'nope' } } }, <Box testID="b" />));
+    expect(view.queryByText('nope')).toBeNull();
+    expect(render(<Box label="plain" />).getByText('plain')).toBeTruthy();
+  });
+
+  it('reads the older `defaults` key and applies under withProps presets', () => {
+    expect(render(themed({ Box: { defaults: { label: 'legacy' } } }, <Box />)).getByText('legacy')).toBeTruthy();
+    const Preset = Box.withProps({ label: 'preset' });
+    expect(
+      render(themed({ Box: { defaultProps: { label: 'from theme', testID: 'themed' } } }, <Preset />)).getByText('preset')
+    ).toBeTruthy();
+  });
+
+  it('supports visibility props set from the theme', () => {
+    const view = render(
+      inScheme('light', themed({ Box: { defaultProps: { lightHidden: true } } }, <Box testID="hidden" />))
+    );
+    expect(view.queryByTestId('hidden')).toBeNull();
+  });
+
+  it('a nested theme scope overrides the outer defaults', () => {
+    const view = render(
+      themed(
+        { Box: { defaultProps: { label: 'outer' } } },
+        <ThemeScope theme={{ components: { Box: { defaultProps: { label: 'inner' } } } }}>
+          <Box />
+        </ThemeScope>
+      )
+    );
+    expect(view.getByText('inner')).toBeTruthy();
+  });
+});
+
+describe('useProps', () => {
+  it('layers component defaults, theme defaults and props', () => {
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <ThemeScope theme={{ components: { Callout: { defaultProps: { tone: 'warning' } } } }}>{children}</ThemeScope>
+    );
+    const { result } = renderHook(
+      () => useProps('Callout', { tone: 'info', radius: 'md' }, { radius: undefined, title: 'Hi' } as {
+        tone?: string;
+        radius?: string;
+        title?: string;
+      }),
+      { wrapper }
+    );
+    expect(result.current).toEqual({ tone: 'warning', radius: 'md', title: 'Hi' });
   });
 });

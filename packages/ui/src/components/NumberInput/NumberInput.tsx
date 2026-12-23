@@ -20,7 +20,9 @@ import { webStyle } from '../../core/platform/webStyle';
 import type { WebKeyboardEvent } from '../../core/platform/webProps';
 import { useKeyboardFocusOptional } from '../../core/providers/KeyboardManagerProvider';
 import { useA11yId } from '../../core/accessibility/useA11yId';
+import { useSlotStyles } from '../../core/theme/slotStyles';
 import { useTheme } from '../../core/theme/ThemeProvider';
+import { resolveDisabledOpacity } from '../../core/theme/tokens';
 import { useMergedRef } from '../../core/utils/mergeRefs';
 import { useControllableState } from '../../hooks/useControllableState/useControllableState';
 import { Icon } from '../Icon';
@@ -29,9 +31,11 @@ import type { ExtendedTextInputProps } from '../Input/types';
 import { createDragSelectionGuard } from './dragSelectionGuard';
 import {
   DEFAULT_DECIMAL_SEPARATOR,
+  countDecimals,
   formatDisplayValue,
   formatEditableValue,
   getCurrencySymbol,
+  isAltHeld,
   isShiftHeld,
   normalizeInput,
   resolveShiftMultiplier,
@@ -39,7 +43,7 @@ import {
   type ModifierEventLike,
   type NormalizeOptions,
 } from './numberFormat';
-import type { NumberInputProps } from './types';
+import type { NumberInputProps, NumberInputStylesNames } from './types';
 
 const DEFAULT_STEP_DELAY = 500;
 const DEFAULT_STEP_INTERVAL = 100;
@@ -78,8 +82,11 @@ export const NumberInput = factory<{
       format = 'decimal',
       currency = 'USD',
       shiftMultiplier = 10,
+      largeStep,
+      smallStep,
       withControls = false,
       withSideButtons = false,
+      controlsPosition = 'right',
       hideControlsOnMobile = true,
       withDragGesture = false,
       dragAxis = 'horizontal',
@@ -118,10 +125,12 @@ export const NumberInput = factory<{
       keyboardFocusId,
       name,
       testID,
+      styles: stylesProp,
       ...restInputProps
     } = props;
 
     const theme = useTheme();
+    const slots = useSlotStyles<NumberInputStylesNames, NumberInputProps>('NumberInput', stylesProp, props);
     const keyboardFocus = useKeyboardFocusOptional();
 
     // Passing `value` at all (even `undefined` = empty) makes the field controlled;
@@ -270,9 +279,18 @@ export const NumberInput = factory<{
       [allowDecimal, resolvedDecimalScale, fixedDecimalScale, decimalSeparator]
     );
 
-    const getModifierMultiplier = useCallback(
-      (event?: ModifierEventLike | null) => (isShiftHeld(event) ? resolvedShiftMultiplier : 1),
-      [resolvedShiftMultiplier]
+    const isStepSize = (amount: number | undefined): amount is number =>
+      typeof amount === 'number' && Number.isFinite(amount) && amount > 0;
+    // Shift (and PageUp / PageDown): `largeStep`, else the step times `shiftMultiplier`.
+    const largeStepSize = isStepSize(largeStep) ? largeStep : step * resolvedShiftMultiplier;
+    // Alt: `smallStep` when given, else an ordinary step.
+    const smallStepSize = isStepSize(smallStep) ? smallStep : step;
+
+    /** The step a key press or button press takes, from the modifiers held. */
+    const getStepSize = useCallback(
+      (event?: ModifierEventLike | null) =>
+        isShiftHeld(event) ? largeStepSize : isAltHeld(event) ? smallStepSize : step,
+      [largeStepSize, smallStepSize, step]
     );
 
     const allowedChecker = useCallback(
@@ -385,15 +403,17 @@ export const NumberInput = factory<{
     }, [clampBehavior, clampValue, allowedChecker, commit, userOnBlur]);
 
     const handleStep = useCallback(
-      (direction: StepDirection, shouldRestoreFocus = false, multiplier = 1) => {
+      (direction: StepDirection, shouldRestoreFocus = false, stepSize: number = step) => {
         if (disabled) return;
-        const normalizedMultiplier = Number.isFinite(multiplier) && multiplier > 0 ? multiplier : 1;
-        const stepSize = step * normalizedMultiplier;
         const effectiveStep = Number.isFinite(stepSize) && stepSize !== 0 ? stepSize : step;
         const latest = valueRef.current;
 
         let nextValue = latest === null ? startValue : latest + (direction === 'up' ? effectiveStep : -effectiveStep);
         if (!allowDecimal) nextValue = Math.round(nextValue);
+        // Binary floats drift on fractional steps (0.1 + 0.2): keep the digits the operands had.
+        else if (latest !== null) {
+          nextValue = Number(nextValue.toFixed(Math.max(countDecimals(latest), countDecimals(effectiveStep))));
+        }
 
         const clamped = clampValue(nextValue);
         if (!allowedChecker(clamped, clamped.toString())) return;
@@ -416,33 +436,33 @@ export const NumberInput = factory<{
     }, []);
 
     const scheduleNextStep = useCallback(
-      (direction: StepDirection, multiplier: number) => {
+      (direction: StepDirection, stepSize: number) => {
         const interval =
           typeof stepHoldInterval === 'function' ? stepHoldInterval(stepCountRef.current) : stepHoldInterval;
         holdIntervalRef.current = setTimeout(() => {
           stepCountRef.current += 1;
-          handleStep(direction, true, multiplier);
-          scheduleNextStep(direction, multiplier);
+          handleStep(direction, true, stepSize);
+          scheduleNextStep(direction, stepSize);
         }, Math.max(interval ?? DEFAULT_STEP_INTERVAL, 0));
       },
       [handleStep, stepHoldInterval]
     );
 
     const startHold = useCallback(
-      (direction: StepDirection, multiplier = 1) => {
+      (direction: StepDirection, stepSize?: number) => {
         if (disabled) return;
         // The pan responder covers the whole field, controls included. Marking the hold keeps a
         // press on +/- from also arming the drag gesture and double-counting steps.
         holdActiveRef.current = true;
         clearHoldTimers();
         stepCountRef.current = 0;
-        handleStep(direction, true, multiplier);
+        handleStep(direction, true, stepSize);
         holdTimeoutRef.current = setTimeout(() => {
           stepCountRef.current = 1;
-          scheduleNextStep(direction, multiplier);
+          scheduleNextStep(direction, stepSize ?? step);
         }, Math.max(stepHoldDelay ?? DEFAULT_STEP_DELAY, 0));
       },
-      [disabled, clearHoldTimers, handleStep, stepHoldDelay, scheduleNextStep]
+      [disabled, clearHoldTimers, handleStep, stepHoldDelay, scheduleNextStep, step]
     );
 
     const stopHold = useCallback(() => {
@@ -628,14 +648,23 @@ export const NumberInput = factory<{
       []
     );
 
-    const showControls = withControls && !(hideControlsOnMobile && isNative);
+    // `controlsPosition="sides"` turns the controls into the flanking − / + pair, which is
+    // touch-sized and therefore not subject to `hideControlsOnMobile`.
+    const controlsOnSides = withControls && controlsPosition === 'sides';
+    const showSideButtons = withSideButtons || controlsOnSides;
+    const showControls = withControls && !controlsOnSides && !(hideControlsOnMobile && isNative);
     const comparisonValue = current ?? startValue;
     const disableIncrement = !!disabled || (max !== undefined && comparisonValue >= max);
     const disableDecrement = !!disabled || (resolvedMin !== undefined && comparisonValue <= resolvedMin);
     const iconColor = theme.text.secondary;
+    // With `theme.states.disabledOpacity` the field root already fades a disabled
+    // input, so its step buttons are not dimmed a second time.
+    const rootFades = !!disabled && resolveDisabledOpacity(theme) !== undefined;
+    const dimIncrement = disableIncrement && !rootFades;
+    const dimDecrement = disableDecrement && !rootFades;
 
     const stepButtonProps = (direction: StepDirection, isDisabled: boolean) => ({
-      onPressIn: (event: GestureResponderEvent) => startHold(direction, getModifierMultiplier(event as unknown as ModifierEventLike)),
+      onPressIn: (event: GestureResponderEvent) => startHold(direction, getStepSize(event as unknown as ModifierEventLike)),
       onPressOut: stopHold,
       onTouchEnd: stopHold,
       disabled: isDisabled,
@@ -647,11 +676,11 @@ export const NumberInput = factory<{
       }),
     });
 
-    const decrementSideButton = withSideButtons ? (
+    const decrementSideButton = showSideButtons ? (
       <Pressable
         key="side-decrement"
         {...stepButtonProps('down', disableDecrement)}
-        style={[styles.sideButton, disableDecrement && styles.disabled]}
+        style={[styles.sideButton, dimDecrement && styles.disabled, slots.control]}
       >
         <Icon name="minus" size={14} color={iconColor} />
       </Pressable>
@@ -671,12 +700,12 @@ export const NumberInput = factory<{
     );
 
     const endSections: React.ReactNode[] = [];
-    if (withSideButtons) {
+    if (showSideButtons) {
       endSections.push(
         <Pressable
           key="side-increment"
           {...stepButtonProps('up', disableIncrement)}
-          style={[styles.sideButton, disableIncrement && styles.disabled]}
+          style={[styles.sideButton, dimIncrement && styles.disabled, slots.control]}
         >
           <Icon name="plus" size={14} color={iconColor} />
         </Pressable>
@@ -684,16 +713,16 @@ export const NumberInput = factory<{
     }
     if (showControls) {
       endSections.push(
-        <View key="spinner" style={styles.spinner}>
+        <View key="spinner" style={slots.controls ? [styles.spinner, slots.controls] : styles.spinner}>
           <Pressable
             {...stepButtonProps('up', disableIncrement)}
-            style={[styles.spinnerButton, styles.spinnerDivider, disableIncrement && styles.disabled]}
+            style={[styles.spinnerButton, styles.spinnerDivider, dimIncrement && styles.disabled, slots.control]}
           >
             <Icon name="chevron-up" size={12} color={iconColor} />
           </Pressable>
           <Pressable
             {...stepButtonProps('down', disableDecrement)}
-            style={[styles.spinnerButton, disableDecrement && styles.disabled]}
+            style={[styles.spinnerButton, dimDecrement && styles.disabled, slots.control]}
           >
             <Icon name="chevron-down" size={12} color={iconColor} />
           </Pressable>
@@ -723,11 +752,15 @@ export const NumberInput = factory<{
         if (webEvent.defaultPrevented) return;
 
         const key = webEvent.key ?? event.nativeEvent?.key;
-        if (key !== 'ArrowUp' && key !== 'ArrowDown') return;
-        webEvent.preventDefault?.();
-        handleStep(key === 'ArrowUp' ? 'up' : 'down', false, getModifierMultiplier(event as unknown as ModifierEventLike));
+        if (key === 'ArrowUp' || key === 'ArrowDown') {
+          webEvent.preventDefault?.();
+          handleStep(key === 'ArrowUp' ? 'up' : 'down', false, getStepSize(event as unknown as ModifierEventLike));
+        } else if (isWeb && (key === 'PageUp' || key === 'PageDown')) {
+          webEvent.preventDefault?.();
+          handleStep(key === 'PageUp' ? 'up' : 'down', false, largeStepSize);
+        }
       },
-      [userOnKeyPress, userOnKeyDown, withKeyboardEvents, handleStep, getModifierMultiplier]
+      [userOnKeyPress, userOnKeyDown, withKeyboardEvents, handleStep, getStepSize, largeStepSize]
     );
 
     const enhancedTextInputProps = useMemo<ExtendedTextInputProps>(
@@ -756,6 +789,7 @@ export const NumberInput = factory<{
         ref={mergedRef}
         name={name}
         testID={testID}
+        styles={slots}
         keyboardFocusId={focusTargetId}
         value={displayValue}
         onChangeText={handleChangeText}

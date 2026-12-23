@@ -89,10 +89,17 @@ export interface TabsProps extends BaseProps<ViewStyle> {
   onDisabledTabPress?: (tabKey: string, item: TabItem) => void;
   /**
    * Visual style of the tabs.
+   * - `line` — an underline indicator on the list's content-facing edge.
+   * - `chip` — a filled accent pill behind the active tab.
+   * - `card` / `folder` — bordered tabs that open onto the panel.
+   * - `inset` — a segmented control: tabs sit in a tinted rounded track and
+   *   the active tab is a raised surface pill.
+   * - `contained` — tabs and panel share one bordered container, and the
+   *   active tab merges with the panel.
    *
    * @default 'line'
    */
-  variant?: 'line' | 'chip' | 'card' | 'folder';
+  variant?: 'line' | 'chip' | 'card' | 'folder' | 'inset' | 'contained';
   /**
    * Size token controlling text and padding.
    *
@@ -163,8 +170,9 @@ export interface TabsProps extends BaseProps<ViewStyle> {
    */
   disabledKeys?: string[];
   /**
-   * Corner radius of every tab (chip, card and folder variants): a radius token,
-   * px number, `'none'` or `'full'`.
+   * Corner radius of every tab (chip, card and folder variants), of the
+   * `inset` track, or of the `contained` frame: a radius token, px number,
+   * `'none'` or `'full'`.
    */
   radius?: RadiusValue;
   /**

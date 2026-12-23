@@ -3,6 +3,7 @@ import type { StyleProp, ViewStyle } from 'react-native';
 
 import type { BorderRadiusProps } from '../../core/theme/radius';
 import type { SizeValue } from '../../core/theme/sizes';
+import type { StylesApiProps } from '../../core/theme/slotStyles';
 import type { BaseProps, ColorProp } from '../../core/types/base';
 import type { LayoutProps } from '../../core/utils/layout';
 
@@ -21,7 +22,25 @@ export interface SegmentedControlItem {
 
 export type SegmentedControlData = string | SegmentedControlItem;
 
-export interface SegmentedControlProps extends BaseProps<ViewStyle>, LayoutProps, BorderRadiusProps {
+/**
+ * Named parts of a SegmentedControl, for the `styles` prop and
+ * `theme.components.SegmentedControl.styles`. `style`, `indicatorStyle` and
+ * `itemStyle` win over the matching part.
+ *
+ * - `root` — the track holding the segments (the radio group)
+ * - `indicator` — the sliding indicator behind the selected segment
+ * - `item` — each segment
+ * - `itemLabel` — the text of each segment (string labels)
+ * - `label` — the field label beside / above the control
+ * - `description` — the description text under the label
+ */
+export type SegmentedControlStylesNames = 'root' | 'indicator' | 'item' | 'itemLabel' | 'label' | 'description';
+
+export interface SegmentedControlProps
+  extends BaseProps<ViewStyle>,
+    LayoutProps,
+    BorderRadiusProps,
+    StylesApiProps<SegmentedControlStylesNames, SegmentedControlProps> {
   /** Data that defines the segments */
   data: SegmentedControlData[];
   /** Controlled value */

@@ -128,7 +128,7 @@ Every name below links to its documentation page, with live examples and a full 
 Ready-made buttons and badges for App Store, Google Play, Microsoft Store, Amazon, Spotify, Apple Music, YouTube, Discord, GitHub, and 20+ more — see [`BrandButton`](https://plocks.dev/brands/BrandButton) and [`BrandIcon`](https://plocks.dev/brands/BrandIcon).
 
 ### Charts
-29 chart types (line, bar, area, pie, donut, candlestick, sankey, heatmap, and more) ship in the companion [`@plocks/charts`](https://www.npmjs.com/package/@plocks/charts) package — browse them at [plocks.dev/charts](https://plocks.dev/charts/).
+30 chart types (line, bar, area, pie, donut, candlestick, sankey, heatmap, and more) ship in the companion [`@plocks/charts`](https://www.npmjs.com/package/@plocks/charts) package — browse them at [plocks.dev/charts](https://plocks.dev/charts/).
 
 ## Hooks
 

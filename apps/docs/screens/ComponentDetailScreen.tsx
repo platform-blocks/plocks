@@ -21,6 +21,7 @@ import { ComponentResourceLinks } from '../components/ComponentResourceLinks';
 import { PackageInstallCommand } from '../components/PackageInstallCommand';
 import { formatTitle, resolveRouteMeta, normalizeDescriptionHeadings } from '../config/routeSeo';
 import { SnackQRCode } from '../components/SnackQRCode';
+import { componentDocsPath } from '../utils/sourceLinks';
 import {
   hasNewDemosArtifacts,
   type ComponentPageData,
@@ -31,8 +32,7 @@ import {
   type PlaygroundMeta,
   type RelatedHookMeta
 } from '../utils/demosLoader';
-import { ComponentPlayground } from '../components/playground/ComponentPlayground';
-import { getPlaygroundConfig, type ComponentPlaygroundConfig } from '../components/playground/registry';
+import { PlaygroundPanel } from '../components/playground/PlaygroundPanel';
 
 interface ComponentDetailScreenProps { component?: string; data?: ComponentPageData }
 
@@ -139,7 +139,6 @@ interface ComponentContentProps {
   onDemoReady: () => void;
   getLocalizedDescription: (demo: any) => string;
   playgroundMeta: PlaygroundMeta | null;
-  playgroundConfig: ComponentPlaygroundConfig | null;
   componentMarkdown: string | null;
   onTabChange?: (tabKey: string) => void;
   /** Render the inline scrollspy TOC below the header (Examples tab, desktop only). */
@@ -176,7 +175,6 @@ const ComponentContent = React.memo(function ComponentContent({
   onDemoReady,
   getLocalizedDescription,
   playgroundMeta,
-  playgroundConfig,
   componentMarkdown,
   onTabChange,
   showToc,
@@ -249,19 +247,11 @@ const ComponentContent = React.memo(function ComponentContent({
             {playgroundMeta.description ? (
               <Markdown>{playgroundMeta.description}</Markdown>
             ) : null}
-            {playgroundConfig ? (
-              <ComponentPlayground
-                component={component}
-                propsMeta={componentProps || []}
-                config={playgroundConfig}
-              />
-            ) : (
-              <Card style={{ padding: 24 }}>
-                <Text variant="p">
-                  Playground "{playgroundMeta.id}" is declared in metadata but missing a configuration entry.
-                </Text>
-              </Card>
-            )}
+            <PlaygroundPanel
+              component={component}
+              playgroundId={playgroundMeta.id}
+              propsMeta={componentProps || []}
+            />
           </Block>
         </ScrollView>
       )
@@ -442,10 +432,6 @@ export default function ComponentDetailScreen({ component = 'Unknown', data }: C
   );
   const componentMarkdown = pageData?.markdown ?? null;
   const playgroundMeta = newMeta?.playground || null;
-  const playgroundConfig = useMemo(
-    () => (playgroundMeta ? getPlaygroundConfig(playgroundMeta.id) : null),
-    [playgroundMeta]
-  );
 
   // No loading gate: everything this screen renders except the interactive demo
   // previews is available synchronously, so the documentation is present in the
@@ -474,7 +460,6 @@ export default function ComponentDetailScreen({ component = 'Unknown', data }: C
     onDemoReady,
     getLocalizedDescription,
     playgroundMeta,
-    playgroundConfig,
     componentMarkdown,
     onTabChange: handleTabChange,
     // The TOC lists the example headings, so it only makes sense on that tab.
@@ -482,7 +467,7 @@ export default function ComponentDetailScreen({ component = 'Unknown', data }: C
   };
 
   return (
-    <DocsPage id={`main-content-${component}`}>
+    <DocsPage id={`main-content-${component}`} editPath={componentDocsPath(component, newMeta)}>
       <ComponentContent {...contentProps} />
     </DocsPage>
   );

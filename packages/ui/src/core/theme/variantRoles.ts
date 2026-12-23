@@ -84,7 +84,11 @@ export const resolveVariantRoles = (
   { variant = 'filled', color = 'primary', gradientStops }: ResolveVariantOptions = {}
 ): VariantRoles => {
   const isDark = theme.colorScheme === 'dark';
-  const isCustomColor = typeof color === 'string' && !(CORE_COLORS as readonly string[]).includes(color);
+  // `monochrome` is a theme palette like the core colors (black in light, white in dark).
+  const isThemePalette =
+    (CORE_COLORS as readonly string[]).includes(color) ||
+    (color === 'monochrome' && Array.isArray(theme.colors.monochrome));
+  const isCustomColor = typeof color === 'string' && !isThemePalette;
   // Measured against, and composited with, throughout this function — so it has
   // to be the literal color rather than a `var()` reference.
   const surface = literalBackgrounds(theme)?.surface ?? (isDark ? '#000000' : '#FFFFFF');

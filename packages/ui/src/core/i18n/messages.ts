@@ -31,6 +31,7 @@ export const DEFAULT_COMPONENT_MESSAGES = {
   'plocks.ends_with': 'Ends with',
   'plocks.actions': 'Actions',
   'plocks.all': 'All',
+  'plocks.apply': 'Apply',
   'plocks.any': 'Any',
   'plocks.browse_files': 'Browse files',
   'plocks.camera': 'Camera',
@@ -82,6 +83,12 @@ export const DEFAULT_COMPONENT_MESSAGES = {
   'plocks.page': 'Page {{page}}',
   'plocks.page_range': '{{start}}-{{end}} of {{total}}',
   'plocks.pagination': 'Pagination',
+  'plocks.timer_start': 'Start',
+  'plocks.timer_pause': 'Pause',
+  'plocks.timer_resume': 'Resume',
+  'plocks.timer_restart': 'Restart',
+  'plocks.timer_reset': 'Reset',
+  'plocks.timer_complete': 'Timer complete',
   'plocks.per_page': '{{count}} / page',
   'plocks.period': 'Period',
   'plocks.previous_month': 'Previous month',
@@ -108,11 +115,36 @@ export const DEFAULT_COMPONENT_MESSAGES = {
   'plocks.title': 'Title',
   'plocks.try_again': 'Try again',
   'plocks.upload': 'Upload',
-  'plocks.year': 'Year'
+  'plocks.year': 'Year',
+  'plocks.back': 'Back',
+  'plocks.next': 'Next',
+  'plocks.finish': 'Finish',
+  'plocks.skip': 'Skip',
+  'plocks.step_of': '{{current}} of {{total}}',
+  'plocks.load_more': 'Load more',
+  'plocks.open_menu': 'Open menu',
+  // Plural forms: `t(key, { count })` picks `key_<category>` (see the i18n README).
+  'plocks.countdown_days_one': '{{count}} day',
+  'plocks.countdown_days_other': '{{count}} days',
+  'plocks.countdown_hours_one': '{{count}} hour',
+  'plocks.countdown_hours_other': '{{count}} hours',
+  'plocks.countdown_minutes_one': '{{count}} minute',
+  'plocks.countdown_minutes_other': '{{count}} minutes',
+  'plocks.countdown_less_than_minute': 'less than a minute',
+  'plocks.countdown_separator': ', ',
+  'plocks.countdown_labelled': '{{label}}: {{time}}',
+  'plocks.countdown_complete': 'time is up',
+  'plocks.trend_up': 'up {{value}}',
+  'plocks.trend_down': 'down {{value}}'
 } as const;
 
 export type ComponentMessageKey = keyof typeof DEFAULT_COMPONENT_MESSAGES;
-export type ComponentMessages = Partial<Record<ComponentMessageKey, string>>;
+/** CLDR plural categories; a locale uses a subset of them. */
+export type PluralCategory = 'zero' | 'one' | 'two' | 'few' | 'many' | 'other';
+type PluralBaseKey<K> = K extends `${infer Base}_other` ? Base : never;
+/** Any plural form of the built-in plural messages, e.g. `plocks.countdown_days_few`. */
+export type ComponentPluralMessageKey = `${PluralBaseKey<ComponentMessageKey>}_${PluralCategory}`;
+export type ComponentMessages = Partial<Record<ComponentMessageKey | ComponentPluralMessageKey, string>>;
 
 /** Expanded, accented copy for checking clipped labels; interpolation tokens stay intact. */
 export function createPseudoLocale(messages: Record<string, string> = DEFAULT_COMPONENT_MESSAGES): Record<string, string> {

@@ -17,4 +17,9 @@ export type {
   TreeCheckState,
   TreeDisclosure,
   TreePressEvent,
+  TreeController,
+  TreeScrollAlign,
+  TreeScrollToOptions,
+  TreeScrollHandler,
+  TreeScrollable,
 } from './types';

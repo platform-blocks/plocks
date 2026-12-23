@@ -1,0 +1,130 @@
+{
+  "Button": {
+    "name": "Button",
+    "title": "Button",
+    "description": "A pressable button with variants, sizes and a loading state.",
+    "since": "0.1.0",
+    "category": "input",
+    "tags": [
+      "action",
+      "pressable"
+    ],
+    "subcomponents": [
+      "ButtonGroup",
+      "Button.Group"
+    ],
+    "hooks": [
+      {
+        "name": "useButtonGroup",
+        "signature": "useButtonGroup(): ButtonGroupContext",
+        "summary": "Reads the surrounding ButtonGroup."
+      }
+    ],
+    "a11yRoles": "Uses the button role.",
+    "props": "",
+    "packageName": "@plocks/ui",
+    "status": "stable"
+  },
+  "IconButton": {
+    "name": "IconButton",
+    "title": "IconButton",
+    "description": "An icon-only button.",
+    "since": "0.1.0",
+    "category": "input",
+    "tags": [
+      "action",
+      "icon"
+    ],
+    "props": "",
+    "packageName": "@plocks/ui"
+  },
+  "Card": {
+    "name": "Card",
+    "title": "Card",
+    "description": "A content container with six variants.",
+    "since": "0.1.0",
+    "category": "layout",
+    "tags": [
+      "container"
+    ],
+    "props": "",
+    "packageName": "@plocks/ui"
+  },
+  "Dialog": {
+    "name": "Dialog",
+    "title": "Dialog",
+    "description": "Presents content above the app as a modal or bottom sheet.",
+    "since": "0.1.0",
+    "category": "overlay",
+    "tags": [
+      "modal",
+      "sheet"
+    ],
+    "props": "",
+    "packageName": "@plocks/ui"
+  },
+  "Toast": {
+    "name": "Toast",
+    "title": "Toast",
+    "description": "A temporary notification.",
+    "since": "0.1.0",
+    "category": "feedback",
+    "tags": [
+      "notification"
+    ],
+    "props": "",
+    "packageName": "@plocks/ui"
+  },
+  "Select": {
+    "name": "Select",
+    "title": "Select",
+    "description": "Pick one option from a dropdown list.",
+    "since": "0.1.0",
+    "category": "input",
+    "tags": [
+      "dropdown"
+    ],
+    "props": "",
+    "packageName": "@plocks/ui"
+  },
+  "DatePicker": {
+    "name": "DatePicker",
+    "title": "DatePicker",
+    "description": "An inline calendar panel for picking a date.",
+    "since": "0.1.0",
+    "category": "dates",
+    "tags": [
+      "date",
+      "calendar"
+    ],
+    "props": "",
+    "packageName": "@plocks/dates"
+  },
+  "DatePickerInput": {
+    "name": "DatePickerInput",
+    "title": "DatePickerInput",
+    "description": "A form field that opens a date picker.",
+    "since": "0.1.0",
+    "category": "dates",
+    "tags": [
+      "date",
+      "input"
+    ],
+    "props": "",
+    "packageName": "@plocks/dates"
+  },
+  "LineChart": {
+    "name": "LineChart",
+    "title": "Line Chart",
+    "description": "Basic line chart visualization component.",
+    "since": "0.1.0",
+    "category": "charts",
+    "tags": [
+      "chart",
+      "line",
+      "timeseries"
+    ],
+    "props": "",
+    "packageName": "@plocks/charts"
+  }
+}

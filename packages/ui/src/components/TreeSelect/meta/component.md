@@ -24,6 +24,9 @@ props:
   - name: "renderPill"
     type: "(node: TreeNode, helpers: { remove: () => void; disabled: boolean }) => React.ReactNode"
     description: "Custom rendering of one selected-value pill in multiple and checkbox modes; remove deselects that value and disabled mirrors the field state. maxDisplayedValues overflow still applies."
+  - name: "styles"
+    type: "StylesProp<TreeSelectStylesNames>"
+    description: "Style overrides per named part (root, label, description, error, helperText, frame, input, startSection, endSection, pills, pill, dropdown) — an object, or a function of the theme and props; also settable for every instance through `theme.components.TreeSelect.styles`"
 examples:
   - basic
 ---

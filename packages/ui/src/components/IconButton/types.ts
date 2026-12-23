@@ -1,13 +1,26 @@
 import type React from 'react';
 
+import type { StylesApiProps } from '../../core/theme/slotStyles';
 import type { ColorProp } from '../../core/types/base';
 import type { ButtonProps } from '../Button/types';
 import type { ExternalIconComponent, IconProps } from '../Icon/types';
 
 export type IconButtonVariant = 'default' | 'filled' | 'secondary' | 'outline' | 'ghost' | 'gradient' | 'none';
 
+/**
+ * Named parts of an IconButton, for the `styles` prop and
+ * `theme.components.IconButton.styles`. It renders a `Button`, so
+ * `theme.components.Button.styles` (`root`, `loader`) applies underneath.
+ *
+ * - `root` — the pressable (fill, border, radius)
+ * - `icon` — the icon
+ * - `loader` — the loader shown while `loading`
+ */
+export type IconButtonStylesNames = 'root' | 'icon' | 'loader';
+
 export interface IconButtonProps
-  extends Omit<
+  extends StylesApiProps<IconButtonStylesNames, IconButtonProps>,
+    Omit<
     ButtonProps,
     | 'variant'
     | 'icon'
@@ -18,6 +31,7 @@ export interface IconButtonProps
     | 'endSection'
     | 'labelProps'
     | 'textColor'
+    | 'styles'
   > {
   /**
    * Icon to render. Accepts a registry name, or an external icon library

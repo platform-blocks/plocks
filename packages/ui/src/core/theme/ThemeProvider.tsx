@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useMemo } from 'react';
 
+import { ThemeComponentsContext } from './componentOverrides';
 import { DEFAULT_THEME } from './defaultTheme';
 import { PlocksTheme, PlocksThemeOverride } from './types';
 import { mergeTheme, normalizeTheme, resolveThemeForScheme } from './utils';
@@ -120,11 +121,21 @@ export function ThemeScope({
     mergedTheme.designTokens,
   ]);
 
+  // `null` when the theme configures no component, so the factory's fast path
+  // (no defaults to merge) costs one context read.
+  const components = mergedTheme.components;
+  const componentOverrides = useMemo(
+    () => (components && Object.keys(components).length > 0 ? components : null),
+    [components]
+  );
+
   return (
     <ThemeContext.Provider value={mergedTheme}>
       <ThemeVisualsContext.Provider value={visuals}>
         <ThemeLayoutContext.Provider value={layout}>
-          {children}
+          <ThemeComponentsContext.Provider value={componentOverrides}>
+            {children}
+          </ThemeComponentsContext.Provider>
         </ThemeLayoutContext.Provider>
       </ThemeVisualsContext.Provider>
     </ThemeContext.Provider>

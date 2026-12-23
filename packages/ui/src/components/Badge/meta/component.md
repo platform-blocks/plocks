@@ -15,6 +15,7 @@ props:
   onRemove: Show a remove button (also `removePosition: 'left' | 'right'`)
   textStyle: Raw TextStyle escape hatch on the inner label
   labelProps: Override props applied to the inner label `<Text>` (style, fw, ff, size, c)
+  styles: Style overrides per named part (root, label, startSection, endSection) — an object, or a function of the theme and props; also settable for every instance through `theme.components.Badge.styles`
 examples:
   - basic
   - variants

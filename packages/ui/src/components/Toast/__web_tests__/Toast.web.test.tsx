@@ -171,3 +171,36 @@ describe('Toast (react-native-web DOM)', () => {
     expect(screen.queryByTestId('toast')).toBeNull();
   });
 });
+
+describe('Toast snackbar presentation (react-native-web DOM)', () => {
+  it('shows one compact bar with a single action and replaces it with the next', () => {
+    const onUndo = jest.fn();
+    function Triggers() {
+      const toast = useToast();
+      return (
+        <>
+          <Pressable role="button" accessibilityLabel="One" onPress={() => toast.show({ message: 'Archived', action: { label: 'Undo', onPress: onUndo }, autoHide: 0 })}><Text>One</Text></Pressable>
+          <Pressable role="button" accessibilityLabel="Two" onPress={() => toast.show({ message: 'Sent', autoHide: 0 })}><Text>Two</Text></Pressable>
+        </>
+      );
+    }
+    render(<ToastProvider presentation="snackbar"><Triggers /></ToastProvider>);
+
+    fireEvent.click(screen.getByRole('button', { name: 'One' }));
+    expect(screen.getByRole('group', { name: 'Archived' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Close notification' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Two' }));
+    advance(1500);
+    expect(screen.queryByRole('group', { name: 'Archived' })).toBeNull();
+    expect(screen.getByRole('group', { name: 'Sent' })).toBeTruthy();
+  });
+
+  it('moves the auto-close progress line to the top edge', () => {
+    render(<Toast visible title="Saved" autoHide={5000} withAutoCloseProgress autoCloseProgressPosition="top" testID="t" />);
+    const line = screen.getByTestId('t-progress');
+    expect(line.style.top).toBe('0px');
+    expect(line.style.bottom).toBe('');
+  });
+});

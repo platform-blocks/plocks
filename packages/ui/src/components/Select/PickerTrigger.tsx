@@ -12,6 +12,7 @@ import type {
 } from 'react-native';
 
 import { isWeb, webStyle } from '../../core/platform';
+import type { SlotStyles } from '../../core/theme/slotStyles';
 import type { SizeValue } from '../../core/theme/types';
 import type { RadiusValue } from '../../core/types/base';
 import type { FieldVariant } from '../_internal/Field/fieldProps';
@@ -21,6 +22,16 @@ import { pointerEventsStyles } from '../../core/platform/pointerEvents';
 
 /** Marks the trigger as a library field control, so the global outline yields to the frame's ring. */
 const PLOCKS_INPUT_DATASET = { plocksInput: 'true' } as const;
+
+/**
+ * Named parts of the picker trigger.
+ *
+ * - `frame` — the bordered box (the pressable trigger)
+ * - `input` — the value / placeholder text
+ * - `startSection` — wrapper around `startSection`
+ * - `endSection` — wrapper around the trailing icon
+ */
+export type PickerTriggerStylesNames = 'frame' | 'input' | 'startSection' | 'endSection';
 
 /** Props for the pressable trigger: ARIA, web key handling, focus callbacks. */
 export type PickerTriggerElementProps = Omit<PressableProps, 'style' | 'children' | 'onPress' | 'disabled'>;
@@ -57,6 +68,11 @@ export interface PickerTriggerProps {
   testID?: string;
   /** Extra styles for the frame (merged last). */
   frameStyle?: StyleProp<ViewStyle>;
+  /**
+   * Resolved part styles (the owning field's `useSlotStyles` result): `frame`,
+   * `input`, `startSection`, `endSection`. Other keys are ignored.
+   */
+  styles?: SlotStyles<PickerTriggerStylesNames>;
 }
 
 /**
@@ -90,6 +106,7 @@ export function PickerTrigger({
   clearButtonLabel,
   testID,
   frameStyle,
+  styles: slots,
 }: PickerTriggerProps) {
   const { t } = useI18n();
   const [focused, setFocused] = useState(false);
@@ -134,12 +151,13 @@ export function PickerTrigger({
           { width: '100%', gap: metrics.gap },
           clearSlot ? { paddingEnd: metrics.paddingX + clearSlot } : null,
           webStyle({ cursor: disabled ? 'not-allowed' : readOnly ? 'default' : 'pointer', userSelect: 'none' }),
+          slots?.frame,
           frameStyle,
         ]}
       >
         {focused && !disabled ? <View style={styles.focusRing} /> : null}
         {startSection ? (
-          <View {...startSectionProps} style={[SECTION, startSectionProps?.style]}>
+          <View {...startSectionProps} style={[SECTION, slots?.startSection, startSectionProps?.style]}>
             {startSection}
           </View>
         ) : null}
@@ -147,9 +165,15 @@ export function PickerTrigger({
           <Text
             numberOfLines={1}
             style={
-              hasValue
-                ? styles.text
-                : [styles.placeholder, placeholderTextColor ? { color: placeholderTextColor } : null]
+              slots?.input
+                ? [
+                    hasValue ? styles.text : styles.placeholder,
+                    slots.input,
+                    !hasValue && placeholderTextColor ? { color: placeholderTextColor } : null,
+                  ]
+                : hasValue
+                  ? styles.text
+                  : [styles.placeholder, placeholderTextColor ? { color: placeholderTextColor } : null]
             }
           >
             {hasValue ? displayValue : placeholder ?? ''}
@@ -161,7 +185,7 @@ export function PickerTrigger({
             aria-hidden
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
-            style={[SECTION, endSectionProps?.style]}
+            style={[SECTION, slots?.endSection, endSectionProps?.style]}
           >
             {endSection}
           </View>

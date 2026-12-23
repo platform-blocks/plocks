@@ -1,9 +1,12 @@
 import React, { useCallback, useMemo, useState } from 'react';
 
-import { factory, useControllableState } from '@plocks/ui';
+import { factory, useControllableState, useSlotStyles } from '@plocks/ui';
+import { useDropdownKind } from '../DatePickerInput/dropdownType';
+import { PickerActions } from '../DatePickerInput/PickerActions';
 import { PickerField } from '../DatePickerInput/PickerField';
+import { usePickerDraft } from '../DatePickerInput/usePickerDraft';
 import { MonthPicker } from '../MonthPicker';
-import type { MonthPickerInputHandle, MonthPickerInputProps } from './types';
+import type { MonthPickerInputHandle, MonthPickerInputProps, MonthPickerInputStylesNames } from './types';
 
 const DEFAULT_FORMAT_OPTIONS: Intl.DateTimeFormatOptions = {
   month: 'long',
@@ -32,11 +35,16 @@ export const MonthPickerInput = factory<{ props: MonthPickerInputProps; ref: Mon
       yearsSelectRange,
       modalTitle = 'Select month',
       dropdownType = 'modal',
+      applyOnSubmit = false,
+      applyLabel,
+      cancelLabel,
       size = 'md',
       onOpen,
       onClose,
+      styles,
       ...fieldProps
     } = props;
+    const slots = useSlotStyles<MonthPickerInputStylesNames, MonthPickerInputProps>('MonthPickerInput', styles, props);
 
     const [opened, setOpened] = useState(false);
     const [selectedValue, setValue] = useControllableState<Date | null>({
@@ -46,6 +54,17 @@ export const MonthPickerInput = factory<{ props: MonthPickerInputProps; ref: Mon
       onChange,
     });
     const currentValue = selectedValue ?? null;
+
+    // `applyOnSubmit`: a sheet / modal edits a draft that Apply commits.
+    const kind = useDropdownKind(dropdownType);
+    const draft = usePickerDraft<Date | null>({
+      value: currentValue,
+      onCommit: setValue,
+      enabled: applyOnSubmit && kind !== 'popover',
+      opened,
+    });
+    const setPanelValue = draft.setValue;
+    const drafting = draft.drafting;
 
     const formatter = useMemo(() => {
       if (typeof formatValue === 'function') return formatValue;
@@ -67,11 +86,12 @@ export const MonthPickerInput = factory<{ props: MonthPickerInputProps; ref: Mon
 
     const handleMonthChange = useCallback(
       (next: Date | null) => {
-        setValue(next);
+        setPanelValue(next);
         monthPickerOnChange?.(next ?? null);
-        if (closeOnSelect && next) close();
+        // A draft waits for Apply.
+        if (closeOnSelect && next && !drafting) close();
       },
-      [setValue, monthPickerOnChange, closeOnSelect, close]
+      [setPanelValue, monthPickerOnChange, closeOnSelect, close, drafting]
     );
 
     const clearValue = useCallback(() => setValue(null), [setValue]);
@@ -80,6 +100,7 @@ export const MonthPickerInput = factory<{ props: MonthPickerInputProps; ref: Mon
     return (
       <PickerField
         {...fieldProps}
+        styles={slots}
         handleRef={ref}
         size={size}
         placeholder={placeholder}
@@ -99,11 +120,22 @@ export const MonthPickerInput = factory<{ props: MonthPickerInputProps; ref: Mon
           {...restMonthPickerProps}
           withNativeLevelSelect={withNativeLevelSelect ?? restMonthPickerProps.withNativeLevelSelect}
           yearsSelectRange={yearsSelectRange ?? restMonthPickerProps.yearsSelectRange}
-          value={currentValue}
+          value={draft.value}
           onChange={handleMonthChange}
           locale={restMonthPickerProps.locale ?? locale}
           size={restMonthPickerProps.size ?? size}
         />
+        {drafting ? (
+          <PickerActions
+            onCancel={close}
+            cancelLabel={cancelLabel}
+            onDone={() => {
+              draft.apply();
+              close();
+            }}
+            doneLabel={applyLabel}
+          />
+        ) : null}
       </PickerField>
     );
   },

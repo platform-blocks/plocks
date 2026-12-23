@@ -1,7 +1,7 @@
 import { useI18n } from '@plocks/ui';
-import React, { useCallback, useImperativeHandle, useRef } from 'react';
-import { Keyboard, View } from 'react-native';
-import type { StyleProp, ViewProps, ViewStyle } from 'react-native';
+import React, { useCallback, useImperativeHandle, useRef, useState } from 'react';
+import { Keyboard, StyleSheet, View } from 'react-native';
+import type { LayoutChangeEvent, StyleProp, ViewProps, ViewStyle } from 'react-native';
 
 import {
   a11yProps,
@@ -13,14 +13,16 @@ import {
   useKeyboardFocusOptional,
   useTheme,
   getControlSize,
+  resolveDisabledOpacity,
   resolveSpacing,
   getLayoutStyles,
   useStyleProps,
-  useOverlayMode,
   useDisclaimer,
+  Chip,
   DropdownSheet,
   Field,
   Icon,
+  Text,
   getDropdownSurfaceStyle,
   PickerTrigger,
 } from '@plocks/ui';
@@ -29,8 +31,32 @@ import type {
   PlocksTheme,
   FieldHandle,
   FieldBaseProps,
+  InputStylesNames,
+  SlotStyle,
+  SlotStyles,
   TextFieldBaseProps,
 } from '@plocks/ui';
+import { useDropdownKind, type PickerDropdownKind, type PickerDropdownType } from './dropdownType';
+
+/**
+ * Named parts of a picker input (the `styles` prop of DatePickerInput,
+ * MonthPickerInput, YearPickerInput, WeekPickerInput, QuarterPickerInput,
+ * DateTimePicker and the button form of TimePickerInput).
+ *
+ * - `root` — the outer wrapper (label, trigger and messages)
+ * - `label` — the label text
+ * - `description` — the description text under the label
+ * - `error` — the error message text
+ * - `helperText` — the helper (or success) message text
+ * - `frame` — the bordered trigger box
+ * - `input` — the formatted value / placeholder text
+ * - `startSection` — wrapper around `startSection`
+ * - `endSection` — wrapper around the trailing icon
+ * - `pills` — the row of pills drawn over the value (`valueDisplay="pills"`)
+ * - `pill` — one pill
+ * - `dropdown` — the anchored popover surface (`dropdownType="popover"`)
+ */
+export type PickerFieldStylesNames = InputStylesNames | 'pills' | 'pill' | 'dropdown';
 
 /** Field props every picker input (date / month / year / time) shares. */
 export type PickerFieldBaseProps = FieldBaseProps &
@@ -58,20 +84,155 @@ export interface PickerFieldProps extends PickerFieldBaseProps {
   /** Clears the value (the clear button and `ref.clear()`). */
   onClearValue: () => void;
   /**
-   * `modal`: a centered sheet with a title (default). `popover`: anchored to
-   * the field on desktop web, the sheet on native and small screens.
+   * `modal`: a centered card with a title (default). `sheet`: a bottom sheet.
+   * `popover`: anchored to the field on desktop web, the centered card on
+   * native and small screens. Accepts a per-breakpoint object.
    */
-  dropdownType?: 'modal' | 'popover';
+  dropdownType?: PickerDropdownType;
   /** Title of the sheet and accessible name of the popover. */
   panelTitle: string;
   /** Sheet width. */
   panelWidth?: number;
+  /** Wrap the sheet's content in a ScrollView. @default true */
+  panelScrollable?: boolean;
+  /**
+   * Values drawn as removable pills over the value text (`valueDisplay="pills"`).
+   * `displayValue` stays the accessible value of the trigger.
+   */
+  pills?: readonly PickerPill[];
+  /** Pills shown before the rest collapse into "+N". @default Infinity */
+  maxDisplayedValues?: number;
   /** Icon shown at the end of the field (decorative). @default 'calendar' */
   icon?: string;
   /** The picker panel. */
   children: React.ReactNode;
   /** Ref of the field: focus / blur the trigger, clear the value. */
   handleRef?: React.Ref<FieldHandle>;
+  /** Resolved part styles (the owning input's `useSlotStyles` result). */
+  styles?: SlotStyles<PickerFieldStylesNames>;
+}
+
+/** One selected value of a `valueDisplay="pills"` field. */
+export interface PickerPill {
+  key: string;
+  label: string;
+  /** Removes the value; omit for a pill that cannot be removed. */
+  onRemove?: () => void;
+}
+
+export interface UsePickerPanelOptions {
+  opened: boolean;
+  onClose: () => void;
+  dropdownType?: PickerDropdownType;
+  /** Presentation when `dropdownType` is not given. @default 'modal' */
+  fallback?: PickerDropdownKind;
+  /** Title of the sheet and accessible name of the popover. */
+  title: string;
+  /** Width of the centered card; caps the content of a bottom sheet. */
+  panelWidth?: number;
+  /** Wrap the sheet's content in a ScrollView. @default true */
+  scrollable?: boolean;
+  /** Pad the panel content (the popover on all sides, the sheet below its header). @default true */
+  padded?: boolean;
+  /** `styles.dropdown` of the owning input: applied to the popover surface, after its own style. */
+  popoverStyle?: SlotStyle;
+  testID?: string;
+}
+
+export interface PickerPanel {
+  /** The presentation in effect. */
+  kind: PickerDropdownKind;
+  /** Whether the panel is an anchored popover (else a sheet / modal). */
+  isPopover: boolean;
+  /** `id` of the popover element (for `aria-controls`). */
+  panelId: string;
+  /** Ref callback for the element the popover is anchored to. */
+  setReference: (node: View | null) => void;
+  /** The popover — render it next to the anchor. `null` unless `isPopover`. */
+  renderPopover: (children: React.ReactNode) => React.ReactNode;
+  /** The sheet / modal. `null` when `isPopover`. */
+  renderSheet: (children: React.ReactNode) => React.ReactNode;
+}
+
+/**
+ * Internal: presents a picker panel as `dropdownType` asks — an anchored
+ * `useFloating` dialog (popover), the shared `DropdownSheet` as a centered
+ * card (modal) or pinned to the bottom edge (sheet).
+ */
+export function usePickerPanel({
+  opened,
+  onClose,
+  dropdownType,
+  fallback = 'modal',
+  title,
+  panelWidth,
+  scrollable = true,
+  padded = true,
+  popoverStyle,
+  testID,
+}: UsePickerPanelOptions): PickerPanel {
+  const theme = useTheme();
+  const kind = useDropdownKind(dropdownType, fallback);
+  const isPopover = kind === 'popover';
+  const baseId = useA11yId(undefined, 'plocks-picker-panel');
+  const panelId = `${baseId}-panel`;
+
+  const floating = useFloating({
+    opened: opened && isPopover,
+    onDismiss: onClose,
+    placement: 'bottom-start',
+    offset: 6,
+    boundary: 8,
+    role: 'dialog',
+    id: panelId,
+    layer: 'popover',
+    // Keyboard users land in the panel (first control); Escape returns them.
+    autoFocus: true,
+    initialFocus: 'first-tabbable',
+  });
+  const { refs } = floating;
+  const setReference = useCallback((node: View | null) => refs.setReference(node), [refs]);
+
+  const panelPadding = padded ? getPanelPadding(theme) : 0;
+
+  const renderPopover = (children: React.ReactNode): React.ReactNode => {
+    if (!isPopover) return null;
+    const floatingProps = floating.getFloatingProps({
+      'aria-label': title,
+      style: [getDropdownSurfaceStyle(theme), { padding: panelPadding }, popoverStyle],
+      testID: testID ? `${testID}-popover` : undefined,
+    }) as ViewProps;
+    return floating.renderFloating(<View {...floatingProps}>{children}</View>);
+  };
+
+  const renderSheet = (children: React.ReactNode): React.ReactNode => {
+    if (isPopover) return null;
+    const bottom = kind === 'sheet';
+    return (
+      <DropdownSheet
+        opened={opened}
+        onClose={onClose}
+        title={title}
+        withCloseButton
+        scrollable={scrollable}
+        placement={bottom ? 'bottom' : 'center'}
+        maxWidth={bottom ? undefined : panelWidth}
+        testID={testID ? `${testID}-sheet` : undefined}
+      >
+        <View
+          style={[
+            { padding: panelPadding, paddingTop: 0 },
+            // A bottom sheet spans the screen; keep the panel at its own width.
+            bottom ? { width: '100%', maxWidth: panelWidth, alignSelf: 'center' } : null,
+          ]}
+        >
+          {children}
+        </View>
+      </DropdownSheet>
+    );
+  };
+
+  return { kind, isPopover, panelId, setReference, renderPopover, renderSheet };
 }
 
 /**
@@ -93,6 +254,9 @@ export function PickerField(props: PickerFieldProps) {
     dropdownType = 'modal',
     panelTitle,
     panelWidth,
+    panelScrollable = true,
+    pills,
+    maxDisplayedValues = Infinity,
     icon = 'calendar',
     children,
     handleRef,
@@ -127,6 +291,7 @@ export function PickerField(props: PickerFieldProps) {
     disclaimer,
     disclaimerProps,
     style,
+    styles: slots,
     testID,
   } = props;
 
@@ -134,34 +299,32 @@ export function PickerField(props: PickerFieldProps) {
   const keyboardFocus = useKeyboardFocusOptional();
   const spacingStyles = useStyleProps(props);
   const renderDisclaimer = useDisclaimer(disclaimer, disclaimerProps);
-  const { shouldUseModal } = useOverlayMode();
-  const useSheet = dropdownType === 'modal' || shouldUseModal;
   const baseId = useA11yId(undefined, 'plocks-picker');
-  const panelId = `${baseId}-panel`;
   const triggerRef = useRef<View | null>(null);
   const metrics = getControlSize(theme, size);
 
-  const floating = useFloating({
-    opened: opened && !useSheet,
-    onDismiss: onCloseRequest,
-    placement: 'bottom-start',
-    offset: 6,
-    boundary: 8,
-    role: 'dialog',
-    id: panelId,
-    layer: 'popover',
-    // Keyboard users land in the panel (first control); Escape returns them.
-    autoFocus: true,
-    initialFocus: 'first-tabbable',
+  const panel = usePickerPanel({
+    opened,
+    onClose: onCloseRequest,
+    dropdownType,
+    title: panelTitle,
+    panelWidth,
+    scrollable: panelScrollable,
+    popoverStyle: slots?.dropdown,
+    testID,
   });
-  const { refs: floatingRefs } = floating;
+  // `theme.states.disabledOpacity`: the `Field` root fades, so nothing inside grays out or fades again.
+  const keepsColors = resolveDisabledOpacity(theme) !== undefined;
+  const useSheet = !panel.isPopover;
+  const panelId = panel.panelId;
+  const setReference = panel.setReference;
 
   const setTriggerNode = useCallback(
     (node: View | null) => {
       triggerRef.current = node;
-      floatingRefs.setReference(node);
+      setReference(node);
     },
-    [floatingRefs]
+    [setReference]
   );
 
   const open = useCallback(() => {
@@ -215,15 +378,21 @@ export function PickerField(props: PickerFieldProps) {
     };
   };
 
-  const surface = getDropdownSurfaceStyle(theme);
-  const panelPadding = getPanelPadding(theme);
-  const floatingProps = floating.getFloatingProps({
-    'aria-label': panelTitle,
-    style: [surface, { padding: panelPadding }],
-    testID: testID ? `${testID}-popover` : undefined,
-  }) as ViewProps;
-
-  const floatingElement = useSheet ? null : floating.renderFloating(<View {...floatingProps}>{children}</View>);
+  // Pills are drawn over the value slot as siblings of the trigger (a button
+  // may not hold other buttons). The trigger keeps the full value as invisible
+  // text, so its text content / accessible value is unchanged.
+  const showPills = !!pills && pills.length > 0;
+  const showClear = clearable && hasValue && !disabled && !readOnly;
+  const [startWidth, setStartWidth] = useState(0);
+  const measureStart = useCallback((event: LayoutChangeEvent) => setStartWidth(event.nativeEvent.layout.width), []);
+  const hasEndSection = endSection !== null && endSection !== false;
+  const framePadding = variant === 'unstyled' ? 0 : metrics.paddingX;
+  const pillsStyle: ViewStyle = {
+    start: framePadding + (startSection ? startWidth + metrics.gap : 0),
+    end: framePadding + (hasEndSection ? metrics.iconSize + metrics.gap : 0) + (showClear ? 24 + metrics.gap : 0),
+  };
+  const shownPills = showPills ? pills.slice(0, Math.max(0, maxDisplayedValues)) : [];
+  const hiddenCount = showPills ? pills.length - shownPills.length : 0;
 
   // `fullWidth` first, so an explicit `w` (in `spacingStyles`) wins.
   const rootStyle: StyleProp<ViewStyle> = [getLayoutStyles({ fullWidth }), spacingStyles, style];
@@ -245,6 +414,7 @@ export function PickerField(props: PickerFieldProps) {
       descriptionProps={descriptionProps}
       accessibilityLabel={accessibilityLabel}
       accessibilityHint={accessibilityHint}
+      styles={slots}
       style={rootStyle}
       testID={testID}
     >
@@ -255,9 +425,9 @@ export function PickerField(props: PickerFieldProps) {
               triggerRef={setTriggerNode}
               triggerProps={{ ...buildTriggerA11y(controlProps), onFocus, onBlur }}
               onPress={handlePress}
-              displayValue={displayValue}
-              placeholder={placeholder}
-              placeholderTextColor={placeholderTextColor}
+              displayValue={showPills ? '' : displayValue}
+              placeholder={showPills ? displayValue : placeholder}
+              placeholderTextColor={showPills ? 'transparent' : placeholderTextColor}
               size={size}
               radius={radius}
               variant={variant}
@@ -266,35 +436,55 @@ export function PickerField(props: PickerFieldProps) {
               success={successState}
               disabled={disabled}
               readOnly={readOnly}
-              startSection={startSection}
+              startSection={
+                startSection && showPills ? <View onLayout={measureStart}>{startSection}</View> : startSection
+              }
               startSectionProps={startSectionProps}
               endSection={
                 endSection ?? (
-                  <Icon name={icon} size={metrics.iconSize} color={disabled ? theme.text.disabled : theme.text.muted} decorative />
+                  <Icon name={icon} size={metrics.iconSize} color={disabled && !keepsColors ? theme.text.disabled : theme.text.muted} decorative />
                 )
               }
               endSectionProps={endSectionProps}
-              showClear={clearable && hasValue && !disabled && !readOnly}
+              showClear={showClear}
               onClear={handleClear}
               clearButtonLabel={clearButtonLabel}
+              styles={slots}
               testID={testID ? `${testID}-trigger` : undefined}
             />
-            {floatingElement}
+            {showPills ? (
+              <View
+                style={[PILLS, POINTER.boxNone, pillsStyle, slots?.pills as StyleProp<ViewStyle>]}
+                testID={testID ? `${testID}-pills` : undefined}
+              >
+                {shownPills.map((pill) => (
+                  <Chip
+                    key={pill.key}
+                    size={size}
+                    variant="surface"
+                    disabled={disabled}
+                    style={
+                      slots?.pill || (disabled && keepsColors)
+                        ? [disabled && keepsColors ? PILL_UNFADED : null, slots?.pill as StyleProp<ViewStyle>]
+                        : undefined
+                    }
+                    onRemove={disabled || readOnly ? undefined : pill.onRemove}
+                    removeButtonLabel={translateBuiltin('plocks.remove_item', { name: pill.label })}
+                  >
+                    {pill.label}
+                  </Chip>
+                ))}
+                {hiddenCount > 0 ? (
+                  <Text size="sm" c="secondary" testID={testID ? `${testID}-pills-more` : undefined}>
+                    +{hiddenCount}
+                  </Text>
+                ) : null}
+              </View>
+            ) : null}
+            {panel.renderPopover(children)}
           </View>
           {renderDisclaimer()}
-          {useSheet ? (
-            <DropdownSheet
-              opened={opened}
-              onClose={onCloseRequest}
-              title={panelTitle}
-              withCloseButton
-              scrollable
-              maxWidth={panelWidth}
-              testID={testID ? `${testID}-sheet` : undefined}
-            >
-              <View style={{ padding: panelPadding, paddingTop: 0 }}>{children}</View>
-            </DropdownSheet>
-          ) : null}
+          {panel.renderSheet(children)}
         </>
       )}
     </Field>
@@ -302,6 +492,21 @@ export function PickerField(props: PickerFieldProps) {
 }
 
 const ANCHOR_WRAPPER: ViewStyle = { position: 'relative', width: '100%' };
+// Compiled, not inline: react-native-web only honours `box-none` from StyleSheet.create.
+const POINTER = StyleSheet.create({ boxNone: { pointerEvents: 'box-none' } });
+/** One row over the trigger's value slot; what does not fit is clipped. */
+const PILLS: ViewStyle = {
+  position: 'absolute',
+  top: 0,
+  bottom: 0,
+  flexDirection: 'row',
+  alignItems: 'center',
+  gap: 4,
+  overflow: 'hidden',
+};
+
+/** Cancels a disabled chip's own fade when the field root already carries it. */
+const PILL_UNFADED: ViewStyle = { opacity: 1 };
 
 /** DropdownSheet's card border (centered placement). */
 const SHEET_BORDER = 1;

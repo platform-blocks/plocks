@@ -1,13 +1,36 @@
-import type { FieldHandle } from '@plocks/ui';
-import type { PickerFieldBaseProps } from '../DatePickerInput/PickerField';
+import type { FieldHandle, StylesApiProps } from '@plocks/ui';
+import type { PickerDropdownProps } from '../DatePickerInput/dropdownType';
+import type { PickerFieldBaseProps, PickerFieldStylesNames } from '../DatePickerInput/PickerField';
 import type { MonthPickerProps } from '../MonthPicker/types';
+
+/**
+ * Named parts of a MonthPickerInput, for the `styles` prop and
+ * `theme.components.MonthPickerInput.styles`.
+ *
+ * - `root` — the outer wrapper (label, trigger and messages)
+ * - `label` — the label text
+ * - `description` — the description text under the label
+ * - `error` — the error message text
+ * - `helperText` — the helper (or success) message text
+ * - `frame` — the bordered trigger box
+ * - `input` — the formatted value / placeholder text
+ * - `startSection` — wrapper around `startSection`
+ * - `endSection` — wrapper around the trailing icon
+ * - `pills` — the row of pills drawn over the value (`valueDisplay="pills"`)
+ * - `pill` — one pill
+ * - `dropdown` — the anchored popover surface (`dropdownType="popover"`)
+ */
+export type MonthPickerInputStylesNames = PickerFieldStylesNames;
 
 /**
  * A form field that opens a month grid. Extends the shared field props (label,
  * description, error, helperText, required, disabled, readOnly, size, radius,
  * variant, …) plus placeholder / clearable / sections.
  */
-export interface MonthPickerInputProps extends PickerFieldBaseProps {
+export interface MonthPickerInputProps
+  extends PickerFieldBaseProps,
+    PickerDropdownProps,
+    StylesApiProps<MonthPickerInputStylesNames, MonthPickerInputProps> {
   /** Controlled value for the selected month */
   value?: Date | null;
   /** Default month when uncontrolled */
@@ -28,11 +51,6 @@ export interface MonthPickerInputProps extends PickerFieldBaseProps {
   yearsSelectRange?: [number, number];
   /** Additional props forwarded to MonthPicker (except value) */
   monthPickerProps?: Partial<Omit<MonthPickerProps, 'value'>>;
-  /**
-   * `modal` (default): a centered sheet. `popover`: a dropdown anchored to the
-   * field on desktop web (the sheet on native and small screens).
-   */
-  dropdownType?: 'modal' | 'popover';
   /** Title of the picker sheet / name of the popover. */
   modalTitle?: string;
   /** Called when the picker opens */

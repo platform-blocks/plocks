@@ -314,3 +314,20 @@ export function onColor(theme: ThemeLike, bg: string, minContrast: number = 4.5)
   }
   return best;
 }
+
+/** Fill for the unfilled part of a slider, switch or progress bar. */
+export function resolveTrackColor(theme: ThemeLike): string {
+  const backgrounds = theme?.backgrounds as { track?: string; borderStrong?: string; border?: string } | undefined;
+  return backgrounds?.track ?? backgrounds?.borderStrong ?? backgrounds?.border ?? '#D1D1D6';
+}
+
+/**
+ * The theme's disabled opacity, or `undefined` when the theme leaves disabled
+ * styling to each component. Components that honor it keep their colors and
+ * apply this opacity to the root while disabled.
+ */
+export function resolveDisabledOpacity(theme: ThemeLike): number | undefined {
+  const value = (theme as { states?: { disabledOpacity?: number } } | null | undefined)?.states?.disabledOpacity;
+  if (typeof value !== 'number' || !Number.isFinite(value)) return undefined;
+  return Math.min(1, Math.max(0, value));
+}

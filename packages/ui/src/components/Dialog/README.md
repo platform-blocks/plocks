@@ -179,6 +179,107 @@ const openFirstDialog = () => {
 };
 ```
 
+### Sticky Footer
+
+Pass `footer`, or put a `<Dialog.Footer>` directly inside the dialog, to pin
+actions to the bottom edge while the body scrolls. The footer is a row aligned
+to the end, clears the bottom safe-area inset, and on iOS and mobile web the
+dialog moves above the on-screen keyboard (Android resizes the window itself).
+
+```tsx
+<Dialog opened={opened} title="Terms" h={420} onClose={close}>
+  <LongText />
+  <Dialog.Footer>
+    <Button variant="secondary" onPress={close}>Decline</Button>
+    <Button onPress={close}>Accept</Button>
+  </Dialog.Footer>
+</Dialog>
+```
+
+`stickyFooter={false}` puts the footer at the end of the scrolling content;
+`stickyHeader={false}` lets the title bar scroll away too. `Dialog.Footer` is
+picked up as a direct child (fragments are looked through).
+
+The footer can come and go while the dialog is open
+(`{dirty && <Dialog.Footer>…</Dialog.Footer>}`, or a `footer` prop that turns
+`undefined`): in a bottom sheet and in a `Drawer` the body keeps its state,
+scroll position and focus. A modal or fullscreen dialog only puts its body in a
+scroll view once there is a footer (or a non-sticky header), so plain dialogs
+lay out as they always have, and that first move remounts the body. Pass
+`scrollable` when a footer may appear later: the body is in the scroll view
+from the start and never remounts. Either way, once the body is in the scroll
+view it stays there until the dialog closes, so removing a footer never
+remounts it.
+
+### Close Guard
+
+`onBeforeClose(reason)` runs before every user-initiated close and may return
+or resolve `false` to keep the dialog open. `reason` is `'close-button'`,
+`'escape-key'`, `'backdrop-press'`, `'swipe'` or `'back-button'`. While a
+returned promise is pending, further close attempts are ignored; a refused
+swipe springs the bottom sheet back.
+
+```tsx
+<Dialog opened={opened} title="Edit" onBeforeClose={() => !dirty || confirmDiscard()} onClose={close}>
+  <Form />
+</Dialog>
+```
+
+Any descendant can add its own guard; every guard must allow the close:
+
+```tsx
+function Form() {
+  useDialogCloseGuard(dirty ? () => confirmDiscard() : null);
+  // ...
+}
+```
+
+Programmatic closes bypass the guard: `closeDialog(id)` (and `close(id)` from
+`useSimpleDialog`, and the `shouldClose` prop) close the dialog without asking,
+because the owner calling it has already decided. Pass `{ guarded: true }` —
+`closeDialog(id, { guarded: true })` — to run the guards first, with reason
+`'programmatic'`; a refusal leaves the dialog open. Setting `opened={false}` on
+a declarative `<Dialog>` always closes it.
+
+### Snap Points
+
+Give a bottom sheet resting heights with `snapPoints`: fractions (0–1) of the
+available height, px (numbers above 1 or `'320px'`), `'50%'`, or `'content'`.
+`activeSnapPoint` / `defaultActiveSnapPoint` / `onActiveSnapPointChange` work
+with the *index* into `snapPoints`.
+
+```tsx
+<Dialog opened={opened} variant="bottomsheet" snapPoints={[0.3, 0.6, 1]} onClose={close}>
+  <Route />
+</Dialog>
+```
+
+- A release settles on the nearest snap point, projected along the release
+  velocity. Dragging well below the lowest one dismisses the sheet (through
+  the close guard) when it is `closable`.
+- The body scrolls only at the tallest snap point; there, pulling down from
+  the top of the content drags the sheet. Below it, any vertical drag moves
+  the sheet. `bottomSheetSwipeZone="handle"` restricts dragging to the handle.
+- The handle (`withHandle`, `handlePosition="inside" | "outside"`) is focusable
+  on web — Arrow Up / Down, Home and End move between snap points — and is an
+  adjustable control with a percentage value for screen readers.
+- A pinned footer stays on the visible bottom edge at every snap point.
+
+### Stacking
+
+By default `DialogRenderer` shows only the most recently opened dialog; the
+ones under it unmount until it closes. `<DialogProvider withStackTransform>`
+keeps them mounted and visible behind the top one, each scaled down and nudged
+up a step; `maxStackDepth` (default 3) is how many stay visible. Nested
+`<Dialog>` elements opt in with their own `withStackTransform` prop. Either
+way only the topmost dialog receives Escape, Android back and backdrop presses.
+The fullscreen variant is never transformed.
+
+### Fullscreen Below a Breakpoint
+
+`fullScreenBelow="sm"` (a theme breakpoint, or a px width) renders the dialog
+as the `fullscreen` variant while the viewport is narrower.
+
 ### Custom Animations
 
 Control animation duration:
@@ -199,6 +300,8 @@ Control animation duration:
 | Prop | Type | Description |
 |------|------|-------------|
 | children | ReactNode | Your app content |
+| withStackTransform | boolean | Keep covered dialogs visible behind the top one (default `false`) |
+| maxStackDepth | number | How many stacked dialogs stay visible (default `3`) |
 
 ### useDialog Hook
 
@@ -207,7 +310,7 @@ Returns an object with:
 | Method | Type | Description |
 |--------|------|-------------|
 | openDialog | (config: DialogConfig) => string | Opens a dialog, returns dialog ID |
-| closeDialog | (id: string) => void | Closes a specific dialog |
+| closeDialog | (id: string, options?: { guarded?: boolean }) => void | Closes a specific dialog; skips its close guard unless `guarded` |
 | closeAllDialogs | () => void | Closes all open dialogs |
 | dialogs | DialogConfig[] | Array of currently open dialogs |
 
@@ -225,6 +328,16 @@ Returns an object with:
 | w | number | - | Custom width (modal / bottom sheet) |
 | h | number | - | Custom height |
 | p | SpacingValue | 20 | Body padding (`0` for edge-to-edge content) |
+| footer | ReactNode | - | Content pinned to the bottom edge |
+| stickyHeader / stickyFooter | boolean | true | Keep the header / footer pinned while the body scrolls |
+| scrollable | boolean | false | Put a modal / fullscreen body in the scroll view from the start, so a footer added later does not remount it |
+| onBeforeClose | (reason) => boolean \| Promise<boolean> | - | Close guard for user-initiated closes |
+| fullScreenBelow | breakpoint \| number | - | Render fullscreen below this width |
+| snapPoints | Array<number \| string> | - | Bottom-sheet resting heights |
+| activeSnapPoint / defaultActiveSnapPoint | number | 0 | Index into `snapPoints` |
+| onActiveSnapPointChange | (index: number) => void | - | Called when the sheet settles on another snap point |
+| withHandle | boolean | - | Show the bottom-sheet handle |
+| handlePosition | 'inside' \| 'outside' | 'inside' | Where the handle sits |
 
 ### useSimpleDialog Hook
 

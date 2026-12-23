@@ -1,0 +1,20 @@
+{
+  "Button.basic": {
+    "code": "import { Button } from '@plocks/ui';\n\nexport function Demo() {\n  return <Button title=\"Launch mission\" onPress={() => {}} />;\n}\n",
+    "hash": "x",
+    "importPath": "../Button/demos/basic",
+    "githubUrl": "https://github.com/platform-blocks/plocks/blob/main/packages/ui/src/components/Button/demos/basic/index.tsx"
+  },
+  "Button.loading": {
+    "code": "import { Button } from '@plocks/ui';\n\nexport function Demo() {\n  return <Button loading onPress={() => {}}>Submit</Button>;\n}\n",
+    "hash": "x",
+    "importPath": "../Button/demos/loading",
+    "githubUrl": "https://github.com/platform-blocks/plocks/blob/main/packages/ui/src/components/Button/demos/loading/index.tsx"
+  },
+  "Button.secret": {
+    "code": "export const secret = true;\n",
+    "hash": "x",
+    "importPath": "../Button/demos/secret",
+    "githubUrl": "https://github.com/platform-blocks/plocks/blob/main/packages/ui/src/components/Button/demos/secret/index.tsx"
+  }
+}

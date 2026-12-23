@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
-import type { LayoutChangeEvent, PressableProps, ViewProps } from 'react-native';
+import type { LayoutChangeEvent, PressableProps, StyleProp, TextStyle, ViewProps, ViewStyle } from 'react-native';
 
 import { a11yProps } from '../../core/accessibility/a11yProps';
 import { factory } from '../../core/factory/factory';
@@ -10,6 +10,7 @@ import type { PlacementType } from '../../core/utils/positioning-enhanced';
 import { isNative } from '../../core/platform/flags';
 import { webProps } from '../../core/platform/webProps';
 import { useKeyboardFocusOptional } from '../../core/providers/KeyboardManagerProvider';
+import { useSlotStyles } from '../../core/theme/slotStyles';
 import { useTheme } from '../../core/theme/ThemeProvider';
 import type { FieldHandle } from '../../core/types/base';
 import { extractLayoutProps, getLayoutStyles } from '../../core/utils/layout';
@@ -24,7 +25,7 @@ import { Icon } from '../Icon';
 import { FieldClearButton } from '../Select/FieldClearButton';
 import { useFieldControlStyles } from '../Select/fieldControlStyles';
 import { getColorInputStyles } from './styles';
-import type { ColorInputProps } from './types';
+import type { ColorInputProps, ColorInputStylesNames } from './types';
 import { isValidHex, normalizeHex, withHash } from './utils';
 
 // Common color swatches
@@ -99,6 +100,7 @@ export const ColorInput = factory<{ props: ColorInputProps; ref: FieldHandle }>(
     swatches = DEFAULT_SWATCHES,
     swatchLabels,
     withSwatches = true,
+    swatchesPerRow,
     dropdownFullWidth = false,
     placement = 'bottom-start',
     flip = true,
@@ -111,10 +113,12 @@ export const ColorInput = factory<{ props: ColorInputProps; ref: FieldHandle }>(
     previewStyle,
     inputStyle,
     style,
+    styles: stylesProp,
     testID,
   } = otherProps;
 
   const theme = useTheme();
+  const slots = useSlotStyles<ColorInputStylesNames, ColorInputProps>('ColorInput', stylesProp, props);
   const { shouldUseModal } = useOverlayMode();
   const renderDisclaimer = useDisclaimer(disclaimerData.disclaimer, disclaimerData.disclaimerProps);
 
@@ -163,16 +167,29 @@ export const ColorInput = factory<{ props: ColorInputProps; ref: FieldHandle }>(
     setFrameWidth((previous) => (previous === width ? previous : width));
   }, []);
 
-  // `dropdownFullWidth` matches the field exactly (once it has been measured).
-  const dropdownWidth =
-    dropdownFullWidth && frameWidth > 0 ? frameWidth : Math.max(frameWidth, DROPDOWN_MIN_WIDTH);
+  // `swatchesPerRow` fixes the grid's columns; without it the grid wraps to the dropdown.
+  const columns = typeof swatchesPerRow === 'number' && swatchesPerRow >= 1 ? Math.floor(swatchesPerRow) : undefined;
+  // Padding and the 1px border on both sides of a grid of `columns` swatches.
+  const columnsWidth = columns
+    ? columns * metrics.swatchSize + (columns - 1) * metrics.swatchGap + metrics.dropdownPadding * 2 + 2
+    : 0;
+  // `dropdownFullWidth` matches the field exactly (once it has been measured);
+  // a fixed-column grid sizes the dropdown itself.
+  const dropdownWidth = columns
+    ? dropdownFullWidth && frameWidth > 0
+      ? Math.max(frameWidth, columnsWidth)
+      : columnsWidth
+    : dropdownFullWidth && frameWidth > 0
+      ? frameWidth
+      : Math.max(frameWidth, DROPDOWN_MIN_WIDTH);
   // Expected height, so the first frame already opens on the side it fits.
   const estimatedHeight = useMemo(() => {
     const inner = dropdownWidth - metrics.dropdownPadding * 2 - 2;
-    const perRow = Math.max(1, Math.floor((inner + metrics.swatchGap) / (metrics.swatchSize + metrics.swatchGap)));
+    const perRow =
+      columns ?? Math.max(1, Math.floor((inner + metrics.swatchGap) / (metrics.swatchSize + metrics.swatchGap)));
     const rows = Math.max(1, Math.ceil(swatches.length / perRow));
     return rows * metrics.swatchSize + (rows - 1) * metrics.swatchGap + metrics.dropdownPadding * 2 + 2;
-  }, [dropdownWidth, metrics, swatches.length]);
+  }, [dropdownWidth, metrics, swatches.length, columns]);
 
   const floating = useFloating({
     opened: opened && !shouldUseModal,
@@ -305,6 +322,7 @@ export const ColorInput = factory<{ props: ColorInputProps; ref: FieldHandle }>(
       swatchSize={metrics.swatchSize}
       swatchRadius={metrics.swatchRadius}
       gap={metrics.swatchGap}
+      columns={columns}
       labels={swatchLabels}
       testID={testID ? `${testID}-swatches` : undefined}
     />
@@ -326,6 +344,7 @@ export const ColorInput = factory<{ props: ColorInputProps; ref: FieldHandle }>(
       accessibilityHint={accessibilityHint}
       labelProps={labelProps}
       descriptionProps={descriptionProps}
+      styles={slots}
       style={[getLayoutStyles(layoutProps), resolveStyleProps(styleProps, theme), style]}
       testID={testID}
     >
@@ -334,13 +353,15 @@ export const ColorInput = factory<{ props: ColorInputProps; ref: FieldHandle }>(
           <View
             ref={floating.refs.setReference}
             onLayout={handleFrameLayout}
-            style={[controlStyles.frame, styles.frameGap, inputStyle]}
+            style={[controlStyles.frame, styles.frameGap, slots.frame as StyleProp<ViewStyle>, inputStyle]}
           >
             {focused && !disabled ? <View style={controlStyles.focusRing} /> : null}
 
             {startSection ? (
               <FieldBoundary>
-                <View style={styles.section}>{startSection}</View>
+                <View style={slots.startSection ? [styles.section, slots.startSection as StyleProp<ViewStyle>] : styles.section}>
+                  {startSection}
+                </View>
               </FieldBoundary>
             ) : null}
 
@@ -353,6 +374,7 @@ export const ColorInput = factory<{ props: ColorInputProps; ref: FieldHandle }>(
                   styles.preview,
                   { backgroundColor: effectiveValue || 'transparent' },
                   effectiveValue ? null : styles.previewEmpty,
+                  slots.preview as StyleProp<ViewStyle>,
                   previewStyle,
                 ]}
                 testID={testID ? `${testID}-preview` : undefined}
@@ -378,7 +400,11 @@ export const ColorInput = factory<{ props: ColorInputProps; ref: FieldHandle }>(
                 maxLength={7}
                 editable={!disabled && !readOnly}
                 {...webProps({ dataSet: PLOCKS_INPUT_DATASET })}
-                style={[controlStyles.input, styles.hexInput]}
+                style={
+                  slots.input
+                    ? [controlStyles.input, styles.hexInput, slots.input as StyleProp<TextStyle>]
+                    : [controlStyles.input, styles.hexInput]
+                }
                 testID={testID ? `${testID}-input` : undefined}
               />
             ) : (
@@ -391,7 +417,9 @@ export const ColorInput = factory<{ props: ColorInputProps; ref: FieldHandle }>(
 
             {endSection ? (
               <FieldBoundary>
-                <View style={styles.section}>{endSection}</View>
+                <View style={slots.endSection ? [styles.section, slots.endSection as StyleProp<ViewStyle>] : styles.section}>
+                  {endSection}
+                </View>
               </FieldBoundary>
             ) : null}
 
@@ -437,7 +465,7 @@ export const ColorInput = factory<{ props: ColorInputProps; ref: FieldHandle }>(
                   <View
                     {...(floating.getFloatingProps({
                       'aria-label': sheetTitle,
-                      style: [styles.dropdown, { width: dropdownWidth }],
+                      style: [styles.dropdown, { width: dropdownWidth }, slots.dropdown],
                       testID: testID ? `${testID}-dropdown` : undefined,
                     }) as ViewProps)}
                   >

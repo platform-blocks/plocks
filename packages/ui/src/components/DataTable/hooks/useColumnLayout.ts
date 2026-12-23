@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type 
 
 import { useLatestCallback } from '../../../core/hooks/useLatestCallback';
 import { readPref, usePersistedPref } from '../persistence';
+import { orderColumns, validHidden } from '../pipeline';
 import type { DataTableColumn } from '../types';
 
 export type ColumnWidths = Record<string, number | string>;
@@ -15,6 +16,38 @@ interface UseColumnLayoutOptions<T> {
   onColumnVisibilityChange?: (hidden: string[]) => void;
   columnOrder?: string[];
   onColumnOrderChange?: (order: string[]) => void;
+  /** Keep visibility, widths and pins in an external store instead of local state. */
+  control?: ColumnLayoutControl;
+}
+
+/** One externally held value: its current value, a live getter for functional updates, and its setter. */
+export interface ExternalValue<V> {
+  value: V;
+  get: () => V;
+  set: (next: V) => void;
+}
+
+export interface ColumnLayoutControl {
+  hiddenColumns: ExternalValue<string[]>;
+  columnWidths: ExternalValue<ColumnWidths>;
+  pinnedColumns: ExternalValue<Record<string, PinSide>>;
+}
+
+/**
+ * `useState`'s pair, or — when `external` is given — the same shape backed by
+ * the external value. Without one the local pair is returned untouched.
+ */
+export function useExternalState<V>(
+  local: [V, Dispatch<SetStateAction<V>>],
+  external: ExternalValue<V> | undefined
+): [V, Dispatch<SetStateAction<V>>] {
+  const get = useLatestCallback(external?.get);
+  const set = useLatestCallback(external?.set);
+  const setExternal = useCallback<Dispatch<SetStateAction<V>>>(
+    (next) => set(typeof next === 'function' ? (next as (previous: V) => V)(get() as V) : next),
+    [get, set]
+  );
+  return external ? [external.value, setExternal] : local;
 }
 
 export interface ColumnLayout<T> {
@@ -34,12 +67,6 @@ export interface ColumnLayout<T> {
   /** Move a column one slot towards the start (-1) or end (1) among the visible columns. */
   moveColumn: (columnKey: string, dir: -1 | 1) => void;
   resetColumns: () => void;
-}
-
-function validHidden<T>(hidden: string[], columns: DataTableColumn<T>[]): string[] {
-  const keys = new Set(columns.map((column) => column.key));
-  const next = hidden.filter((key) => keys.has(key));
-  return columns.length > 0 && next.length === columns.length ? next.filter((key) => key !== columns[0].key) : next;
 }
 
 /** Calls `callback(value)` whenever `value` changes after mount (never for the initial value). */
@@ -66,31 +93,32 @@ export function useColumnLayout<T>({
   onColumnVisibilityChange,
   columnOrder: controlledColumnOrder,
   onColumnOrderChange,
+  control,
 }: UseColumnLayoutOptions<T>): ColumnLayout<T> {
-  const [columnWidths, setColumnWidths] = useState<ColumnWidths>(() => {
+  const [columnWidths, setColumnWidths] = useExternalState(useState<ColumnWidths>(() => {
     const initial: ColumnWidths = {};
     columns.forEach((c) => {
       if (c.width) initial[c.key] = c.width;
     });
     return { ...initial, ...readPref<ColumnWidths>(id, 'columnWidths', {}) };
-  });
-  const [hiddenColumns, setInternalHiddenColumns] = useState<string[]>(() =>
+  }), control?.columnWidths);
+  const [hiddenColumns, setInternalHiddenColumns] = useExternalState(useState<string[]>(() =>
     validHidden(readPref<string[]>(id, 'hiddenColumns', initialHiddenColumns), columns)
-  );
+  ), control?.hiddenColumns);
   const setHiddenColumns = useCallback<Dispatch<SetStateAction<string[]>>>(
     (next) => setInternalHiddenColumns((previous) =>
       validHidden(typeof next === 'function' ? next(previous) : next, columns)
     ),
-    [columns]
+    [columns, setInternalHiddenColumns]
   );
   // Runtime column pinning overrides the static `column.sticky` (menu-driven).
-  const [pinnedColumns, setPinnedColumns] = useState<Record<string, PinSide>>(() => {
+  const [pinnedColumns, setPinnedColumns] = useExternalState(useState<Record<string, PinSide>>(() => {
     const fromColumns: Record<string, PinSide> = {};
     columns.forEach((c) => {
       if (c.sticky) fromColumns[c.key] = c.sticky;
     });
     return readPref<Record<string, PinSide>>(id, 'pinnedColumns', fromColumns);
-  });
+  }), control?.pinnedColumns);
   // Column ordering (drag-reorder). Uncontrolled unless `columnOrder` is passed.
   const [internalColumnOrder, setInternalColumnOrder] = useState<string[] | null>(() =>
     readPref<string[] | null>(id, 'columnOrder', null)
@@ -108,16 +136,7 @@ export function useColumnLayout<T>({
 
   // Apply the active order (if any), then append any columns not listed in it
   // (e.g. newly added ones) so nothing silently disappears.
-  const orderedColumns = useMemo(() => {
-    if (!columnOrder || columnOrder.length === 0) return columns;
-    const byKey = new Map(columns.map((c) => [c.key, c]));
-    const listed = new Set(columnOrder);
-    const ordered = columnOrder
-      .map((k) => byKey.get(k))
-      .filter((c): c is DataTableColumn<T> => c !== undefined);
-    const missing = columns.filter((c) => !listed.has(c.key));
-    return [...ordered, ...missing];
-  }, [columns, columnOrder]);
+  const orderedColumns = useMemo(() => orderColumns(columns, columnOrder), [columns, columnOrder]);
 
   const hiddenSet = useMemo<ReadonlySet<string>>(() => new Set(validHidden(hiddenColumns, columns)), [hiddenColumns, columns]);
 
@@ -161,7 +180,7 @@ export function useColumnLayout<T>({
       else delete next[columnKey];
       return next;
     });
-  }, []);
+  }, [setPinnedColumns]);
 
   const resetColumns = useCallback(() => {
     setHiddenColumns([]);
@@ -175,7 +194,7 @@ export function useColumnLayout<T>({
     setPinnedColumns(pins);
     setInternalColumnOrder(null);
     if (isOrderControlled) notifyOrder(columns.map((column) => column.key));
-  }, [columns, isOrderControlled, notifyOrder, setHiddenColumns]);
+  }, [columns, isOrderControlled, notifyOrder, setHiddenColumns, setColumnWidths, setPinnedColumns]);
 
   return useMemo(
     () => ({
@@ -199,6 +218,7 @@ export function useColumnLayout<T>({
       hiddenSet,
       setHiddenColumns,
       columnWidths,
+      setColumnWidths,
       pinnedColumns,
       setColumnPin,
       reorderColumn,

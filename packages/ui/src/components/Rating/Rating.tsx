@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { View, type PointerEvent as RNPointerEvent, type ViewStyle } from 'react-native';
+import { View, type PointerEvent as RNPointerEvent, type StyleProp, type ViewStyle } from 'react-native';
 
 import { a11yProps, type A11yProps } from '../../core/accessibility/a11yProps';
 import { consumeEvent, readKey } from '../../core/accessibility/keyboard';
@@ -9,8 +9,9 @@ import { factory } from '../../core/factory';
 import { useDragGesture } from '../../core/gestures/useDragGesture';
 import { isWeb, webProps, type WebKeyboardEvent } from '../../core/platform';
 import { useDirection } from '../../core/providers/DirectionProvider';
+import { useSlotStyles } from '../../core/theme/slotStyles';
 import { useTheme } from '../../core/theme/ThemeProvider';
-import { resolveIconSize } from '../../core/theme/tokens';
+import { resolveDisabledOpacity, resolveIconSize } from '../../core/theme/tokens';
 import type { SizeValue } from '../../core/theme/types';
 import { getLayoutStyles } from '../../core/utils/layout';
 import { warnOnce } from '../../core/utils/logger';
@@ -22,7 +23,7 @@ import { Icon } from '../Icon';
 import type { ExternalIconComponent } from '../Icon/types';
 import { Text } from '../Text';
 import { Tooltip } from '../Tooltip';
-import type { RatingFactoryPayload, RatingIcon, RatingProps } from './types';
+import type { RatingFactoryPayload, RatingIcon, RatingProps, RatingStylesNames } from './types';
 
 // Non-breaking spaces around the slash: the tooltip bubble is anchored to a
 // single star, so a narrow computed width would otherwise break "2 / 5" across
@@ -110,9 +111,12 @@ function RatingBase(props: RatingProps, ref: React.Ref<View>) {
     id,
     disclaimer,
     disclaimerProps,
+    styles: stylesProp,
   } = props;
 
   const theme = useTheme();
+  const slots = useSlotStyles<RatingStylesNames, RatingProps>('Rating', stylesProp, props);
+  const itemSlot = slots.item as StyleProp<ViewStyle>;
   const { isRTL } = useDirection();
   const spacingStyles = useStyleProps(props);
   const layoutStyles = getLayoutStyles(props);
@@ -327,7 +331,14 @@ function RatingBase(props: RatingProps, ref: React.Ref<View>) {
 
         return (
           // `marginEnd` so the trailing item stays flush with the row end in both directions.
-          <View key={starIndex} style={{ marginEnd: starIndex < count - 1 ? gapSize : 0 }}>
+          <View
+            key={starIndex}
+            style={
+              itemSlot
+                ? [{ marginEnd: starIndex < count - 1 ? gapSize : 0 }, itemSlot]
+                : { marginEnd: starIndex < count - 1 ? gapSize : 0 }
+            }
+          >
             {showTooltip ? (
               <Tooltip
                 label={tooltipLabel}
@@ -357,6 +368,7 @@ function RatingBase(props: RatingProps, ref: React.Ref<View>) {
       showTooltip,
       tooltipIndex,
       tooltipLabel,
+      itemSlot,
     ]
   );
 
@@ -464,7 +476,8 @@ function RatingBase(props: RatingProps, ref: React.Ref<View>) {
     flexDirection: 'row',
     position: 'relative',
     borderRadius: 4,
-    opacity: disabled ? 0.5 : 1,
+    // `theme.states.disabledOpacity`: the `ChoiceField` root carries the fade instead.
+    opacity: disabled && resolveDisabledOpacity(theme) === undefined ? 0.5 : 1,
     alignSelf: 'flex-start',
   };
 
@@ -493,6 +506,7 @@ function RatingBase(props: RatingProps, ref: React.Ref<View>) {
       gap={labelGapSize}
       disclaimer={disclaimer}
       disclaimerProps={disclaimerProps}
+      styles={slots}
       style={[spacingStyles, layoutStyles, style]}
     >
       {({ controlProps }) => (
@@ -505,7 +519,7 @@ function RatingBase(props: RatingProps, ref: React.Ref<View>) {
           onLayout={drag.onLayout}
           // `touch-action: none` so a drag across the stars is never handed back
           // to the page when the finger strays above or below the row.
-          style={[rowStyle, drag.surfaceStyle]}
+          style={[rowStyle, drag.surfaceStyle, slots.control as StyleProp<ViewStyle>]}
           {...hoverProps}
           {...drag.panHandlers}
         >

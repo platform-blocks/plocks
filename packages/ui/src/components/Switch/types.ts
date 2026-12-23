@@ -2,7 +2,8 @@ import type React from 'react';
 
 import type { ThemeColor } from '../../core/theme/resolveColors';
 import type { FieldBaseProps } from '../_internal/Field/fieldProps';
-import type { ChoiceLabelPosition } from '../Checkbox/ChoiceField';
+import type { StylesApiProps } from '../../core/theme/slotStyles';
+import type { ChoiceFieldStylesNames, ChoiceLabelPosition } from '../Checkbox/ChoiceField';
 
 /**
  * Visual style of the switch.
@@ -17,12 +18,30 @@ export type SwitchVariant = 'filled' | 'outline' | 'ios' | 'android';
 export type SwitchLabelPosition = ChoiceLabelPosition;
 
 /**
+ * Named parts of a Switch, for the `styles` prop and
+ * `theme.components.Switch.styles`.
+ *
+ * - `root` — the outer wrapper (control, label block and footer)
+ * - `body` — the row holding the control and its label block
+ * - `control` — the pressable around the track (the focusable element)
+ * - `track` — the pill the thumb slides in
+ * - `thumb` — the sliding thumb
+ * - `label` — the label text
+ * - `description` — the description text under the label
+ * - `error` — the error message text
+ * - `helperText` — the helper (or success) message text
+ */
+export type SwitchStylesNames = ChoiceFieldStylesNames | 'control' | 'track' | 'thumb';
+
+/**
  * Props for `Switch`.
  *
  * `style`, spacing and layout props apply to the root (switch + label +
  * footer); `ref` and `testID` go to the focusable switch itself.
  */
-export interface SwitchProps extends Omit<FieldBaseProps, 'variant' | 'keyboardFocusId' | 'radius'> {
+export interface SwitchProps
+  extends Omit<FieldBaseProps, 'variant' | 'keyboardFocusId' | 'radius'>,
+    StylesApiProps<SwitchStylesNames, SwitchProps> {
   /** Controlled on state. */
   checked?: boolean;
   /** Initial on state for uncontrolled usage. */

@@ -1,5 +1,6 @@
-import React, { forwardRef, memo } from 'react';
+import React, { forwardRef, memo, useContext } from 'react';
 
+import { ThemeComponentsContext, getThemeDefaultProps, mergeDefinedProps } from '../theme/componentOverrides';
 import type { VisibilityProps } from '../types/base';
 import { VisibilityGate, hasVisibilityProps } from './visibility';
 
@@ -50,7 +51,12 @@ export interface PlocksComponent<Payload extends FactoryPayload>
       React.PropsWithoutRef<Payload['props'] & VisibilityProps> & React.RefAttributes<Payload['ref']>
     >,
     ComponentWithProps<Payload['props'], Payload['ref']> {
-  /** Typed identity for theme component overrides: `Button.extend({ defaultProps: { … } })`. */
+  /**
+   * Builds a typed `theme.components` entry:
+   * `createTheme({ components: { Button: Button.extend({ defaultProps: { radius: 'xl' } }) } })`.
+   * Returns its input unchanged; the factory applies `defaultProps` to every
+   * instance rendered under that theme.
+   */
   extend: <T extends FactoryExtendInput<Payload['props']>>(input: T) => T;
   displayName?: string;
 }
@@ -115,14 +121,19 @@ function withoutVisibility(props: Record<string, unknown>): Record<string, unkno
 
 /**
  * Wraps a forwardRef component so the visibility props are implemented once:
- * with none set, the component renders directly (no extra hooks run); with any
- * set, it renders through `VisibilityGate`, which returns `null` while hidden.
+ * with none set, the component renders directly (one context read for theme
+ * default props, nothing else); with any set, it renders through `VisibilityGate`, which returns `null` while hidden.
  *
  * Toggling a visibility prop between unset and set remounts the component (the
  * gate is inserted above it); a hidden component is unmounted anyway.
  */
 function createVisibilityRoot(Inner: AnyForwardRef, name: string | undefined): AnyForwardRef {
-  const Root = forwardRef<unknown, Record<string, unknown>>(function PlocksRoot(props, ref) {
+  const Root = forwardRef<unknown, Record<string, unknown>>(function PlocksRoot(ownProps, ref) {
+    // Theme-level default props: `theme.components[name].defaultProps` sit under
+    // the props passed here and over the component's own destructuring defaults.
+    const overrides = useContext(ThemeComponentsContext);
+    const themeDefaults = name && overrides ? getThemeDefaultProps(overrides[name]) : undefined;
+    const props = themeDefaults ? mergeDefinedProps(themeDefaults, ownProps) : ownProps;
     const rest = withoutVisibility(props);
     if (!hasVisibilityProps(props)) {
       return <Inner {...rest} ref={ref} />;

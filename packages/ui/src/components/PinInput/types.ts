@@ -1,6 +1,23 @@
 import type { TextInputProps } from 'react-native';
 
+import type { StylesApiProps } from '../../core/theme/slotStyles';
+import type { FieldStylesNames } from '../_internal/Field/Field';
 import type { FieldBaseProps } from '../_internal/Field/fieldProps';
+
+/**
+ * Named parts of a PinInput, for the `styles` prop and
+ * `theme.components.PinInput.styles`.
+ *
+ * - `root` — the outer wrapper (label, cells and messages)
+ * - `label` — the label text
+ * - `description` — the description text under the label
+ * - `error` — the error message text
+ * - `helperText` — the helper (or success) message text
+ * - `cells` — the row holding the cells
+ * - `cell` — the bordered box of one cell
+ * - `input` — the character inside a cell
+ */
+export type PinInputStylesNames = FieldStylesNames | 'cells' | 'cell' | 'input';
 
 /**
  * Props for `PinInput`: one cell per character, rendered through the shared
@@ -8,7 +25,7 @@ import type { FieldBaseProps } from '../_internal/Field/fieldProps';
  * cells are a labelled `role="group"`; each is named "<label>, digit n of N".
  * `ref` is a `FieldHandle` (`focus()` → the first empty cell, `blur()`, `clear()`).
  */
-export interface PinInputProps extends FieldBaseProps {
+export interface PinInputProps extends FieldBaseProps, StylesApiProps<PinInputStylesNames, PinInputProps> {
   /** Number of cells. Default 4. */
   length?: number;
 

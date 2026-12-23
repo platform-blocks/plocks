@@ -4,8 +4,9 @@ import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 import { a11yProps } from '../../core/accessibility/a11yProps';
 import { factory, withStatics } from '../../core/factory/factory';
 import type { ShadowValue } from '../../core/theme/shadow';
+import { useSlotStyles } from '../../core/theme/slotStyles';
 import { useTheme } from '../../core/theme/ThemeProvider';
-import { resolveRadius, resolveSpacing } from '../../core/theme/tokens';
+import { resolveDisabledOpacity, resolveRadius, resolveSpacing } from '../../core/theme/tokens';
 import type { SizeValue, SurfaceLevel } from '../../core/theme/types';
 import { resolveGradientStops } from '../../core/theme/variantRoles';
 import { extractLayoutProps, getLayoutStyles } from '../../core/utils/layout';
@@ -16,7 +17,7 @@ import { SurfaceContext } from '../Surface/SurfaceContext';
 import { useSurfaceStyles } from '../Surface/useSurfaceStyles';
 import { CardContext, type CardContextValue } from './CardContext';
 import { CardSection, isCardSection } from './CardSection';
-import type { CardProps, CardSectionProps, PlocksTheme } from './types';
+import type { CardProps, CardSectionProps, CardStylesNames, PlocksTheme } from './types';
 
 const { LinearGradient: OptionalLinearGradient } = resolveLinearGradient();
 
@@ -162,10 +163,14 @@ const CardRoot = factory<{ props: CardProps; ref: View }>((allProps, ref) => {
     borderStyle,
     clip,
     role,
+    styles: stylesProp,
     ...rest
   } = otherProps;
 
   const theme = useTheme();
+  const slots = useSlotStyles<CardStylesNames, CardProps>('Card', stylesProp, allProps);
+  // `theme.states.disabledOpacity` replaces the built-in 50% of a disabled pressable card.
+  const disabledFade = resolveDisabledOpacity(theme);
   const resolvedVariant: CardVariant = variant ?? 'filled';
 
   const variantConfig = useMemo(() => getVariantConfig(theme, resolvedVariant), [theme, resolvedVariant]);
@@ -219,6 +224,7 @@ const CardRoot = factory<{ props: CardProps; ref: View }>((allProps, ref) => {
     surface.style,
     variantConfig.extraStyle,
     surface.shadowStyle,
+    ...(slots.root ? [slots.root] : []),
     spacingStyles,
     layoutStyles,
     ...(Object.keys(directStyle).length ? [directStyle] : []),
@@ -249,8 +255,8 @@ const CardRoot = factory<{ props: CardProps; ref: View }>((allProps, ref) => {
   const sectionBorderColor = borderColor ?? surface.token.border ?? theme.backgrounds.border;
   const hasBorder = !!wantsBorder || resolvedVariant === 'outline' || resolvedVariant === 'subtle';
   const cardContextValue = useMemo<CardContextValue>(
-    () => ({ paddingPx, withBorder: hasBorder, borderColor: sectionBorderColor }),
-    [paddingPx, hasBorder, sectionBorderColor]
+    () => ({ paddingPx, withBorder: hasBorder, borderColor: sectionBorderColor, sectionStyle: slots.section }),
+    [paddingPx, hasBorder, sectionBorderColor, slots.section]
   );
   const surfaceContextValue = useMemo(() => ({ level: surface.level }), [surface.level]);
 
@@ -279,7 +285,7 @@ const CardRoot = factory<{ props: CardProps; ref: View }>((allProps, ref) => {
             disabled={disabled}
             style={({ pressed }) => [
               ...combinedStyles,
-              disabled && styles.disabled,
+              disabled && (disabledFade !== undefined ? { opacity: disabledFade } : styles.disabled),
               pressed && !disabled ? (pressedStyle ?? variantConfig.pressedStyle) : null,
             ]}
           >

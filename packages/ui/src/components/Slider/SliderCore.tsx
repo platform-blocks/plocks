@@ -1,8 +1,10 @@
-import React, { useCallback, useMemo } from 'react';
+import React, { useCallback, useEffect, useMemo } from 'react';
 import { View, type StyleProp, type ViewProps, type ViewStyle } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { createThemedStyles } from '../../core/hooks/useThemedStyles';
-import { getControlSize, resolveShadow } from '../../core/theme/tokens';
+import { useTransitionDuration } from '../../core/motion/useTransitionDuration';
+import { getControlSize, resolveShadow, resolveTrackColor } from '../../core/theme/tokens';
 import type { PlocksTheme, SizeValue } from '../../core/theme/types';
 import { mergeSlotProps } from '../../core/utils/mergeSlotProps';
 import { Card } from '../Card';
@@ -12,6 +14,7 @@ import type {
   SliderTicksProps,
   SliderTrackProps,
   SliderThumbProps,
+  SliderThumbVariant,
   SliderValueLabelProps,
   SliderVariant,
 } from './types';
@@ -73,7 +76,7 @@ const getVariantTrackStyle = createThemedStyles(
     switch (variant) {
       case 'filled':
         return {
-          inactive: { backgroundColor: disabled ? theme.backgrounds.border : theme.backgrounds.borderStrong },
+          inactive: { backgroundColor: disabled ? theme.backgrounds.border : resolveTrackColor(theme) },
           active: { backgroundColor: activeTrackColor },
           trackHeightMultiplier: 1.6,
         };
@@ -140,6 +143,87 @@ const getVariantThumbStyle = createThemedStyles(
     }
   }
 );
+
+/** The `white` thumb is white in both color schemes, like a native slider knob. */
+const WHITE_THUMB = '#FFFFFF';
+/** Halo diameter relative to the thumb, its opacity, and how long it takes to appear. */
+const HALO_SCALE = 2;
+const HALO_OPACITY = 0.2;
+const HALO_DURATION = 150;
+
+/** `thumbVariant` chrome, layered over the slider variant's thumb. `default` adds nothing. */
+const getThumbVariantStyle = createThemedStyles(
+  (theme: PlocksTheme, thumbVariant: SliderThumbVariant, thumbColor: string): ViewStyle | null => {
+    switch (thumbVariant) {
+      case 'filled':
+        return { backgroundColor: thumbColor, borderWidth: 0 };
+      case 'white':
+        return {
+          backgroundColor: WHITE_THUMB,
+          borderWidth: 1,
+          borderColor: theme.backgrounds.border,
+          ...resolveShadow(theme, 'sm'),
+        };
+      case 'default':
+      default:
+        return null;
+    }
+  }
+);
+
+interface SliderThumbHaloProps {
+  position: number;
+  orientation: 'horizontal' | 'vertical';
+  thumbSize: number;
+  color: string;
+  raised: boolean;
+  testID?: string;
+}
+
+/**
+ * The translucent ring behind a dragged / focused thumb. Mounted only while
+ * active; it grows in over `HALO_DURATION`, or appears at once under reduced motion.
+ */
+const SliderThumbHalo: React.FC<SliderThumbHaloProps> = ({ position, orientation, thumbSize, color, raised, testID }) => {
+  const duration = useTransitionDuration(undefined, HALO_DURATION);
+  const progress = useSharedValue(duration > 0 ? 0 : 1);
+
+  useEffect(() => {
+    if (duration > 0) progress.value = withTiming(1, { duration });
+    else progress.value = 1;
+  }, [duration, progress]);
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    opacity: progress.value * HALO_OPACITY,
+    transform: [{ scale: 0.5 + progress.value * 0.5 }],
+  }));
+
+  const size = thumbSize * HALO_SCALE;
+  const inset = (size - thumbSize) / 2;
+  return (
+    <Animated.View
+      testID={testID}
+      aria-hidden
+      importantForAccessibility="no-hide-descendants"
+      accessibilityElementsHidden
+      style={[
+        {
+          position: 'absolute',
+          width: size,
+          height: size,
+          borderRadius: size / 2,
+          backgroundColor: color,
+          pointerEvents: 'none',
+          zIndex: raised ? 2 : 1,
+        },
+        orientation === 'vertical'
+          ? { top: position - inset, start: -inset }
+          : { start: position - inset, top: (SLIDER_CONSTANTS.CONTAINER_HEIGHT - size) / 2 },
+        animatedStyle,
+      ]}
+    />
+  );
+};
 
 export const getOrientationProps = (orientation: 'horizontal' | 'vertical' = 'horizontal', containerSize?: number) => {
   const isVertical = orientation === 'vertical';
@@ -266,7 +350,7 @@ export const SliderTrack: React.FC<SliderTrackProps> = ({
   variant = 'default',
 }) => {
   const isVertical = orientation === 'vertical';
-  const inactiveColor = disabled && !trackColor ? theme.backgrounds.border : trackColor ?? theme.backgrounds.borderStrong;
+  const inactiveColor = disabled && !trackColor ? theme.backgrounds.border : trackColor ?? resolveTrackColor(theme);
   const activeColor = disabled && !activeTrackColor ? theme.text.disabled : activeTrackColor ?? theme.colors.primary[5];
   const variantStyle = getVariantTrackStyle(theme, variant, disabled, inactiveColor, activeColor);
   const height = Math.max(1, Math.round(trackHeight * variantStyle.trackHeightMultiplier));
@@ -383,6 +467,10 @@ export const SliderThumb = React.forwardRef<View, SliderThumbProps>(function Sli
     thumbStyle,
     thumbSize,
     variant = 'default',
+    thumbVariant = 'default',
+    withHalo = false,
+    focused = false,
+    haloColor,
     a11y,
     onFocus,
     onBlur,
@@ -392,30 +480,46 @@ export const SliderThumb = React.forwardRef<View, SliderThumbProps>(function Sli
 ) {
   const color = disabled && !thumbColor ? theme.text.disabled : thumbColor ?? theme.colors.primary[5];
   const variantStyle = getVariantThumbStyle(theme, variant, disabled, color);
+  const thumbVariantStyle = getThumbVariantStyle(theme, thumbVariant, color);
   const isVertical = orientation === 'vertical';
+  const showHalo = withHalo && !disabled && (isDragging || focused);
 
   return (
-    <View
-      ref={ref}
-      testID={testID}
-      {...a11y}
-      onFocus={onFocus}
-      onBlur={onBlur}
-      style={[
-        {
-          position: 'absolute',
-          width: thumbSize,
-          height: thumbSize,
-          borderRadius: thumbSize / 2,
-          transform: [{ scale: isDragging ? 1.1 : 1 }],
-          // The thumb being dragged draws over its sibling.
-          zIndex: raised ? 2 : 1,
-        },
-        variantStyle,
-        isVertical ? { top: position, start: 0 } : { start: position, top: (SLIDER_CONSTANTS.CONTAINER_HEIGHT - thumbSize) / 2 },
-        thumbStyle,
-      ]}
-    />
+    <>
+      {showHalo ? (
+        <SliderThumbHalo
+          position={position}
+          orientation={orientation}
+          thumbSize={thumbSize}
+          // A white thumb's halo takes the accent, or it would vanish on a light surface.
+          color={thumbVariant === 'white' ? haloColor ?? color : color}
+          raised={raised}
+          testID={testID ? `${testID}-halo` : undefined}
+        />
+      ) : null}
+      <View
+        ref={ref}
+        testID={testID}
+        {...a11y}
+        onFocus={onFocus}
+        onBlur={onBlur}
+        style={[
+          {
+            position: 'absolute',
+            width: thumbSize,
+            height: thumbSize,
+            borderRadius: thumbSize / 2,
+            transform: [{ scale: isDragging ? 1.1 : 1 }],
+            // The thumb being dragged draws over its sibling.
+            zIndex: raised ? 2 : 1,
+          },
+          // Merged up front so the default thumb's style list stays as it was.
+          thumbVariantStyle ? { ...variantStyle, ...thumbVariantStyle } : variantStyle,
+          isVertical ? { top: position, start: 0 } : { start: position, top: (SLIDER_CONSTANTS.CONTAINER_HEIGHT - thumbSize) / 2 },
+          thumbStyle,
+        ]}
+      />
+    </>
   );
 });
 

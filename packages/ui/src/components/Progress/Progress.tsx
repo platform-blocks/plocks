@@ -25,7 +25,9 @@ import { resolveAccentColor, resolveTextColor } from '../../core/theme/resolveCo
 import type { ThemeColor } from '../../core/theme/resolveColors';
 import { getControlSize, onColor, resolveFontSize, resolveRadius, resolveSpacing } from '../../core/theme/tokens';
 import type { SizeValue } from '../../core/theme/types';
+import { useSlotStyles, type SlotStyles } from '../../core/theme/slotStyles';
 import { useTheme } from '../../core/theme/ThemeProvider';
+import { mergeSlotProps } from '../../core/utils/mergeSlotProps';
 import { extractStyleProps, useStyleProps } from '../../core/utils/spacing';
 import { getLayoutStyles, extractLayoutProps } from '../../core/utils/layout';
 import type {
@@ -39,7 +41,8 @@ import type {
   ProgressSectionFactoryPayload,
   ProgressLabelFactoryPayload,
   ProgressContextValue,
-  ProgressOrientation
+  ProgressOrientation,
+  ProgressStylesNames
 } from './types';
 
 /** Default length along the main axis for vertical bars, which have no intrinsic height. */
@@ -158,7 +161,8 @@ function useTrackMetrics(size: SizeValue, radius: ProgressProps['radius'], track
     () => ({
       thickness: Math.max(getControlSize(theme, size).height, MIN_THICKNESS),
       borderRadius: resolveRadius(theme, radius),
-      backgroundColor: trackColor ?? theme.backgrounds.border,
+      // The shared track token when the theme sets one; otherwise the border tone this bar has always used.
+      backgroundColor: trackColor ?? theme.backgrounds.track ?? theme.backgrounds.border,
     }),
     [theme, size, radius, trackColor]
   );
@@ -258,6 +262,8 @@ interface ProgressFieldWrapperProps extends ProgressFieldProps {
   errorId: string;
   /** Spacing/layout styles, which belong on the outermost element. */
   style?: StyleProp<ViewStyle>;
+  /** Resolved part styles of the owning Progress (`root`, `label`, `description`, `error`). */
+  slots?: SlotStyles<ProgressStylesNames>;
   children: React.ReactNode;
 }
 
@@ -282,6 +288,7 @@ function ProgressField({
   descriptionId,
   errorId,
   style,
+  slots,
   children
 }: ProgressFieldWrapperProps) {
   const theme = useTheme();
@@ -309,8 +316,10 @@ function ProgressField({
       size={typeof size === 'string' ? size : 'md'}
       // The wrapper's flex gap owns the spacing between header and bar.
       marginBottom={0}
-      labelProps={labelProps}
-      descriptionProps={descriptionProps}
+      labelProps={slots?.label ? mergeSlotProps({ style: slots.label }, labelProps) : labelProps}
+      descriptionProps={
+        slots?.description ? mergeSlotProps({ style: slots.description }, descriptionProps) : descriptionProps
+      }
       labelId={labelId}
       descriptionId={descriptionId}
     />
@@ -321,7 +330,7 @@ function ProgressField({
   const bar = isRow && !isVertical ? <View style={styles.rowBar}>{children}</View> : children;
 
   return (
-    <View style={style}>
+    <View style={slots?.root ? [slots.root, style] : style}>
       <View
         style={{
           flexDirection: isRow ? 'row' : 'column',
@@ -335,7 +344,14 @@ function ProgressField({
       </View>
       {error ? (
         <View {...a11yProps({ id: errorId, role: 'alert', live: 'polite' })}>
-          <UIText size="sm" style={{ color: resolveTextColor(theme, 'error') ?? theme.text.primary, marginTop: 4 }}>
+          <UIText
+            size="sm"
+            style={
+              slots?.error
+                ? [{ color: resolveTextColor(theme, 'error') ?? theme.text.primary, marginTop: 4 }, slots.error]
+                : { color: resolveTextColor(theme, 'error') ?? theme.text.primary, marginTop: 4 }
+            }
+          >
             {error}
           </UIText>
         </View>
@@ -408,9 +424,11 @@ function ProgressBase(props: ProgressProps, ref: React.Ref<View>) {
     labelGap,
     labelProps,
     descriptionProps,
+    styles: stylesProp,
     ...rest
   } = props;
 
+  const slots = useSlotStyles<ProgressStylesNames, ProgressProps>('Progress', stylesProp, props);
   const { styleProps, otherProps: propsAfterSpacing } = extractStyleProps(rest);
   const { layoutProps, otherProps } = extractLayoutProps(propsAfterSpacing);
   const spacingStyles = useStyleProps(styleProps);
@@ -441,6 +459,7 @@ function ProgressBase(props: ProgressProps, ref: React.Ref<View>) {
         // `fullWidth` first, so an explicit `w` wins.
         hasField ? null : layoutStyles,
         hasField ? null : spacingStyles,
+        slots.track,
         style
       ]}
       testID={testID}
@@ -456,7 +475,8 @@ function ProgressBase(props: ProgressProps, ref: React.Ref<View>) {
         style={[
           isVertical ? styles.barFillVertical : styles.barFillHorizontal,
           { backgroundColor: resolvedProgressColor, borderRadius },
-          progressAnimatedStyle
+          progressAnimatedStyle,
+          slots.bar
         ]}
       >
         {striped && (
@@ -473,6 +493,7 @@ function ProgressBase(props: ProgressProps, ref: React.Ref<View>) {
 
   return (
     <ProgressField
+      slots={slots}
       label={label}
       description={description}
       error={error}

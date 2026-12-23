@@ -25,6 +25,7 @@ props:
   labelProps: Override props applied to the label `<Text>` (style, fw, ff, etc.)
   descriptionProps: Override props applied to the description `<Text>`
   transitionDuration: Length of the check/uncheck animation in ms; `0` applies the state instantly
+  styles: Style overrides per named part (root, body, control, indicator, label, description, error, helperText) — an object, or a function of the theme and props; also settable for every instance through `theme.components.Checkbox.styles`
 examples:
   - Basic checkbox usage
   - Indeterminate state
